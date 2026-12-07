@@ -245,6 +245,11 @@ button { touch-action: manipulation; }
   #vBattle .side { padding: 8px 10px; }
   #vBattle .side .nm { font-size: 15px; }
 }
+
+/* ===== 战斗框贴合 canvas + 剧场模式 ===== */
+#vBattle .arena { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+#vBattle canvas { border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; }
+#vBattle.theater { position: fixed; inset: 0; z-index: 200; height: 100dvh; max-height: 100dvh; background: #05060a; padding: 8px; }
 </style>
 </head>
 <body>
@@ -469,6 +474,21 @@ button { touch-action: manipulation; }
       </div>
     </div>
   </section>
+
+  <!-- 录像预览弹窗 -->
+  <div class="modal" id="recModal" hidden>
+    <div class="box">
+      <h3>录像好了</h3>
+      <video id="recVideo" controls playsinline style="width:100%;border-radius:8px;background:#000"></video>
+      <div class="mrow">
+        <a class="btn primary" id="recDl" download>下载录像</a>
+        <button class="btn" id="recShare">分享</button>
+        <span class="spacer"></span>
+        <button class="btn" id="recClose">关闭</button>
+      </div>
+      <p class="muted" style="margin:0">下载没反应时，可以长按视频保存，或点分享发给自己。</p>
+    </div>
+  </div>
 
   <!-- 角色图鉴 -->
   <section class="view" id="vDex" hidden>
@@ -1398,20 +1418,14 @@ function drawUnit(u) {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
-  // 旋转刀刃（带半透明旋转残影）
+  // 旋刃判定圈：不画棍状刀刃（贴图之外不加东西），只给一圈很淡的虚线表示判定范围
   const w = c.weapon;
-  if (w && w.type === "orbit") {
-    ctx.lineCap = "round"; ctx.lineWidth = (w.thick || 5) * 1.5;
-    const baseA = u.alive ? 1 : Math.max(0, 1 - u.dead / CONFIG.deathFade);
-    for (let g = 2; g >= 0; g--) {
-      ctx.strokeStyle = w.color || "#e8eaf0";
-      ctx.globalAlpha = baseA * (g === 0 ? 1 : g === 1 ? 0.14 : 0.07);
-      for (let k = 0; k < w.blades; k++) {
-        const a = u.ang - g * 0.30 + k * Math.PI * 2 / w.blades, cx = Math.cos(a), cy = Math.sin(a);
-        ctx.beginPath(); ctx.moveTo(x + cx * r * 0.7, y + cy * r * 0.7); ctx.lineTo(x + cx * (r + w.len), y + cy * (r + w.len)); ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = baseA;
+  if (w && w.type === "orbit" && u.alive) {
+    ctx.save();
+    ctx.globalAlpha = 0.3; ctx.strokeStyle = tc; ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 7]); ctx.lineDashOffset = -game.time * 12;
+    ctx.beginPath(); ctx.arc(x, y, r + w.len, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
   }
   // 状态环
   let ro = r + 4;
@@ -1762,6 +1776,19 @@ function downloadBlob(blob, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+let recPrevUrl = null, recPrevBlob = null, recPrevName = "";
+function showRecPreview(blob, filename) {   // 录像预览弹窗：录完直接能看能存，网页容器吞自动下载时靠它兜底
+  if (!blob) return;
+  recPrevBlob = blob; recPrevName = filename;
+  if (recPrevUrl) URL.revokeObjectURL(recPrevUrl);
+  recPrevUrl = URL.createObjectURL(blob);
+  $("recVideo").src = recPrevUrl;
+  const dl = $("recDl"); dl.href = recPrevUrl; dl.setAttribute("download", filename);
+  $("recModal").hidden = false;
+}
+$("recClose").onclick = () => { $("recModal").hidden = true; const v = $("recVideo"); try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} };
+$("recShare").onclick = () => { if (recPrevBlob) shareBlob(recPrevBlob, recPrevName); };
+
 function stampName(prefix, ext) {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   return `${prefix}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
@@ -2125,7 +2152,7 @@ async function onCricketEnd() {
   $("btnNextMatch").textContent = last ? "查看轮结算" : "下一局";
   scheduleAutoNext();   // 每局结算都约 4 秒后自动推进（最后一局推进到轮结算页），整轮只在轮结算页停下
 }
-$("btnDlRec").onclick = () => { if (ck.curRec) downloadBlob(ck.curRec, stampName("角色大乱斗-斗蛐蛐", "webm")); };
+$("btnDlRec").onclick = () => { if (ck.curRec) showRecPreview(ck.curRec, stampName("角色大乱斗-斗蛐蛐", "webm")); };
 $("btnShareRec").onclick = () => { if (ck.curRec) shareBlob(ck.curRec, stampName("角色大乱斗-斗蛐蛐", "webm")); };
 $("btnNextMatch").onclick = () => { clearCkAuto(); advanceMatch(); };
 $("btnEndRound").onclick = () => { clearCkAuto(); endRound(); };   // 局结算页出口：结束本轮回轮结算
@@ -2349,16 +2376,21 @@ function syncRecUI() {
 $("btnFs").onclick = () => {
   const vb = $("vBattle");
   if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  if (vb.classList.contains("theater")) { vb.classList.remove("theater"); $("btnFs").textContent = "全屏"; setTimeout(fitCanvas, 60); return; }
+  const enterTheater = () => { if (document.fullscreenElement) return; vb.classList.add("theater"); $("btnFs").textContent = "退出全屏"; setTimeout(fitCanvas, 60); };   // 剧场模式兜底：容器不支持真全屏时固定铺满窗口
   try {
-    const p = vb.requestFullscreen && vb.requestFullscreen();
-    if (p && p.catch) p.catch(() => {});
+    if (!vb.requestFullscreen) { enterTheater(); return; }
+    const p = vb.requestFullscreen();
+    if (p && p.catch) p.catch(enterTheater);
+    setTimeout(enterTheater, 400);
     const lp = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape");
     if (lp && lp.catch) lp.catch(() => {});
-  } catch {}
+  } catch { enterTheater(); }
 };
 document.addEventListener("fullscreenchange", () => {
   const on = !!document.fullscreenElement;
   $("vBattle").classList.toggle("fs", on);
+  if (on) $("vBattle").classList.remove("theater");
   $("btnFs").textContent = on ? "退出全屏" : "全屏";
 });
 /* 沙盒自由录屏（手动开始 / 停止，停止后下载） */
@@ -2371,7 +2403,7 @@ btnRec.onclick = async () => {
     const blob = await stopRec();
     clearInterval(sbRecTimer);
     btnRec.classList.remove("recon"); btnRec.textContent = "● 录屏";
-    if (blob) downloadBlob(blob, stampName("角色大乱斗-沙盒", "webm"));
+    if (blob) showRecPreview(blob, stampName("角色大乱斗-沙盒", "webm"));
     return;
   }
   if (startRec()) {
