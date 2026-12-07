@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>角色大乱斗</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <style>
 /* 布局：主页面 / 斗蛐蛐 / 沙盒设置 / 对战 四个视图，单栏居中 */
@@ -214,6 +214,37 @@ canvas { display: block; width: 100%; height: 100%; max-width: 100%; max-height:
 @media (orientation: portrait) { #vBattle .rotatehint { display: block; } }
 
 @media (prefers-reduced-motion: reduce) { .fill, .side, .mfill { transition: none; } }
+
+/* ===== 战斗屏比例适配 v2：按宽高比切换构图，全比例一屏不滚动 ===== */
+html { overscroll-behavior: none; }
+body { overflow-x: hidden; }
+body.inbattle, body:has(#vBattle:not([hidden])) { height: 100dvh; overflow: hidden; padding-block: 0; overscroll-behavior: none; }
+body.inbattle .app, body:has(#vBattle:not([hidden])) .app { max-width: none; height: 100%; }
+#vBattle {
+  display: grid; gap: 8px; height: 100%; max-height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "vh" "hud" "arena" "bar";
+}
+#vBattle .vh { grid-area: vh; }
+#vBattle .hud { grid-area: hud; }
+#vBattle .arena { grid-area: arena; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+#vBattle .arena canvas { flex: none; }
+#vBattle .bar { grid-area: bar; }
+#vBattle .report { grid-area: arena; z-index: 6; align-self: center; justify-self: center; width: min(560px, 94%); max-height: 100%; overflow: auto; box-shadow: 0 8px 32px rgba(0,0,0,.5); }
+#vBattle .rotatehint { display: none !important; }
+#vBattle canvas { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+button { touch-action: manipulation; }
+@media (min-aspect-ratio: 10/9) {
+  #vBattle {
+    grid-template-columns: 218px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "vh vh" "hud arena" "bar bar";
+  }
+  #vBattle .hud { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; align-content: start; }
+  #vBattle .side { padding: 8px 10px; }
+  #vBattle .side .nm { font-size: 15px; }
+}
 </style>
 </head>
 <body>
@@ -572,7 +603,9 @@ function storeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)
 /* ============ 4. 音效（真实素材文件 assets/sfx/*.mp3，WebAudio 解码播放；来源与授权见 CHANGES.md「素材来源」） ============ */
 const SFX = (() => {
   const FILES = { hit: "hit", blade: "blade", shoot: "shoot", boom: "boom", heal: "heal", shield: "shield",
-                  coin: "coin", win: "win", lose: "lose", tick: "tick", unlock: "unlock" };
+                  coin: "coin", win: "win", lose: "lose", tick: "tick", unlock: "unlock", fuse: "fuse",
+                  char_hajimi: "char_hajimi", char_spincat: "char_spincat", char_gugugaga: "char_gugugaga",
+                  char_muyu: "char_muyu", char_watermelon: "char_watermelon" };
   const lastPlay = {}, buffers = {};
   let ac = null;
   function acx() {
@@ -614,7 +647,9 @@ const SFX = (() => {
     win()    { play("win", 200); },
     lose()   { play("lose", 200); },
     tick()   { play("tick", 60); },
-    unlock() { play("unlock", 150); }
+    unlock() { play("unlock", 150); },
+    fuse() { play("fuse", 300); },
+    char(cid) { const n = "char_" + cid; if (FILES[n]) play(n, 6000); }   // 梗角色专属音效：放技能/击杀时播，单角色节流 6 秒
   };
 })();
 document.addEventListener("pointerdown", () => SFX.unlockAudio(), { once: true });
@@ -836,7 +871,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     sk: (c.skills || []).map(s => s.cd * (0.3 + Math.random() * 0.5)),
     shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1,
     burnT: 0, burnDps: 0, burnAcc: 0, burnSrc: null, lastSrc: null, dashT: 0, dashMul: 1,
-    swingT: 0, swingDir: 1, recoilT: 0, recoilA: 0, shieldPopT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
+    swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
     fuseT: 0, fuseSkill: -1, ghostT: 0, phase: Math.random() * 6.28, // 苦力怕引线 / dash 残影计时 / 浮动相位
     dmg: 0, kills: 0          // 战绩：造成的伤害 / 击杀数（战报用）
   };
@@ -904,6 +939,7 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
   sparks(u.x, u.y, 16, [u.c.color, "#ffffff", "#ffd23e"], 300, 0.5, 3);
   const src = u.lastSrc;
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
+  if (src && src !== u) SFX.char(src.cid);
 }
 
 /* ============ 特效层（粒子上限 300，防手机掉帧；只画在 canvas 内） ============ */
@@ -1040,6 +1076,7 @@ function canCast(u, s) {
 }
 
 function cast(u, s) {
+  SFX.char(u.cid);
   floatText(u.x, u.y - u.r - 16, SKILL_NAMES[s.type], "skill");
   if (s.type === "dash") {
     const t = nearestEnemy(u, 420), d = Math.hypot(t.x - u.x, t.y - u.y) || 1;
@@ -1078,7 +1115,7 @@ function skillStep(u, dt) {
     u.sk[i] -= dt;
     if (u.sk[i] > 0) continue;
     if (canCast(u, sk[i])) {
-      if (sk[i].type === "burst" && u.cid === "creeper") { u.fuseT = 0.45; u.fuseSkill = i; }   // 先点火，不直接炸
+      if (sk[i].type === "burst" && u.cid === "creeper") { u.fuseT = 0.45; u.fuseSkill = i; SFX.fuse(); }   // 先点火，不直接炸
       else { cast(u, sk[i]); u.sk[i] = sk[i].cd; }
     }
   }
@@ -1174,8 +1211,8 @@ function collideUnits(us) {
       a.vx -= j2 / ma * nx; a.vy -= j2 / ma * ny; b.vx += j2 / mb * nx; b.vy += j2 / mb * ny;
     }
     if (a.team !== b.team) {
-      if (a.c.atk > 0 && a.cd <= 0) { a.cd = a.c.cd; a.swingT = 0.15; a.swingDir = nx >= 0 ? 1 : -1; slashFx(a, nx, ny); dealDamage(a, b, a.c.atk, { cat: "melee", knock: { nx, ny, f: CONFIG.bodyKnock } }); }
-      if (b.alive && b.c.atk > 0 && b.cd <= 0) { b.cd = b.c.cd; b.swingT = 0.15; b.swingDir = nx >= 0 ? -1 : 1; slashFx(b, -nx, -ny); dealDamage(b, a, b.c.atk, { cat: "melee", knock: { nx: -nx, ny: -ny, f: CONFIG.bodyKnock } }); }
+      if (a.c.atk > 0 && a.cd <= 0) { a.cd = a.c.cd; a.swingT = 0.24; a.swingDir = nx >= 0 ? 1 : -1; a.swingNX = nx; a.swingNY = ny; slashFx(a, nx, ny); dealDamage(a, b, a.c.atk, { cat: "melee", knock: { nx, ny, f: CONFIG.bodyKnock } }); }
+      if (b.alive && b.c.atk > 0 && b.cd <= 0) { b.cd = b.c.cd; b.swingT = 0.24; b.swingDir = nx >= 0 ? -1 : 1; b.swingNX = -nx; b.swingNY = -ny; slashFx(b, -nx, -ny); dealDamage(b, a, b.c.atk, { cat: "melee", knock: { nx: -nx, ny: -ny, f: CONFIG.bodyKnock } }); }
     }
   }
 }
@@ -1276,11 +1313,26 @@ function updateFx(dt) {
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
 const dpr = Math.min(2, window.devicePixelRatio || 1);
+let viewSX = dpr, viewSY = dpr;
+function fitCanvas() {   // 按擂台容器实际大小等比缩放 canvas：完整可见 + 按显示像素渲染不模糊
+  const box = cv.parentElement;
+  if (!box || !box.clientWidth || !box.clientHeight || !CONFIG.W || !CONFIG.H) return;
+  const s = Math.min(box.clientWidth / CONFIG.W, box.clientHeight / CONFIG.H);
+  const dw = Math.max(60, Math.floor(CONFIG.W * s)), dh = Math.max(60, Math.floor(CONFIG.H * s));
+  cv.style.width = dw + "px"; cv.style.height = dh + "px";
+  const bw = Math.round(dw * dpr), bh = Math.round(dh * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  viewSX = cv.width / CONFIG.W; viewSY = cv.height / CONFIG.H;
+}
 function setArenaSize(w, h) {   // 斗蛐蛐固定 800×500；沙盒按设置页滑杆的宽高建场
   CONFIG.W = w; CONFIG.H = h;
-  cv.width = w * dpr; cv.height = h * dpr;
-  cv.style.aspectRatio = w + " / " + h;
+  fitCanvas();
+  requestAnimationFrame(fitCanvas);
 }
+if (window.ResizeObserver && cv.parentElement) new ResizeObserver(() => fitCanvas()).observe(cv.parentElement);
+window.addEventListener("resize", fitCanvas);
+document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 60));
+new MutationObserver(() => document.body.classList.toggle("inbattle", !document.getElementById("vBattle").hidden)).observe(document.getElementById("vBattle"), { attributes: true, attributeFilter: ["hidden"] });
 setArenaSize(800, 500);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const FONT = '"Noto Sans SC", system-ui, sans-serif';
@@ -1294,19 +1346,23 @@ function drawUnit(u) {
   const { x, y, r, c } = u, tc = game.teams[u.team].color;
   ctx.save();
   ctx.globalAlpha = u.alive ? 1 : Math.max(0, 1 - u.dead / CONFIG.deathFade);
-  // 脚下队伍色细环（v0.5 降档：2px 细环，不抢画面）
-  if (u.alive) {
-    ctx.beginPath(); ctx.ellipse(x, y + r * 0.82, r + 3, (r + 3) * 0.36, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = tc; ctx.lineWidth = 2; ctx.globalAlpha *= 0.75; ctx.stroke(); ctx.globalAlpha = u.alive ? 1 : Math.max(0, 1 - u.dead / CONFIG.deathFade);
-  }
   ctx.fillStyle = "rgba(0,0,0,.28)";
   ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 0.9, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
   /* 贴图动画（只作用于贴图本身，不带动队伍环 / 血条）：双帧切换 + 移动浮动 + 近战摆动 + 射击后坐 + TNT 呼吸 + 死亡放大 */
   const img = (frameIdx() === 1 && c.img2) ? c.img2 : c.img;
   const spdK = u.alive ? Math.min(1, Math.hypot(u.vx, u.vy) / (c.spd || 1)) : 0;
   const bobY = Math.sin(game.time * 10 + u.phase) * 1.6 * spdK;
-  let rot = 0;
-  if (u.swingT > 0) rot = Math.sin((1 - u.swingT / 0.15) * Math.PI) * 0.31 * u.swingDir;   // ±18°、约 150ms 回弹
+  let rot = 0, lungX = 0, lungY = 0;
+  if (u.swingT > 0) {   // 砍劈：抬起蓄势 → 猛地砍下 → 收回（0.24 秒转完一刀，不是原地抖）
+    const p = 1 - u.swingT / 0.24;
+    let a;
+    if (p < 0.3) { const k = p / 0.3; a = -0.85 * (1 - (1 - k) * (1 - k)); }
+    else if (p < 0.55) { const k = (p - 0.3) / 0.25; a = -0.85 + 1.5 * k * k; }
+    else { const k = (p - 0.55) / 0.45; a = 0.65 * (1 - k) * (1 - k); }
+    rot = a * u.swingDir;
+    const lp = (p >= 0.3 && p < 0.7) ? Math.sin((p - 0.3) / 0.4 * Math.PI) : 0;   // 砍下瞬间朝目标小前冲
+    lungX = (u.swingNX || 0) * 3 * lp; lungY = (u.swingNY || 0) * 3 * lp;
+  }
   let recX = 0, recY = 0;
   if (u.recoilT > 0) { const k2 = u.recoilT / 0.12 * 2; recX = -Math.cos(u.recoilA) * k2; recY = -Math.sin(u.recoilA) * k2; }
   let sc = 1;
@@ -1317,7 +1373,7 @@ function drawUnit(u) {
     ctx.fillStyle = "#ff4030"; ctx.beginPath(); ctx.arc(x, y, r * 1.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
   ctx.save();
-  ctx.translate(x + recX, y + bobY + recY); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.translate(x + recX + lungX, y + bobY + recY + lungY); ctx.rotate(rot); ctx.scale(sc, sc);
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
   if (img && img.complete && img.naturalWidth) {
     ctx.save(); ctx.clip();
@@ -1363,19 +1419,22 @@ function drawUnit(u) {
   if (u.rageT > 0)  { strokeRing(x, y, ro, "#ff5a4a", 2); ro += 3; }
   if (u.slowT > 0)  { strokeRing(x, y, ro, "#8ab4ff", 2, [3, 3]); ro += 3; }
   if (u.burnT > 0)  { strokeRing(x, y, ro, "#ffa24a", 2, [2, 2]); ro += 3; }
-  strokeRing(x, y, r, tc, 2);   // 队伍描边（v0.5 降档：2px）
   if (u.alive) {   // 血条（v0.5 降档：正常粗细约 4px，队伍色填充）
     const bw = Math.max(30, r * 2), bx = x - bw / 2, by = y - r - 12;
     ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(bx, by, bw, 4);
     ctx.fillStyle = tc; ctx.fillRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4);
     if (u.shield > 0) { ctx.fillStyle = "#6fd8ff"; ctx.fillRect(bx, by - 4, bw * Math.min(1, u.shield / u.maxHp), 3); }
+    // 队伍标记：血条上方悬浮小三角（队色 + 轻微浮动），不遮贴图
+    const mBob = Math.sin(game.time * 3 + u.phase) * 1.3, mTipY = by - 3 + mBob;
+    ctx.beginPath(); ctx.moveTo(x - 5, mTipY - 6); ctx.lineTo(x + 5, mTipY - 6); ctx.lineTo(x, mTipY); ctx.closePath();
+    ctx.fillStyle = tc; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.stroke();
   }
   ctx.restore();
 }
 
 function draw() {
   const { W, H } = CONFIG;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(viewSX, 0, 0, viewSY, 0, 0);
   if (game.shakeT > 0) {   // 爆炸轻震屏（2~3px、约 150ms）
     const k = Math.max(0, game.shakeT / 0.15);
     ctx.translate((Math.random() - 0.5) * 2 * game.shakeMag * k, (Math.random() - 0.5) * 2 * game.shakeMag * k);
