@@ -354,6 +354,53 @@ button { touch-action: manipulation; }
 .ranksec { color: var(--muted); font-size: 13px; margin-top: 4px; }
 
 
+.btn:active { transform: scale(.97); }
+.rotatehint { display: none; }
+
+/* 全屏观看 */
+#vBattle:fullscreen { background: #000; padding: 6px; height: 100%; }
+#vBattle.fs .vh .muted, #vBattle.fs #btnMute, #vBattle.fs .rotatehint { display: none !important; }
+#vBattle.fs .bar { background: rgba(10,12,16,.55); border-radius: 8px; padding: 4px 8px; }
+#vBattle.fs .side { background: rgba(26,29,38,.78); }
+
+/* 角色图鉴 */
+.dexgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.dexcell { display: flex; flex-direction: column; align-items: center; gap: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 4px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.dexcell .dn { color: var(--fg); font-weight: 700; font-size: 13px; }
+.statbar { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+.statbar .track2 { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.statbar .fill2 { height: 100%; background: var(--accent); }
+#poisonInd { color: #b6ff5e; }
+input[type=range] { accent-color: var(--accent); min-height: 28px; }
+
+/* 小屏核心页一屏（竖屏 ≤640px 宽 或 矮屏横屏 ≤500px 高）：主页 / 斗蛐蛐 / 战斗不滚动；设置页关键按钮吸底 */
+@media (max-width: 640px), (max-height: 500px) {
+  body.fit { padding-block: 6px; }   /* 主页/斗蛐蛐改整页滚动：内层裁剪在 B 站容器里滑不动、还会切掉内容 */
+  body.fit #ckMapCv { height: 110px; width: auto; }
+  body.fit #vBattle { height: calc(100dvh - 12px); min-height: 0; }
+  body.fit .hero { padding-top: 4px; gap: 4px; }
+  body.fit .hero h1 { font-size: 38px; }
+  body.fit .lead { font-size: 13px; }
+  body.fit .cast { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
+  body.fit .cast .ccard { min-width: 170px; padding: 8px; }
+  body.fit .modecard { padding: 12px; }
+  body.fit .modecard .mt { font-size: 21px; }
+  body.fit .modecard.main .mt { font-size: 25px; }
+  body.fit .statgrid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  body.fit .stat .v { font-size: 16px; }
+  body.fit .panel { padding: 10px; gap: 8px; }
+  body.fit .vsrow { grid-template-columns: 1fr auto 1fr; }
+  body.fit .teambox { padding: 8px; }
+  body.fit .teambox .tname2 { font-size: 16px; }
+  body.fit .teambox .u { width: 40px; }
+  body.fit .sharecard { max-width: 280px; }
+  body.fit .btn.huge { min-height: 48px; font-size: 17px; padding: 10px 18px; }
+  body.fit .btn.big { min-height: 42px; }
+  #vBattle .rotatehint { font-size: 12px; color: var(--muted); text-align: center; flex: none; }
+  #vBattle.fs .rotatehint { display: none; }
+  .setupbar { position: sticky; bottom: 0; background: var(--bg); padding-block: 8px; z-index: 5; }
+  .dexgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+}
 </style>
 </head>
 <body>
@@ -2057,7 +2104,7 @@ function renderDex() {
     const cell = h("button", { class: "dexcell" },
       avatar(cid, 56),
       h("span", { class: "dn" }, c.name),
-      h("span", null, describe(c)));
+      h("span", null, "已解锁"));   // 网页版全解锁：小字与 B 站版已解锁状态一致（技能说明在详情里看）
     cell.onclick = () => openDexDetail(cid);
     return cell;
   }));
