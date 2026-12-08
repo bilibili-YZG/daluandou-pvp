@@ -545,7 +545,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="setbtn danger" id="setWipe">清除存档（金币 / 分数 / 战绩全清）</button>
       <p class="setnote">清除存档要点两次确认，防手滑</p>
     </div>
-    <div class="setfoot">角色大乱斗 v0.7<br>改完即时生效，不用手动保存</div>
+    <div class="setfoot">角色大乱斗 v0.8<br>改完即时生效，不用手动保存</div>
   </section>
 
   <!-- 斗蛐蛐 -->
@@ -1077,7 +1077,7 @@ const CHARACTERS = {
     portal: { cd: 11, life: 12 } },
   redstone:       { name: "红石工程师", tag: "红", color: "#e5484d", sprite: "assets/sprites/redstone.webp",
     hp: 170, atk: 9, def: 0, spd: 82, size: 22, cd: 0.6, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    trap: { cd: 8, max: 2, life: 22, dmg: 14, radius: 78, knock: 430 } },
+    trap: { cd: 8, max: 2, life: 24, dmg: 16, radius: 80, knock: 460 } },
   enderman:       { name: "末影人", tag: "影", color: "#8a7bd8", sprite: "assets/sprites/enderman.webp",
     hp: 185, atk: 15, def: 0, spd: 108, size: 23, cd: 0.55, lifesteal: 0, draw: 1.4, weapon: null, skills: [],
     carry: { cd: 9 } },
@@ -1173,6 +1173,7 @@ function describe(c) {
   (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
   if (c.recoil) p.push("卷刃：砍中敌人，自己也掉 10% 生命（金剑太软）");
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
+  if (c.grow) p.push("赛博功德：敌方放群嘲 / 控制技能时自动敲一下攒功德，满 10 点「敲完不生气」净化全队负面（破防 / 易伤 / 减速 / 灼烧）；倒下时剩余功德变成全队治疗");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
@@ -1182,19 +1183,20 @@ function describe(c) {
   if (c.deathBoom) p.push(`阵亡时爆炸：对周围敌人造成 ${c.deathBoom.dmg} 点伤害`);
   if (c.latch) p.push(`咬住不撒口：每 ${c.latch.cd} 秒扑向最近的敌人咬住 ${c.latch.dur} 秒，贴着每秒吸走 ${c.latch.dps} 点血回给自己，被咬的人会被拖慢；她被眩晕就松口`);
   if (c.hiss) p.push(`哈气：攻击时对面前敌人哈气，击退并眩晕 ${c.hiss.stun} 秒（每 ${c.hiss.cd} 秒一次）`);
-  if (c.laughCycle) p.push(`捧腹大笑：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退`);
+  if (c.laughCycle) p.push(`捧腹大笑·AI 跑偏：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，范围每次随机畸变 0.6–1.8 倍（平均略大），身材也跟着变；对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退；队友全倒下时「无依无靠」范围翻倍`);
   if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」");
   if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +20% / 跌 −15%），钱越多伤害越高（200 / 400 / 800 三档成长）；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈——牛市翻倍、金币雨，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
-  if (c.portal) p.push("传送门：每 11 秒开一对门，一头在自己脚下、一头在最近的敌人身边，谁都能钻（钻一次冷却 1.6 秒），埋伏逃命都行；自身防爆，爆炸只吃 45% 伤害");
-  if (c.trap) p.push("布线：朝最近的敌人埋压力板陷阱（最多 2 个，存 22 秒），敌人踩中触发活塞弹射：范围内敌人受伤并被弹飞");
+  if (c.portal) p.push("传送门：每 11 秒开一对门（同时只有一对，重开先关旧门）：入口在自己脚下，出口落在最近的敌人前方 120 的集结点；只有队友能钻、她自己不钻，门开稳 0.8 秒才生效，钻一次冷却 1.6 秒；自身防爆，爆炸只吃 45% 伤害");
+  if (c.trap) p.push("布线：朝敌人方向铺一整条红石电路——压力板 + 地上红石线 + 活塞（最多同时 2 条，存 24 秒）；敌人踩中压力板，信号沿线跑约 0.3 秒，活塞那头猛地推出：周围敌人受伤并被弹飞（一次性，推完她再铺）");
   if (c.carry) p.push("搬运：每 9 秒瞬移到一个敌方建筑旁把它偷成自家的；没建筑就瞬移到远处敌人背后捅一刀（160% 伤害）；挨打有 22% 概率瞬移到攻击者背后脱身");
-  if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场 18 秒");
-  if (c.crew) p.push("蓝色围挡：朝敌人方向立一面临时墙（14 秒）分割战场；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
+  if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场整整 1 分钟");
+  if (c.crew) p.push("蓝色围挡：在自己身前立一面围挡挡路分割战场——不会自己消失，敌人撞上两次才拆（撞过一次会开裂）；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
+  if (c.skills && c.skills.some(k => k.type === "slam")) p.push("版本更新：每 9 秒在霸体版 / 格挡版之间切换（格挡版没霸体、改给格挡盾、砸击打七五折）；从格挡回调到霸体时下一次砸击 +35%。残血「又通又通」连通三次：熊猫 + 蜃（最近的敌人下一次攻击必落空）+ 分身，之后现实崩溃 3 秒不能动");
   if (c.fish) p.push(`钓鱼：停下抛竿等鱼上钩（约 6–9 秒一竿），钓上一个削弱版的随机角色帮自己打——血量 50%、攻击 50%、个头也只有原版一半，浑身滴水带蓝光，和原版不一样；最多同时钓 2 个，钓鱼时不能动也不能打`);
-  if (c.question) p.push(`灵魂拷问：每 ${c.question.every} 秒质问最近的敌人，被问的人受伤更重`);
+  if (c.question) p.push(`灵魂拷问：每 ${c.question.every} 秒质问最近的敌人，被问的人受伤更重；被标记的人打他会触发「反驳」（他短暂无敌 + 反击）。劈瓜判熟：主目标残血（<30%）额外斩杀，不熟留「生瓜」易伤 4 秒、他自己上瓜皮盾；劈开的瓜掉瓜瓤，队友捡了回 30 血`);
   if ((c.skills || []).some(k => k.type === "snap")) p.push("响指·湮灭：全场每个角色（不分敌我）各有 50% 概率被扣掉当前血量的一半，打不死");
-  if (c.taunt) p.push(`嘲讽：每 ${c.taunt.every} 秒让周围敌人易伤（受伤 +${Math.round((c.taunt.vuln - 1) * 100)}%）`);
+  if (c.taunt) p.push(`扒账号：每 ${c.taunt.every} 秒给周围敌人随机安个土味名（钢卫国 / 浩志强 / 美爱民 / 雷援朝）——破防 5 秒（受伤 +25%、出手 −25%）并转身告老师 2 秒不能攻击；头顶会顶着新名字`);
   if (c.rageBelow) p.push(`告老师：生命低于 ${Math.round(c.rageBelow.hp * 100)}% 时狂暴一次`);
   return p.join(" · ");
 }
@@ -1308,14 +1310,14 @@ function makeUnit(team, cid, c, x, y, dir) {
     fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
     longT: 0, longTarget: null, longInvest: 0, longGain: 0, longHits: 0, longCdT: 5, levT: 0, levCdT: 8,   // 做多 / 杠杆
     ultT: 0, ultCdT: 20, ultBuffT: 0, fxGuardT: 0, guardCdT: 10, weakT: 0, mysteryT: 0,   // 梭哈 / 支撑线 / 虚弱 / 获利去哪了
-    portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8,   // 建筑系：传送冷却 / 合成材料 / 各机制冷却
+    portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8, laughMul: 1, tripleUsed: false, slamBonus: 1,   // 建筑系冷却 + 梗组：笑范围倍率 / 熊猫三通已用 / 砸击回调加成
     dmg: 0, kills: 0          // 战绩：造成的伤害 / 击杀数（战报用）
   };
 }
 
 function spawn() {
   const { W, H } = CONFIG;
-  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
+  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset();
   bgmPlay();   // 开战：背景音乐起
   const mid = setup.map === "random" ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : setup.map;
@@ -1449,7 +1451,7 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
     for (const st of game.structs) if (st.kind === "outpost" && st.hp > 0 && Math.hypot(st.x - u.x, st.y - u.y) < db.radius + 26) st.hp -= boomDmg;   // 爆炸能炸坏前哨站
   }
   const src = u.lastSrc;
-  drop("xp", u.x, u.y, src && src !== u ? src.team : -1);   // 击杀掉经验：附魔书拾取攒开台
+  if (!u.summon) drop("xp", u.x, u.y, src && src !== u ? src.team : -1);   // 击杀掉经验：附魔书拾取攒开台；召唤物（铁傀儡 / 分身）是临时构造，死了不掉经验（不然傀儡一死地上留个没人捡的绿点）
   if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
   if (u.cid === "muyu" && u.merit > 0) { for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, u.merit * 3); u.merit = 0; }   // 木鱼·回向：倒下时剩余功德变成全队治疗
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
@@ -1623,7 +1625,7 @@ function meleeStep(u) {
   dealDamage(u, best, u.c.atk, { cat: "melee", knock: { nx, ny, f: CONFIG.bodyKnock }, sfx });
   if (u.c.stunHit && best.alive && Math.random() < u.c.stunHit.p) applyEffect(best, { type: "stun", t: u.c.stunHit.t }, u);   // 敲晕（木棍 / 平底锅）
   if (u.c.hiss && u.hissCd <= 0) {   // 耄耋哈气：朝面前扇形哈一口，前方敌人击退 + 眩晕
-    u.hissCd = u.c.hiss.cd; u.hissShowT = 0.6; SFX.char("maodie");
+    u.hissCd = u.c.hiss.cd; u.hissShowT = 0.6; SFX.char("maodie"); onControlCast(u);
     floatText(u.x, u.y - u.r - 16, "哈气！", "skill", { color: u.c.color });
     for (const t of game.units) {
       if (!t.alive || t.team === u.team) continue;
@@ -1729,6 +1731,15 @@ function cast(u, s) {
   } else if (s.type === "burst") {
     if (u.c.laughImgs) u.laughT = LAUGH_DUR;   // 奶娃：放技能全程捧腹大笑帧动画
     boomFx(u.x, u.y, s.radius, u.cid === "tnt"); if (MEME_IDS.has(u.cid)) SFX.char(u.cid); else SFX.boom();
+    if (u.cid === "watermelon") {   // 华强·劈瓜判熟：主目标残血 → 额外斩杀；不熟 → 留「生瓜」易伤、自己上瓜皮盾；劈开的瓜掉瓜瓤给队友捡了回血
+      let mt = null, md = 1e9;
+      for (const t of game.units) { if (!t.alive || t.team === u.team) continue; const d = Math.hypot(t.x - u.x, t.y - u.y); if (d < s.radius + t.r && d < md) { md = d; mt = t; } }
+      if (mt) {
+        drop("melon", mt.x, mt.y, u.team);
+        if (mt.hp < mt.maxHp * 0.3) { dealDamage(u, mt, Math.round(s.dmg * 1.6), { noCrit: true, skill: true }); floatText(mt.x, mt.y - mt.r - 18, "熟了！", "skill", { color: "#59d95e" }); }
+        else { mt.vulnT = Math.max(mt.vulnT, 4); mt.vulnMul = Math.max(mt.vulnMul, 1.3); u.shield = Math.max(u.shield, 38); u.shieldT = Math.max(u.shieldT, 4); u.shieldPopT = 0.15; floatText(mt.x, mt.y - mt.r - 18, "生瓜蛋子", "skill", { color: "#a8e063" }); }
+      }
+    }
     for (const t of game.units) {
       if (!t.alive || t.team === u.team) continue;
       const dx = t.x - u.x, dy = t.y - u.y, d = Math.hypot(dx, dy) || 1;
@@ -1748,6 +1759,14 @@ function cast(u, s) {
     const t = nearestEnemy(u, (u.c.weapon && u.c.weapon.range) || 380);
     if (t && u.c.weapon) fire(u, t, { ...u.c.weapon, count: s.count || 5, spread: 0.5, dmg: s.dmg });
   } else if (s.type === "summon") {   // 又通又通（火影熊猫）：召唤半血分身，限时存在；不进 allUnits，HUD 分母不受影响
+    if (u.cid === "pandahead" && !u.tripleUsed && u.hp < u.maxHp * 0.35) {   // 残血三通：一通熊猫、二通蜃（最近的敌人下一次攻击必落空）、三通分身——然后现实崩溃 3 秒
+      u.tripleUsed = true;
+      for (const dxo of [-36, 36]) { const c2 = makeUnit(u.team, u.cid, u.c, u.x + dxo, u.y + (Math.random() - 0.5) * 26, Math.random() * 6.28); c2.hp = c2.maxHp = Math.round(u.c.hp * 0.5); c2.summon = true; c2.lifeT = 10; c2.tripleUsed = true; c2.c = { ...u.c, skills: (u.c.skills || []).filter(k => k.type !== "summon") }; c2.sk = (c2.c.skills || []).map(k => k.cd * 0.5); game.units.push(c2); ring(c2.x, c2.y, c2.r, c2.r + 30, u.c.color, 0.5, 3); }
+      const ne = nearestEnemy(u, 99999); if (ne) { ne.missNext = true; floatText(ne.x, ne.y - ne.r - 18, "蜃…？", "skill", { color: "#aee9ff" }); }
+      u.crashT = 3;
+      floatText(u.x, u.y - u.r - 20, "又通又通！！", "skill", { color: "#ffd23e" });
+      return;
+    }
     const cl = makeUnit(u.team, u.cid, u.c, u.x + (Math.random() - 0.5) * 30, u.y + (Math.random() - 0.5) * 30, Math.random() * 6.28);
     cl.hp = cl.maxHp = Math.round(u.c.hp * (s.hpMul || 0.5));
     cl.summon = true; cl.lifeT = s.dur || 10;
@@ -1761,14 +1780,19 @@ function cast(u, s) {
       const d = Math.hypot(t.x - u.x, t.y - u.y) || 1, nx = (t.x - u.x) / d, ny = (t.y - u.y) / d;
       u.x = clamp(t.x - nx * (u.r + t.r + 2), u.r, CONFIG.W - u.r); u.y = clamp(t.y - ny * (u.r + t.r + 2), u.r, CONFIG.H - u.r);
       boomFx(u.x, u.y, s.radius, false); SFX.boom();
-      u.armorT = s.armor || 2.5;
+      let slamDmg = s.dmg;
+      if (u.cid === "pandahead") {   // 版本更新：格挡版没霸体（改给一层格挡盾）、砸击打七五折；霸体版吃「回调」加成，用完即止
+        if (u.form === "block") { u.shield = Math.max(u.shield, 46); u.shieldT = 2; u.shieldPopT = 0.15; slamDmg = Math.round(s.dmg * 0.75); }
+        else { slamDmg = Math.round(s.dmg * u.slamBonus); u.slamBonus = 1; u.armorT = s.armor || 2.5; }
+      } else u.armorT = s.armor || 2.5;
       for (const e of game.units) {
         if (!e.alive || e.team === u.team) continue;
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy) || 1;
-        if (dd < s.radius + e.r) dealDamage(u, e, s.dmg, { noCrit: true, knock: { nx: dx / dd, ny: dy / dd, f: s.knock } });
+        if (dd < s.radius + e.r) dealDamage(u, e, slamDmg, { noCrit: true, knock: { nx: dx / dd, ny: dy / dd, f: s.knock } });
       }
     }
   } else if (s.type === "snap") {   // 响指·湮灭（灭建国）：全场湮灭——除自己外每个人（不分敌我）独立 50% 概率中招，扣当前血量的一半（打不死）；紫色冲击波扫全场，中招者身上冒灰
+    onControlCast(u);
     ring(u.x, u.y, u.r, 980, "#9a6fe0", 0.85, 6);
     ring(u.x, u.y, u.r, 980, "#e9d5ff", 0.85, 2);
     for (const e of game.units) {
@@ -1946,7 +1970,7 @@ function step(dt) {
     if (u.stunT > 0) u.stunT -= dt;
     if (u.hissCd > 0) u.hissCd -= dt;
     if (u.latchCdT > 0) u.latchCdT -= dt;
-    if (u.poT > 0) u.poT -= dt; if (u.noAtkT > 0) u.noAtkT -= dt; if (u.rebutCdT > 0) u.rebutCdT -= dt; if (u.invulnT > 0) u.invulnT -= dt;
+    if (u.poT > 0) u.poT -= dt; if (u.noAtkT > 0) u.noAtkT -= dt; if (u.rebutCdT > 0) u.rebutCdT -= dt; if (u.invulnT > 0) u.invulnT -= dt; if (u.crashT > 0) u.crashT -= dt;
     if (u.airT > 0) u.airT -= dt; if (u.boostT > 0) { u.boostT -= dt; if (u.boostT <= 0) u.boostMul = 1; } if (u.diaT > 0) u.diaT -= dt;
     if (u.boomStackT > 0) { u.boomStackT -= dt; if (u.boomStackT <= 0) u.boomStacks = 0; } if (u.fuseCdT > 0) u.fuseCdT -= dt; if (u.panHitT > 0) { u.panHitT -= dt; if (u.panHitT <= 0) u.panHits = 0; }
     if (u.hissShowT > 0) u.hissShowT -= dt;
@@ -2010,28 +2034,36 @@ function step(dt) {
         if (best) { u.craftCount -= C.need; u.craftCdT = 4; best.enchT = 12; best.enchMul = 1.35; best.enchSpd = 1.1; best.enchName = "合成"; ring(best.x, best.y, best.r, best.r + 26, "#f2c14e", 0.5, 3); SFX.shield(); }
       }
     }
-    if (u.c.portal) {   // 黑曜石·传送门：一头开在自己脚下、一头开在最近的敌人身边——谁都能钻，钻过去就是埋伏
+    if (u.c.portal) {   // 黑曜石·传送门：同时只留一对（重开先关旧门）；入口在自己脚下，出口落在最近的敌人朝自己方向 120 的集结点——队友钻过去是集结突袭，不是贴脸送人头
       const P = u.c.portal;
       u.portalT -= dt;
       if (u.portalT <= 0) {
-        u.portalT = P.cd;
         const e = nearestEnemy(u, 99999);
-        const bx = e ? e.x + (Math.random() - 0.5) * 90 : u.x + 150, by = e ? e.y + (Math.random() - 0.5) * 90 : u.y;
-        const pa = { kind: "portal", x: u.x, y: u.y, team: u.team, t: P.life }, pb = { kind: "portal", x: Math.max(24, Math.min(CONFIG.W - 24, bx)), y: Math.max(24, Math.min(CONFIG.H - 24, by)), team: u.team, t: P.life };
-        pa.pair = pb; pb.pair = pa; game.structs.push(pa, pb);
-        ring(u.x, u.y, 8, 34, "#b388ff", 0.5, 3); ring(pb.x, pb.y, 8, 34, "#b388ff", 0.5, 3);
+        if (!e) { u.portalT = 1; }
+        else {
+          u.portalT = P.cd;
+          for (let i = game.structs.length - 1; i >= 0; i--) if (game.structs[i].kind === "portal" && game.structs[i].owner === u) game.structs.splice(i, 1);   // 关掉自己上一对门
+          const d = Math.hypot(u.x - e.x, u.y - e.y) || 1;
+          const bx = Math.max(24, Math.min(CONFIG.W - 24, e.x + (u.x - e.x) / d * 120)), by = Math.max(24, Math.min(CONFIG.H - 24, e.y + (u.y - e.y) / d * 120));
+          const pa = { kind: "portal", x: u.x, y: u.y, team: u.team, owner: u, t: P.life, armT: 0.8 }, pb = { kind: "portal", x: bx, y: by, team: u.team, owner: u, t: P.life, armT: 0.8 };
+          pa.pair = pb; pb.pair = pa; game.structs.push(pa, pb);
+          ring(u.x, u.y, 8, 34, "#b388ff", 0.5, 3); ring(bx, by, 8, 34, "#b388ff", 0.5, 3);
+        }
       }
     }
-    if (u.c.trap) {   // 红石工程师·布线：朝最近的敌人方向埋压力板，踩中活塞弹射
+    if (u.c.trap) {   // 红石工程师·布线：朝敌人方向铺一整条电路——压力板（输入）—红石线—活塞（输出），板和活塞隔约 110
       const T = u.c.trap;
       u.trapCdT -= dt;
-      const mineT = game.structs.filter(st => st.kind === "plate" && st.owner === u).length;
+      const mineT = game.structs.filter(st => st.kind === "circuit" && st.owner === u).length;
       if (u.trapCdT <= 0 && mineT < T.max) {
         const e = nearestEnemy(u, 99999);
-        if (e) { u.trapCdT = T.cd; const d = Math.hypot(e.x - u.x, e.y - u.y) || 1, dist = Math.min(d * 0.55, 230);
-          const px = Math.max(20, Math.min(CONFIG.W - 20, u.x + (e.x - u.x) / d * dist)), py = Math.max(20, Math.min(CONFIG.H - 20, u.y + (e.y - u.y) / d * dist));
-          game.structs.push({ kind: "plate", x: px, y: py, team: u.team, owner: u, t: T.life, dmg: T.dmg, radius: T.radius, knock: T.knock });
-          sparks(px, py, 5, ["#e5484d", "#ffb3b8"], 40, 0.35, 1.8, "spark", 0);
+        if (e) { u.trapCdT = T.cd; const d = Math.hypot(e.x - u.x, e.y - u.y) || 1, nx = (e.x - u.x) / d, ny = (e.y - u.y) / d, dist = Math.min(d * 0.4, 170);
+          const px = Math.max(20, Math.min(CONFIG.W - 20, u.x + nx * dist)), py = Math.max(20, Math.min(CONFIG.H - 20, u.y + ny * dist));
+          let qx = px - ny * 58, qy = py + nx * 58;   // 活塞摆在压力板侧面 58：踩板的人就在活塞跟前，一推一个准
+          if (qx < 20 || qx > CONFIG.W - 20 || qy < 20 || qy > CONFIG.H - 20) { qx = px + ny * 58; qy = py - nx * 58; }
+          qx = Math.max(20, Math.min(CONFIG.W - 20, qx)); qy = Math.max(20, Math.min(CONFIG.H - 20, qy));
+          game.structs.push({ kind: "circuit", x: px, y: py, px2: qx, py2: qy, team: u.team, owner: u, t: T.life, dmg: T.dmg, radius: T.radius, knock: T.knock, fireT: -1 });
+          sparks(px, py, 5, ["#e5484d", "#ffb3b8"], 40, 0.35, 1.8, "spark", 0); sparks(qx, qy, 5, ["#b08954", "#e8c33c"], 40, 0.35, 1.8, "spark", 0);
         }
       }
     }
@@ -2066,10 +2098,10 @@ function step(dt) {
       const CW = u.c.crew;
       u.fenceCdT -= dt; u.towerCdT -= dt;
       if (u.fenceCdT <= 0) { const e = nearestEnemy(u, 99999);
-        if (e) { u.fenceCdT = CW.fenceCd; const mx = (u.x + e.x) / 2, my = (u.y + e.y) / 2, horiz = Math.abs(e.x - u.x) >= Math.abs(e.y - u.y);
+        if (e) { u.fenceCdT = CW.fenceCd; const dd0 = Math.hypot(e.x - u.x, e.y - u.y) || 1, mx = u.x + (e.x - u.x) / dd0 * 36, my = u.y + (e.y - u.y) / dd0 * 36, horiz = Math.abs(e.x - u.x) >= Math.abs(e.y - u.y);   // 围挡就立在她身前 36 处——她亲手放的，不是半路凭空生成
           const ob = horiz ? { x: mx - 7, y: my - 65, w: 14, h: 130 } : { x: mx - 65, y: my - 7, w: 130, h: 14 };
           ob.x = Math.max(0, Math.min(CONFIG.W - ob.w, ob.x)); ob.y = Math.max(0, Math.min(CONFIG.H - ob.h, ob.y));
-          game.obs.push(ob); game.structs.push({ kind: "fence", x: mx, y: my, team: u.team, owner: u, t: CW.fenceLife, obsRef: ob });
+          game.obs.push(ob); game.structs.push({ kind: "fence", x: mx, y: my, team: u.team, owner: u, t: 99999, obsRef: ob, hits: 0, hitMap: new Map() });   // 围挡不按时间消失：敌人撞两次才拆
           sparks(mx, my, 8, ["#4da3ff", "#a8ccff"], 60, 0.4, 2, "spark", 30);
         }
       }
@@ -2196,18 +2228,23 @@ function step(dt) {
         else u.latchCdT = 0.4;
       }
     }
-    if (u.c.laughCycle) {   // 奶娃捧腹大笑：周期性停下大笑，减速并刮伤周围敌人，自己笑停手
+    if (u.c.laughCycle) {   // 奶娃捧腹大笑·AI 跑偏：每次笑范围随机畸变 0.6–1.8 倍（平均略大）、身材也跟着变；队友全倒下时「无依无靠」范围翻倍
       u.laughCdT -= dt;
-      if (u.laughCdT <= 0 && !game.units.some(t => t.alive && t.team !== u.team && Math.hypot(t.x - u.x, t.y - u.y) < u.c.laughCycle.radius + t.r + 30)) u.laughCdT = 0.25;   // 笑要笑在人堆里：范围内没敌人就攒着不放（0.25 秒后重试），不然全笑在空处没伤害
+      const aloneH = !game.units.some(a => a.alive && a !== u && a.team === u.team);
+      const effR = () => u.c.laughCycle.radius * u.laughMul * (aloneH ? 2 : 1);
+      if (u.laughCdT <= 0 && !game.units.some(t => t.alive && t.team !== u.team && Math.hypot(t.x - u.x, t.y - u.y) < effR() + t.r + 30)) u.laughCdT = 0.25;   // 笑要笑在人堆里：范围内没敌人就攒着不放（0.25 秒后重试），不然全笑在空处没伤害
       if (u.laughCdT <= 0) {
         const lc = u.c.laughCycle;
+        u.laughMul = 0.6 + Math.random() * 1.2;   // 这一笑有多大，全看 AI 心情
+        const R = effR();
         u.laughCdT = lc.every; u.laughT = LAUGH_DUR; u.laughStopT = lc.dur;
-        SFX.char("huaji"); floatText(u.x, u.y - u.r - 16, "捧腹大笑", "skill", { color: u.c.color });
-        ring(u.x, u.y, u.r, lc.radius, "#ffd23e", 0.5, 3); ring(u.x, u.y, u.r + 8, lc.radius * 0.68, "#fff3b0", 0.42, 2);   // 笑波：两圈黄波纹扩到伤害范围边，一眼看清范围
+        onControlCast(u);
+        SFX.char("huaji"); floatText(u.x, u.y - u.r - 16, aloneH ? "无依无靠" : "捧腹大笑", "skill", { color: u.c.color });
+        ring(u.x, u.y, u.r, R, "#ffd23e", 0.5, 3); ring(u.x, u.y, u.r + 8, R * 0.68, "#fff3b0", 0.42, 2);   // 笑波：两圈黄波纹扩到这一笑的实际范围边
         for (const t of game.units) {
           if (!t.alive || t.team === u.team) continue;
           const dx = t.x - u.x, dy = t.y - u.y, dd = Math.hypot(dx, dy) || 1;
-          if (dd < lc.radius + t.r) { applyEffect(t, { type: "slow", mul: lc.slowMul, t: lc.slowT }, u); dealDamage(u, t, lc.dmg, { noCrit: true, knock: { nx: dx / dd, ny: dy / dd, f: 260 } }); sparks(t.x, t.y - t.r, 5, ["#ffd23e", "#fff3b0"], 85, 0.5, 2.5, "spark", -60); }   // 中招者头顶冒金星（被笑懵了）
+          if (dd < R + t.r) { applyEffect(t, { type: "slow", mul: lc.slowMul, t: lc.slowT }, u); dealDamage(u, t, lc.dmg, { noCrit: true, knock: { nx: dx / dd, ny: dy / dd, f: 260 } }); sparks(t.x, t.y - t.r, 5, ["#ffd23e", "#fff3b0"], 85, 0.5, 2.5, "spark", -60); }   // 中招者头顶冒金星（被笑懵了）
         }
       }
     }
@@ -2219,17 +2256,35 @@ function step(dt) {
         if (t) { t.markT = q.dur; t.markBy = u; t.markMul = q.dmgMul; applyEffect(t, { type: "slow", mul: q.slowMul, t: 1.2 }, u); floatText(t.x, t.y - t.r - 16, "这瓜保熟吗？", "skill", { color: u.c.color }); }
       }
     }
-    if (u.c.taunt) {   // 灭建国嘲讽：周期性让周围所有敌人易伤
+    if (u.cid === "pandahead" && !u.summon) {   // 火影熊猫·版本更新：每 9 秒在霸体版 / 格挡版之间切换；从格挡回调到霸体，下一次砸击 +35%
+      u.updT -= dt;
+      if (u.updT <= 0) {
+        u.updT = 9;
+        if (u.form === "armor") { u.form = "block"; floatText(u.x, u.y - u.r - 18, "版本更新：惨遭削弱…", "skill", { color: "#aee9ff" }); }
+        else { u.form = "armor"; u.slamBonus = 1.35; floatText(u.x, u.y - u.r - 18, "回调了！", "skill", { color: "#ffd23e" }); ring(u.x, u.y, u.r, u.r + 24, "#ffd23e", 0.5, 3); }
+      }
+    }
+    if (u.cid === "hajimi") {   // 哈基米·蜂蜜之歌：身边没敌人时哼唱叠层，满 3 层狂暴 + 周围队友回血；挨打清零（在 dealDamage 里清）
+      if (!nearestEnemy(u, 110) && u.dashT <= 0) {   // 敌人不在近身范围就哼（断断续续也算，进度不清零；只有挨打才清层）
+        u.humT += dt;
+        if (u.humT >= 1.0) { u.humT = 0; if (u.humStacks < 3) { u.humStacks++; sparks(u.x, u.y - u.r - 6, 3, ["#ffd94d", "#fff3b0"], 26, 0.6, 2, "spark", -12); } }
+        if (u.humStacks >= 3) { u.humStacks = 0; u.rageT = 4; u.rageMul = 1.35; u.rageSpd = 1.2; for (const a of game.units) if (a.alive && a.team === u.team && Math.hypot(a.x - u.x, a.y - u.y) < 170) healUnit(a, 22); ring(u.x, u.y, u.r, 170, "#ffd94d", 0.5, 3); floatText(u.x, u.y - u.r - 18, "はちみー♪", "skill", { color: "#ffd94d" }); SFX.charRage("hajimi"); }
+      }
+    }
+    if (u.c.taunt) {   // 灭建国·扒账号：给范围内敌人安土味名——破防 + 告老师
       u.tauntT -= dt;
       if (u.tauntT <= 0) {
         const ta = u.c.taunt; u.tauntT = ta.every;
+        const NAMES = ["钢卫国", "浩志强", "美爱民", "雷援朝"];
+        let anyNamed = false;
         for (const t of game.units) {
           if (!t.alive || t.team === u.team) continue;
-          if (Math.hypot(t.x - u.x, t.y - u.y) < ta.radius + t.r) { t.vulnT = ta.dur; t.vulnMul = ta.vuln; floatText(t.x, t.y - t.r - 16, ta.text, "skill", { color: u.c.color }); }
+          if (Math.hypot(t.x - u.x, t.y - u.y) < ta.radius + t.r) { t.poT = 5; t.poName = NAMES[Math.floor(Math.random() * NAMES.length)]; t.noAtkT = Math.max(t.noAtkT, 2); anyNamed = true; }
         }
+        if (anyNamed) { onControlCast(u); floatText(u.x, u.y - u.r - 16, "让我看看你的账号…", "skill", { color: u.c.color }); }
       }
     }
-    if (u.c.rageBelow && !u.rbUsed && u.hp < u.maxHp * u.c.rageBelow.hp) {   // 灭建国「我要告老师」：残血一次性狂暴
+    if (u.c.rageBelow && !u.rbUsed && u.hp < u.maxHp * u.c.rageBelow.hp && (u.cid !== "miejianguo" || game.units.some(t => t.alive && t.team !== u.team && t.poT > 0))) {   // 灭建国「我要告老师」：残血一次性狂暴（得先有被扒名的破防敌人才闹得起来）
       const rb = u.c.rageBelow; u.rbUsed = true;
       u.rageT = rb.dur; u.rageMul = rb.mul; u.rageSpd = rb.spdMul || 1;
       SFX.charRage("miejianguo"); floatText(u.x, u.y - u.r - 16, "我要告老师！", "skill", { color: u.c.color });
@@ -2248,7 +2303,7 @@ function step(dt) {
     for (const hn of game.honey) {   // 哈基米蜂蜜：敌人踩上减速，哈基米自己踩上刷新冲刺
       if (Math.hypot(hn.x - u.x, hn.y - u.y) < hn.r + u.r) {
         if (hn.team !== u.team) applyEffect(u, { type: "slow", mul: 0.55, t: 0.2 }, u);
-        else if (u.cid === "hajimi") for (const sk of u.sk) if (sk.type === "dash") sk.cdT = Math.min(sk.cdT, 0.1);
+        else if (u.cid === "hajimi") { const ix = (u.c.skills || []).findIndex(k => k.type === "dash"); if (ix >= 0) u.sk[ix] = Math.min(u.sk[ix], 0.1); }
       }
     }
     if (u.boomT > 0) { u.boomT -= dt; if (u.boomT <= 0 && u.alive) { kill(u); continue; } }   // TNT 被点燃：倒计时到点自爆（走 deathBoom 连锁）
@@ -2281,7 +2336,7 @@ function step(dt) {
     }
     // 直线弹跳（v0.5.2：去掉随机转向游走）——方向只在撞墙 / 撞障碍 / 撞单位 / 技能位移时改变；速度大小回到基础值
     const s = Math.hypot(u.vx, u.vy) || 1;
-    const stopped = u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0;   // 眩晕 / 捧腹大笑 / 钓鱼中：停在原地
+    const stopped = u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.crashT > 0;   // 眩晕 / 捧腹大笑 / 钓鱼中 / 现实崩溃：停在原地
     const target = u.launchT > 0 ? s : stopped ? 0 : u.c.spd * u.slowMul * u.dashMul * (u.enchT > 0 ? u.enchSpd : 1) * (u.rageT > 0 ? u.rageSpd : 1) * (u.chargeT > 0 ? 0.2 : 1) * (u.boostT > 0 ? u.boostMul : 1) * (u.poT > 0 ? 0.8 : 1);   // 蓄力时几乎停住；飞叉时保持高速
     const ns = s + (target - s) * Math.min(1, CONFIG.speedRelax * dt);
     u.vx *= ns / s; u.vy *= ns / s;
@@ -2298,7 +2353,7 @@ function step(dt) {
     else u.stillAcc = 0;
     u.px = u.x; u.py = u.y;
     collideObs(u);
-    if (!(u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.noAtkT > 0)) { if (u.c.weapon && u.c.weapon.type === "shoot") { const ne = nearestEnemy(u); if (ne) u.faceA = Math.atan2(ne.y - u.y, ne.x - u.x); } weaponStep(u, dt); meleeStep(u); skillStep(u, dt); }   // 眩晕 / 大笑中不出手
+    if (!(u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.noAtkT > 0 || u.crashT > 0)) { if (u.c.weapon && u.c.weapon.type === "shoot") { const ne = nearestEnemy(u); if (ne) u.faceA = Math.atan2(ne.y - u.y, ne.x - u.x); } weaponStep(u, dt); meleeStep(u); skillStep(u, dt); }   // 眩晕 / 大笑中不出手
   }
   updatePoison();
   // 毒圈伤害：圈外每秒固定真实伤害（无视防御），击杀不记人头、算环境击杀
@@ -2321,6 +2376,19 @@ function step(dt) {
     if (at.size >= 2) { game.coWin = [...at]; game.winner = -2; }
   }
   const aliveTeams = new Set(game.units.filter(u => u.alive).map(u => u.team));
+  game.dropT -= dt;   // 补给空投：场上有靠掉落物吃饭的角色（工作台 / 弹弓 / 附魔书）时，每 14 秒在他们附近空投 2 个基础掉落物——没击杀也不断粮
+  if (game.dropT <= 0) {
+    game.dropT = 14;
+    const users = game.units.filter(u => u.alive && (u.cid === "craftingtable" || u.cid === "slingshot" || u.cid === "enchbook"));
+    if (users.length && game.drops.length < 40) {
+      const kinds = ["wood", "melon", "gold", "powder"]; if (users.some(u => u.cid === "enchbook")) kinds.push("xp");
+      for (let k = 0; k < 2; k++) { const u = users[Math.floor(Math.random() * users.length)], a = Math.random() * 6.28, d = 60 + Math.random() * 150;
+        const x = Math.max(24, Math.min(CONFIG.W - 24, u.x + Math.cos(a) * d)), y = Math.max(24, Math.min(CONFIG.H - 24, u.y + Math.sin(a) * d));
+        drop(kinds[Math.floor(Math.random() * kinds.length)], x, y, -1);
+        ring(x, y, 6, 26, "#ffd23e", 0.4, 2); sparks(x, y, 5, ["#ffd23e", "#fff3b0"], 50, 0.5, 2, "spark", -20);
+      }
+    }
+  }
   structStep(dt);
   if (aliveTeams.size <= 1 && game.winner === null) {
     game.winner = aliveTeams.size ? [...aliveTeams][0] : -1;
@@ -2336,21 +2404,26 @@ function structStep(dt) {   // 战场建筑推进：传送门 / 压力板陷阱 
     let dead = st.t <= 0;
     if (st.kind === "portal") {
       if (dead && st.pair) st.pair.t = Math.min(st.pair.t, 0.1);
-      if (!dead) for (const u of game.units) {
-        if (!u.alive || u.portalCdT > 0 || !st.pair) continue;
+      if (st.armT > 0) st.armT -= dt;   // 刚开的门先稳 0.8 秒，免得脚下有人被莫名其妙吸走
+      if (!dead && !(st.armT > 0)) for (const u of game.units) {
+        if (!u.alive || u.portalCdT > 0 || !st.pair || u.team !== st.team || u === st.owner) continue;   // 只有本队能钻，门主自己不钻（她是锚点）
         if (Math.hypot(u.x - st.x, u.y - st.y) < 24 + u.r * 0.4) {
           u.x = st.pair.x + (Math.random() - 0.5) * 10; u.y = st.pair.y + (Math.random() - 0.5) * 10; u.portalCdT = 1.6;
           sparks(u.x, u.y, 10, ["#b388ff", "#7a5fd0"], 120, 0.4, 2.2, "spark", 0); SFX.shield();
           break;
         }
       }
-    } else if (st.kind === "plate") {
-      if (!dead) for (const u of game.units) {
+    } else if (st.kind === "circuit") {
+      if (!dead && st.fireT < 0) for (const u of game.units) {   // 敌人踩板：电路通电，信号开始沿红石线跑
         if (!u.alive || u.team === st.team) continue;
-        if (Math.hypot(u.x - st.x, u.y - st.y) < 22 + u.r * 0.4) {
-          ring(st.x, st.y, 10, st.radius, "#e5484d", 0.35, 3); SFX.hit();
-          for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.x, t.y - st.y) || 1; if (d < st.radius + t.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, t, st.dmg, { noCrit: true, knock: { nx: (t.x - st.x) / d, ny: (t.y - st.y) / d, f: st.knock } }); }
-          dead = true; break;
+        if (Math.hypot(u.x - st.x, u.y - st.y) < 22 + u.r * 0.4) { st.fireT = 0.32; SFX.hit(); break; }
+      }
+      if (!dead && st.fireT >= 0) {   // 信号到头：活塞猛地推出——活塞周围的敌人受伤 + 被弹飞（一次性电路，推完就拆）
+        st.fireT -= dt;
+        if (st.fireT < 0) {
+          ring(st.px2, st.py2, 10, st.radius, "#e5484d", 0.35, 3); SFX.boom();
+          for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.px2, t.y - st.py2) || 1; if (d < st.radius + t.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, t, st.dmg, { noCrit: true, knock: { nx: (t.x - st.px2) / d, ny: (t.y - st.py2) / d, f: st.knock } }); }
+          dead = true;
         }
       }
     } else if (st.kind === "outpost") {
@@ -2359,7 +2432,7 @@ function structStep(dt) {   // 战场建筑推进：传送门 / 压力板陷阱 
       if (st.hp <= 0) dead = true;
       if (dead) {
         const g = makeUnit(st.team, "golem", AUX_DEFS.golem, st.x, st.y, Math.random() * 6.28);
-        g.summon = true; g.lifeT = 18; game.units.push(g);
+        g.summon = true; g.lifeT = 60; game.units.push(g);
         ring(st.x, st.y, 10, 60, "#cfd6dd", 0.5, 3); floatText(st.x, st.y - 30, "铁傀儡护场！", "skill", { color: "#cfd6dd" });
       }
     } else if (st.kind === "building") {
@@ -2372,6 +2445,17 @@ function structStep(dt) {   // 战场建筑推进：传送门 / 压力板陷阱 
         for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.x, t.y - st.y) || 1; if (d < rad + t.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, t, dmgB, { noCrit: true, knock: { nx: (t.x - st.x) / d, ny: (t.y - st.y) / d, f: 320 } }); }
       }
     } else if (st.kind === "fence") {
+      dead = false;   // 围挡没有寿命：只有被敌人撞坏才会消失
+      if (st.obsRef) for (const u of game.units) {
+        if (!u.alive || u.team === st.team) continue;
+        const o = st.obsRef, cx = Math.max(o.x, Math.min(u.x, o.x + o.w)), cy = Math.max(o.y, Math.min(u.y, o.y + o.h));
+        if (Math.hypot(u.x - cx, u.y - cy) < u.r + 2 && game.time - (st.hitMap.get(u) || -9) > 2) {   // 同一个敌人 2 秒内只算撞一次
+          st.hitMap.set(u, game.time); st.hits++;
+          sparks(cx, cy, 7, ["#4da3ff", "#ffffff"], 90, 0.4, 2.2, "spark", 60); SFX.hit();
+          if (st.hits >= 2) { dead = true; sparks(o.x + o.w / 2, o.y + o.h / 2, 14, ["#2f6fd0", "#a8ccff"], 130, 0.5, 2.6, "spark", 120); }
+          break;
+        }
+      }
       if (dead && st.obsRef) { const ix = game.obs.indexOf(st.obsRef); if (ix >= 0) game.obs.splice(ix, 1); }
     }
     if (dead) game.structs.splice(i, 1);
@@ -2610,7 +2694,7 @@ function drawUnit(u) {
       ctx.save(); ctx.globalAlpha = 0.35 + 0.12 * Math.sin(game.time * 4 + u.phase);
       ctx.strokeStyle = "#6fd8ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, dr + 5, 0, 7); ctx.stroke(); ctx.restore();
     }
-    ctx.save(); ctx.scale(flipX, 1); if (u.summon && !u.fished) { ctx.filter = "grayscale(1)"; ctx.globalAlpha = 0.82; } ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();   // 召唤物：黑白 + 半透明，像个灵体
+    ctx.save(); ctx.scale(flipX, 1); if (u.cid === "huaji" && u.laughT > 0) { const sq = Math.sqrt(u.laughMul || 1); ctx.scale(1 / sq, sq); } if (u.summon && !u.fished) { ctx.filter = "grayscale(1)"; ctx.globalAlpha = 0.82; } ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();   // 奶娃大笑时身材跟着跑偏；召唤物：黑白 + 半透明，像个灵体
     if (u.summon && !u.fished) { ctx.save(); ctx.globalAlpha = 0.30 + 0.10 * Math.sin(game.time * 4 + u.phase); ctx.drawImage(tintImg(img, "rgba(111,216,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 再罩一层呼吸感的幽蓝剪影，和本体彻底分开
     if (u.enchT > 0 && !u.summon) { ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(glossImg(img, game.time * 0.9 + u.phase), -w / 2, -h / 2, w, h); ctx.restore(); }   // 附魔光泽：只落在贴图本体上流动
     if (u.fished) { ctx.save(); ctx.globalAlpha = 0.35; ctx.drawImage(tintImg(img, "rgba(70,170,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 钓上来的：浑身湿漉漉的蓝光，和原版一眼区分
@@ -2702,6 +2786,8 @@ function drawUnit(u) {
     if (u.boomStacks > 0) for (let i = 0; i < u.boomStacks; i++) { const a = -game.time * 2.4 + i * (Math.PI * 2 / 5), sx2 = x + Math.cos(a) * (r + 6), sy2 = y + Math.sin(a) * (r + 6) * 0.6 - 2; ctx.fillStyle = i % 2 ? "#ff9f43" : "#ff6b35"; ctx.beginPath(); ctx.arc(sx2, sy2, 2.6, 0, Math.PI * 2); ctx.fill(); }
     if (u.cid === "enchbook" && u.xp > 0) { const n = Math.min(8, u.xp); for (let i = 0; i < n; i++) { ctx.fillStyle = "#7ee83d"; ctx.beginPath(); ctx.arc(x - (n - 1) * 4 + i * 8, y - r - 12 + Math.sin(game.time * 3 + i) * 1.5, 2.4, 0, Math.PI * 2); ctx.fill(); } }
     if (u.cid === "muyu" && u.merit > 0) for (let i = 0; i < u.merit; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 9)); ctx.fillStyle = "#ffd23e"; ctx.beginPath(); ctx.arc(x - Math.cos(a) * (r + 8), y - Math.sin(a) * (r + 8) - 2, 2.3, 0, Math.PI * 2); ctx.fill(); }
+    if (u.poName && u.poT > 0) { ctx.save(); ctx.font = "bold 10px " + FONT; ctx.textAlign = "center"; ctx.fillStyle = "#ffb3b8"; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 3; const nm = u.poName; ctx.strokeText(nm, x, y - r - 24); ctx.fillText(nm, x, y - r - 24); ctx.restore(); }   // 被扒了账号：头顶顶着土味名
+    if (u.cid === "hajimi" && u.humStacks > 0) for (let i = 0; i < u.humStacks; i++) { ctx.fillStyle = "#ffd94d"; ctx.beginPath(); ctx.arc(x + (i - 1) * 9, y - r - 13, 2.6, 0, Math.PI * 2); ctx.fill(); }   // 哼唱层数：金点攒满 3 颗爆发
     if (u.diaT > 0) for (let i = 0; i < 4; i++) { const a = game.time * 3 + i * 1.7, sx2 = x + Math.cos(a) * (r + 3), sy2 = y + Math.sin(a) * (r + 3); ctx.fillStyle = "rgba(94,234,255,.9)"; ctx.fillRect(sx2 - 1.6, sy2 - 1.6, 3.2, 3.2); }
     ctx.restore();
   }
@@ -2805,13 +2891,23 @@ function draw() {
     ctx.save();
     if (st.kind === "portal") {
       const pu = 1 + 0.12 * Math.sin(game.time * 5 + st.x);
-      ctx.globalAlpha = 0.85; ctx.fillStyle = "#2a1650"; ctx.beginPath(); ctx.ellipse(st.x, st.y, 15 * pu, 19 * pu, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = st.armT > 0 ? 0.35 : 0.85; ctx.fillStyle = "#2a1650"; ctx.beginPath(); ctx.ellipse(st.x, st.y, 15 * pu, 19 * pu, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = "#b388ff"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(st.x, st.y, 15 * pu, 19 * pu, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = "rgba(220,190,255,.8)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(st.x, st.y, 8 * pu, 11 * pu, game.time * 2 % 6.28, 0, Math.PI * 1.4); ctx.stroke();
-    } else if (st.kind === "plate") {
-      ctx.fillStyle = "#6a7078"; ctx.fillRect(st.x - 9, st.y - 9, 18, 18);
+    } else if (st.kind === "circuit") {
+      const dxl = st.px2 - st.x, dyl = st.py2 - st.y, len = Math.hypot(dxl, dyl) || 1, ux = dxl / len, uy = dyl / len;
+      const powered = st.fireT >= 0;
+      ctx.strokeStyle = powered ? "rgba(255,70,70,.95)" : "rgba(190,40,45,.55)"; ctx.lineWidth = 2.4; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -game.time * 14;
+      ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(st.px2, st.py2); ctx.stroke(); ctx.setLineDash([]);
+      if (powered) { const pr = 1 - Math.max(0, st.fireT) / 0.32, sxp = st.x + dxl * pr, syp = st.y + dyl * pr; ctx.fillStyle = "#ffe95e"; ctx.beginPath(); ctx.arc(sxp, syp, 4.4, 0, Math.PI * 2); ctx.fill(); }   // 信号光点沿线跑向活塞
+      ctx.fillStyle = "#6a7078"; ctx.fillRect(st.x - 9, st.y - 9, 18, 18);   // 压力板
       ctx.fillStyle = Math.floor(game.time * 2) % 2 ? "#e5484d" : "#ff8a8e"; ctx.beginPath(); ctx.arc(st.x, st.y, 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "rgba(229,72,77,.35)"; ctx.lineWidth = 1; ctx.strokeRect(st.x - 9, st.y - 9, 18, 18);
+      ctx.save(); ctx.translate(st.px2, st.py2); ctx.rotate(Math.atan2(uy, ux));   // 活塞：头朝压力板方向，通电瞬间伸出
+      ctx.fillStyle = "#8d9299"; ctx.fillRect(-10, -10, 20, 20);
+      ctx.fillStyle = "#c9a86a"; ctx.fillRect(-16 - (powered ? 5 : 0), -7, 7, 14);
+      ctx.strokeStyle = "#565b61"; ctx.lineWidth = 1.4; ctx.strokeRect(-10, -10, 20, 20);
+      ctx.restore();
     } else if (st.kind === "outpost") {
       ctx.globalAlpha = 0.06; ctx.fillStyle = game.teams[st.team] ? game.teams[st.team].color : "#ffffff"; ctx.beginPath(); ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       ctx.fillStyle = "#7a5c38"; ctx.fillRect(st.x - 17, st.y - 6, 34, 18);
@@ -2823,6 +2919,7 @@ function draw() {
       ctx.fillStyle = "#2f6fd0"; ctx.fillRect(o.x, o.y, o.w, o.h);
       ctx.fillStyle = "rgba(255,255,255,.55)"; if (o.w > o.h) ctx.fillRect(o.x, o.y + o.h / 2 - 1, o.w, 2); else ctx.fillRect(o.x + o.w / 2 - 1, o.y, 2, o.h);
       ctx.strokeStyle = "#17457e"; ctx.lineWidth = 1.4; ctx.strokeRect(o.x, o.y, o.w, o.h);
+      if (st.hits === 1) { ctx.strokeStyle = "rgba(10,20,40,.65)"; ctx.lineWidth = 1.2; ctx.beginPath(); const cxm = o.x + o.w / 2, cym = o.y + o.h / 2; ctx.moveTo(cxm - 8, cym - 10); ctx.lineTo(cxm + 2, cym); ctx.lineTo(cxm - 4, cym + 9); ctx.moveTo(cxm + 3, cym - 2); ctx.lineTo(cxm + 11, cym + 5); ctx.stroke(); }   // 撞过一次：裂纹
     } else if (st.kind === "building") {
       const shx = st.warned ? (Math.random() - 0.5) * 2.4 : 0;
       for (let f = 0; f < st.floors; f++) { const fy = st.y + 8 - (f + 1) * 13; ctx.fillStyle = f % 2 ? "#9aa0a8" : "#878e96"; ctx.fillRect(st.x - 22 + shx, fy, 44, 12); ctx.fillStyle = "#ffe95e"; ctx.fillRect(st.x - 14 + shx, fy + 4, 5, 5); ctx.fillRect(st.x + 8 + shx, fy + 4, 5, 5); }
