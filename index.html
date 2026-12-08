@@ -401,6 +401,10 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
   .setupbar { position: sticky; bottom: 0; background: var(--bg); padding-block: 8px; z-index: 5; }
   .dexgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
 }
+.setrow { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 14px; }
+#setQuality { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#setQuality button { padding: 7px 14px; background: transparent; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
+#setQuality button[aria-pressed="true"] { background: var(--accent); color: #1a1405; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -413,6 +417,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <p class="kicker">自动对战 · 斗蛐蛐</p>
       <h1>角色大乱斗</h1>
       <p class="lead"><span class="ph">全明星自己打一架，</span><span class="ph">你负责猜谁赢、下注、看戏。</span><span class="ph">钻石剑大战哈基米，</span><span class="ph">什么都有可能发生。</span></p>
+      <div><button class="btn ghost" id="btnHomeFs">⛶ 全屏显示</button></div>
     </div>
 
     <div class="modebtns">
@@ -431,7 +436,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 
     <div class="modebtns" style="grid-template-columns:1fr 1fr">
       <button class="btn big" id="btnModeDex">📖 <span class="ph">角色图鉴</span> · <span class="ph">26 名角色</span></button>
-      <button class="btn big" id="btnRank">🏆 排行榜</button>
+      <button class="btn big" id="btnSettings">⚙️ 设置</button>
     </div>
 
     <h2 class="sec">我的最佳</h2>
@@ -440,19 +445,23 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
   </section>
 
   <!-- 排行榜 -->
-  <section class="view" id="vRank" hidden>
+  <!-- 设置 -->
+  <section class="view" id="vSettings" hidden>
     <div class="vh">
       <button class="btn" data-go="home">← 主页</button>
-      <h2>排行榜</h2>
+      <h2>设置</h2>
       <span class="spacer"></span>
     </div>
-    <div class="seg" id="rankSeg" role="group" aria-label="榜单周期">
-      <button data-p="day" aria-pressed="true">日榜</button>
-      <button data-p="week" aria-pressed="false">周榜</button>
-      <button data-p="total" aria-pressed="false">总榜</button>
+    <div class="panel">
+      <h3 style="margin:0">声音</h3>
+      <div class="setrow"><span>音效</span><button class="btn small" id="setMute">音效：开</button></div>
+      <div class="setrow"><span>音效音量</span><input type="range" id="setVol" min="0" max="100" step="5" style="flex:1"><b id="setVolV" style="min-width:46px;text-align:right">80%</b></div>
+      <h3 style="margin:0">画面</h3>
+      <div class="setrow"><span>战斗特效（粒子）</span><button class="btn small" id="setFx">开</button></div>
+      <div class="setrow"><span>屏幕震动</span><button class="btn small" id="setShake">开</button></div>
+      <div class="setrow"><span>画面质量</span><span id="setQuality"><button data-q="high">高清</button><button data-q="smooth">流畅</button></span></div>
+      <p class="muted" style="margin:0">画面质量在下一场战斗生效：流畅模式渲染分辨率减半，手机更跟手。</p>
     </div>
-    <div class="panel" id="rankList" style="margin-top:12px"></div>
-    <p class="muted" style="margin-top:10px">分数只来自斗蛐蛐猜中（每局 +5），沙盒对战不计分；金币也只在斗蛐蛐里赢取和消费。</p>
   </section>
 
   <!-- 斗蛐蛐 -->
@@ -713,7 +722,8 @@ const save = {
   coins: CK.startCoins,          // 金币 = 货币：斗蛐蛐押注赢取与消耗
   stats: { matches: 0, hits: 0, streak: 0, bestStreak: 0, bankrupt: 0, maxCoins: CK.startCoins, rounds: 0 },
   scores: { day: 0, dayKey: "", week: 0, weekKey: "", total: 0 },   // 分数 = 本地战绩分：只累计不消费，分日 / 周 / 总三周期
-  muted: false
+  muted: false,
+  set: { vol: 0.8, fx: true, shake: true, quality: "high" }   // 视听设置：音量 / 粒子特效 / 震屏 / 画面质量
 };
 function dayKeyOf(d = new Date()) { return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function weekKeyOf(d = new Date()) {   // ISO 年 + 周数
@@ -746,6 +756,7 @@ function loadSave() {
       if (s.scores) Object.assign(save.scores, s.scores);
       if (typeof s.points === "number" && !s.scores) save.scores.total = s.points;   // v1 存档迁移：旧沙盒积分并入总分
       save.muted = !!s.muted;
+      if (s.set) Object.assign(save.set, s.set);
     }
   } catch {}
   rollScores();
@@ -786,7 +797,7 @@ const SFX = (() => {
     const buf = buffers[name];
     if (!buf || buf === "loading") { load(name); return; }
     const srcNode = a.createBufferSource(); srcNode.buffer = buf;
-    const g = a.createGain(); g.gain.value = vol ?? 0.5;
+    const g = a.createGain(); g.gain.value = (vol ?? 0.5) * save.set.vol;   // 设置里的音效音量
     srcNode.connect(g).connect(a.destination);
     srcNode.start();
   }
@@ -1116,7 +1127,8 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
 
 /* ============ 特效层（粒子上限 300，防手机掉帧；只画在 canvas 内） ============ */
 const MAX_PARTS = 300;
-function addParts(list) { for (const p of list) { if (game.parts.length >= MAX_PARTS) game.parts.shift(); game.parts.push(p); } }
+function addParts(list) { if (!save.set.fx) return;   // 设置：特效关则不生成粒子
+  for (const p of list) { if (game.parts.length >= MAX_PARTS) game.parts.shift(); game.parts.push(p); } }
 function sparks(x, y, n, colors, spd, life, size, type = "spark", grav = 320) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -1545,9 +1557,10 @@ function updateFx(dt) {
 /* ============ 9. 渲染 ============ */
 const cv = document.getElementById("cv");
 const ctx = cv.getContext("2d");
-const dpr = Math.min(2, window.devicePixelRatio || 1);
+let dpr = Math.min(2, window.devicePixelRatio || 1);
 let viewSX = dpr, viewSY = dpr;
 function fitCanvas() {   // 按擂台容器实际大小等比缩放 canvas：完整可见 + 按显示像素渲染不模糊
+  dpr = Math.min(save.set.quality === "smooth" ? 1 : 2, window.devicePixelRatio || 1); viewSX = dpr; viewSY = dpr;   // 画面质量设置：流畅 = 1x 渲染
   const box = cv.parentElement;
   if (!box || !box.clientWidth || !box.clientHeight || !CONFIG.W || !CONFIG.H) return;
   const s = Math.min(box.clientWidth / CONFIG.W, box.clientHeight / CONFIG.H);
@@ -1686,7 +1699,7 @@ function drawUnit(u) {
 function draw() {
   const { W, H } = CONFIG;
   ctx.setTransform(viewSX, 0, 0, viewSY, 0, 0);
-  if (game.shakeT > 0) {   // 爆炸轻震屏（2~3px、约 150ms）
+  if (game.shakeT > 0 && save.set.shake) {   // 爆炸轻震屏（设置里可关）
     const k = Math.max(0, game.shakeT / 0.15);
     ctx.translate((Math.random() - 0.5) * 2 * game.shakeMag * k, (Math.random() - 0.5) * 2 * game.shakeMag * k);
   }
@@ -1907,44 +1920,30 @@ $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeMo
 let view = "home";
 function show(name) {
   view = name;
-  ["Home", "Cricket", "Setup", "Battle", "Dex", "Rank"].forEach(n => { $("v" + n).hidden = n.toLowerCase() !== name; });
+  ["Home", "Cricket", "Setup", "Battle", "Dex", "Settings"].forEach(n => { $("v" + n).hidden = n.toLowerCase() !== name; });
   document.body.classList.toggle("inbattle", name === "battle");
   document.body.classList.toggle("fit", name === "home" || name === "cricket" || name === "battle");
   if (name !== "battle") game.running = false;
   if (name === "home" && typeof ck !== "undefined" && ck.round) { stopCountdowns(); ck.round = null; ck.cur = null; }   // 斗蛐蛐中途回主页：本轮自动结束
   window.scrollTo(0, 0);
 }
-/* 排行榜：本地版榜单只有自己的分数一行；上线后 ToyRank.fetchBoard 换成官方榜单数据 */
-let rankPeriod = "day";
-function rankRows(period) {
-  if (typeof ToyRank !== "undefined" && ToyRank.fetchBoard) return ToyRank.fetchBoard(period);
-  return [{ name: "你", score: save.scores[period], me: true }];
+/* 设置（视听）：存 save.set，随存档持久化。网页版不设排行榜——分数只来自斗蛐蛐，
+   在主页「我的最佳」和斗蛐蛐大厅就能看；官方榜单是 B 站版的功能。 */
+function syncSettings() {
+  const s = save.set;
+  const v = $("setVol");
+  if (v) { v.value = Math.round(s.vol * 100); $("setVolV").textContent = Math.round(s.vol * 100) + "%"; }
+  const fx = $("setFx"); if (fx) fx.textContent = s.fx ? "开" : "关";
+  const sh = $("setShake"); if (sh) sh.textContent = s.shake ? "开" : "关";
+  document.querySelectorAll("#setQuality button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.q === s.quality)));
 }
-function renderRank() {
-  rollScores();
-  [...$("rankSeg").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === rankPeriod)));
-  const rows = rankRows(rankPeriod);
-  const label = { day: "今日分数", week: "本周分数", total: "总分" }[rankPeriod];
-  const mei = rows.findIndex(r => r.me);
-  const me = mei >= 0 ? rows[mei] : null;
-  const kids = [h("div", { class: "rankhead" },
-    h("div", { class: "muted" }, label),
-    h("div", { class: "big" }, String(me ? me.score : 0)),
-    h("div", { class: "muted" }, me ? `🏆 当前第 ${mei + 1} 名` : "暂无成绩"))];
-  rows.forEach((r, i) => {
-    const cells = [h("span", { class: "rk" + (i < 3 ? " r" + (i + 1) : "") }, String(i + 1)), h("span", null, r.name)];
-    if (r.me) cells.push(h("span", { class: "mebadge" }, "你"));
-    cells.push(h("span", { class: "rs" }, `${r.score} 分`));
-    kids.push(h("div", { class: "rankrow" + (r.me ? " me" : "") }, ...cells));
-  });
-  const s = save.stats, rate = s.matches ? Math.round(100 * s.hits / s.matches) + "%" : "—";
-  kids.push(h("div", { class: "ranksec" }, "我的战绩"));
-  kids.push(h("div", { class: "statgrid" },
-    statBox(s.matches, "总对局"), statBox(rate, "猜中率"), statBox(s.bestStreak, "最高连胜"), statBox(s.bankrupt, "破产次数")));
-  $("rankList").replaceChildren(...kids);
-}
-$("btnRank").onclick = () => { show("rank"); renderRank(); };
-[...$("rankSeg").children].forEach(b => b.onclick = () => { rankPeriod = b.dataset.p; SFX.tick(); renderRank(); });
+$("btnSettings").onclick = () => { syncSettings(); syncMuteBtns(); show("settings"); };
+$("setMute").onclick = () => { toggleMute(); };
+$("setVol").addEventListener("input", e => { save.set.vol = +e.target.value / 100; storeSave(); $("setVolV").textContent = e.target.value + "%"; });
+$("setVol").addEventListener("change", () => SFX.tick());
+$("setFx").onclick = () => { save.set.fx = !save.set.fx; storeSave(); syncSettings(); };
+$("setShake").onclick = () => { save.set.shake = !save.set.shake; storeSave(); syncSettings(); };
+document.querySelectorAll("#setQuality button").forEach(b => b.onclick = () => { save.set.quality = b.dataset.q; storeSave(); syncSettings(); });
 
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { stopCountdowns(); show(b.dataset.go); if (b.dataset.go === "home") renderHome(); });
 
@@ -2046,7 +2045,7 @@ function stampName(prefix, ext) {
 if (window.toy) document.body.classList.add("toyenv");
 function syncMuteBtns() {
   const label = save.muted ? "音效：关" : "音效：开";
-  ["btnMute", "btnMute2"].forEach(id => { const b = $(id); if (b) b.textContent = label; });
+  ["btnMute", "btnMute2", "setMute"].forEach(id => { const b = $(id); if (b) b.textContent = label; });
 }
 function toggleMute() { save.muted = !save.muted; storeSave(); syncMuteBtns(); }
 $("btnMute").onclick = toggleMute;
@@ -2125,6 +2124,18 @@ function openDexDetail(cid) {
   ]);
 }
 $("btnModeDex").onclick = () => { renderDex(); show("dex"); };
+/* 主页全屏：隐藏浏览器地址栏/工具栏，再点一次退出 */
+const fsBtn = $("btnHomeFs");
+function syncFsBtn() { if (fsBtn) fsBtn.textContent = document.fullscreenElement ? "退出全屏" : "⛶ 全屏显示"; }
+if (fsBtn) fsBtn.onclick = () => {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  const el = document.documentElement;
+  try {
+    const r = el.requestFullscreen({ navigationUI: "hide" });
+    if (r && r.catch) r.catch(() => el.requestFullscreen().catch(() => {}));
+  } catch (e) { el.requestFullscreen().catch(() => {}); }
+};
+document.addEventListener("fullscreenchange", syncFsBtn);
 $("btnDex2").onclick = () => { renderDex(); show("dex"); };
 
 $("btnModeCricket").onclick = () => { renderCricketLobby(); show("cricket"); };
