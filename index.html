@@ -1086,7 +1086,7 @@ const CHARACTERS = {
     build: { cd: 15, hp: 160, life: 26, radius: 135, heal: 5 } },
   crew:           { name: "施工队", tag: "施", color: "#e8c33c", sprite: "assets/sprites/crew.webp",
     hp: 205, atk: 10, def: 1, spd: 78, size: 23, cd: 0.65, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    crew: { fenceCd: 10, fenceLife: 14, towerCd: 17 } },
+    crew: { fenceCd: 16, fenceLife: 14, towerCd: 17 } },
   dummy:          { name: "训练人偶", tag: "偶", color: "#e8e0cc", sprite: "assets/sprites/dummy.webp",
     hp: 600, atk: 0, def: 0, spd: 30, size: 27, cd: 0.5, lifesteal: 0, draw: 1.1, regen: 2, weapon: null, skills: [] },
   hajimi:         { name: "哈基米", tag: "哈", color: "#e8a34c", sprite: "assets/sprites/hajimi.webp",
@@ -1191,7 +1191,7 @@ function describe(c) {
   if (c.trap) p.push("布线：朝敌人方向铺一整条红石电路——压力板 + 地上红石线 + 活塞（最多同时 2 条，存 24 秒）；敌人踩中压力板，信号沿线跑约 0.3 秒，活塞那头猛地推出：周围敌人受伤并被弹飞（一次性，推完她再铺）");
   if (c.carry) p.push("搬运：每 9 秒瞬移到一个敌方建筑旁把它偷成自家的；没建筑就瞬移到远处敌人背后捅一刀（160% 伤害）；挨打有 22% 概率瞬移到攻击者背后脱身");
   if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场整整 1 分钟");
-  if (c.crew) p.push("蓝色围挡：在自己身前立一面围挡挡路分割战场——不会自己消失，敌人撞上两次才拆（撞过一次会开裂）；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
+  if (c.crew) p.push("蓝色围挡：在自己身前立一面围挡挡路分割战场——只挡敌人，自己人随便穿；不会自己消失，敌人撞上两次才拆（撞过一次会开裂）；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
   if (c.skills && c.skills.some(k => k.type === "slam")) p.push("版本更新：每 9 秒在霸体版 / 格挡版之间切换（格挡版没霸体、改给格挡盾、砸击打七五折）；从格挡回调到霸体时下一次砸击 +35%。残血「又通又通」连通三次：熊猫 + 蜃（最近的敌人下一次攻击必落空）+ 分身，之后现实崩溃 3 秒不能动");
   if (c.fish) p.push(`钓鱼：停下抛竿等鱼上钩（约 6–9 秒一竿），钓上一个削弱版的随机角色帮自己打——血量 50%、攻击 50%、个头也只有原版一半，浑身滴水带蓝光，和原版不一样；最多同时钓 2 个，钓鱼时不能动也不能打`);
   if (c.question) p.push(`灵魂拷问：每 ${c.question.every} 秒质问最近的敌人，被问的人受伤更重；被标记的人打他会触发「反驳」（他短暂无敌 + 反击）。劈瓜判熟：主目标残血（<30%）额外斩杀，不熟留「生瓜」易伤 4 秒、他自己上瓜皮盾；劈开的瓜掉瓜瓤，队友捡了回 30 血`);
@@ -1451,7 +1451,10 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
     for (const st of game.structs) if (st.kind === "outpost" && st.hp > 0 && Math.hypot(st.x - u.x, st.y - u.y) < db.radius + 26) st.hp -= boomDmg;   // 爆炸能炸坏前哨站
   }
   const src = u.lastSrc;
-  if (!u.summon) drop("xp", u.x, u.y, src && src !== u ? src.team : -1);   // 击杀掉经验：附魔书拾取攒开台；召唤物（铁傀儡 / 分身）是临时构造，死了不掉经验（不然傀儡一死地上留个没人捡的绿点）
+  if (!u.summon) {   // 击杀掉经验：只有击杀方队伍里有活着的附魔书时才掉——经验只有她能捡，场上没附魔书就不掉，免得满地没人捡的绿点
+    const xTeam = src && src !== u ? src.team : -1;
+    if (game.units.some(a => a.alive && a.cid === "enchbook" && (xTeam === -1 || a.team === xTeam))) drop("xp", u.x, u.y, xTeam);
+  }
   if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
   if (u.cid === "muyu" && u.merit > 0) { for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, u.merit * 3); u.merit = 0; }   // 木鱼·回向：倒下时剩余功德变成全队治疗
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
@@ -1899,6 +1902,7 @@ function shotsStep(dt) {
 function collideObs(u) {
   if (u.passT > 0) return;   // 卡死脱困中：短暂穿墙（step 的卡死检测发放）
   for (const o of game.obs) {
+    if (o.team !== undefined && o.team === u.team) continue;   // 带 team 的障碍（施工队围挡）只挡敌人：自己人自由穿行
     const cx = clamp(u.x, o.x, o.x + o.w), cy = clamp(u.y, o.y, o.y + o.h);
     const dx = u.x - cx, dy = u.y - cy, d = Math.hypot(dx, dy);
     if (d >= u.r) continue;
@@ -2099,7 +2103,7 @@ function step(dt) {
       u.fenceCdT -= dt; u.towerCdT -= dt;
       if (u.fenceCdT <= 0) { const e = nearestEnemy(u, 99999);
         if (e) { u.fenceCdT = CW.fenceCd; const dd0 = Math.hypot(e.x - u.x, e.y - u.y) || 1, mx = u.x + (e.x - u.x) / dd0 * 36, my = u.y + (e.y - u.y) / dd0 * 36, horiz = Math.abs(e.x - u.x) >= Math.abs(e.y - u.y);   // 围挡就立在她身前 36 处——她亲手放的，不是半路凭空生成
-          const ob = horiz ? { x: mx - 7, y: my - 65, w: 14, h: 130 } : { x: mx - 65, y: my - 7, w: 130, h: 14 };
+          const ob = horiz ? { x: mx - 7, y: my - 65, w: 14, h: 130, team: u.team } : { x: mx - 65, y: my - 7, w: 130, h: 14, team: u.team };
           ob.x = Math.max(0, Math.min(CONFIG.W - ob.w, ob.x)); ob.y = Math.max(0, Math.min(CONFIG.H - ob.h, ob.y));
           game.obs.push(ob); game.structs.push({ kind: "fence", x: mx, y: my, team: u.team, owner: u, t: 99999, obsRef: ob, hits: 0, hitMap: new Map() });   // 围挡不按时间消失：敌人撞两次才拆
           sparks(mx, my, 8, ["#4da3ff", "#a8ccff"], 60, 0.4, 2, "spark", 30);
