@@ -1,0 +1,31 @@
+name: Deploy web v0.6.4 (one-time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download battle-web.zip from temp pre-release
+        run: gh release download tmp-v064 --pattern battle-web.zip --dir /tmp/deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Unzip over repo root (no file deletion)
+        run: unzip -o /tmp/deploy/battle-web.zip
+      - name: Verify index.html and CNAME exist
+        run: |
+          test -f index.html
+          test -f CNAME
+          ls -l index.html CNAME
+      - name: Commit to main
+        run: |
+          git config user.name "bilibili-YZG"
+          git config user.email "bilibili-YZG@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Deploy web v0.6.4"
+          git push
