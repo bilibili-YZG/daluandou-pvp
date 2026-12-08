@@ -82,7 +82,7 @@ b.num, .num { font-variant-numeric: tabular-nums; }
 
 /* 模式入口 */
 .modebtns { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
-@media (max-width: 640px) { .modebtns { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .modebtns { gap: 8px; } .modecard .md { font-size: 13px; } }   /* 竖屏也并排：斗蛐蛐/沙盒一排，省高度给图鉴 */
 .modecard {
   text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   padding: 20px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -172,7 +172,6 @@ select option:disabled { color: var(--muted); }
 .step:hover:not(:disabled), .x:hover:not(:disabled) { border-color: var(--muted); }
 .x:disabled { opacity: .35; cursor: not-allowed; }
 .setupbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
-.presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .unlockgrid { display: flex; flex-wrap: wrap; gap: 10px; }
 .uchar { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 64px; background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 12px; padding: 4px 0; }
 .uchar .un { color: var(--fg); font-weight: 700; }
@@ -208,6 +207,7 @@ canvas { display: block; width: 100%; height: 100%; max-width: 100%; max-height:
 .modal[hidden] { display: none; }
 .modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .modal .box h3 { font-size: 18px; font-weight: 900; }
+#modalBody { max-height: 62vh; overflow-y: auto; }
 .modal .mrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .modal .link { word-break: break-all; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
 
@@ -250,6 +250,110 @@ button { touch-action: manipulation; }
 #vBattle .arena { background: transparent; border: 0; border-radius: 0; overflow: visible; }
 #vBattle canvas { border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; }
 #vBattle.theater { position: fixed; inset: 0; z-index: 200; height: 100dvh; max-height: 100dvh; background: #05060a; padding: 8px; }
+/* 2026-12-07 晚间批次：押注区间 / 地图预览 / 总血量 / 押注标记 / 自定义地形 / 全屏只留战斗 */
+.betrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.betrow input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--accent); height: 32px; }
+.betval { font-size: 16px; color: var(--accent); }
+.mapprev { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mapprev canvas { border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+.hpnum { color: var(--muted); font-size: 12px; }
+.ph { white-space: nowrap; }   /* 短语整体换行，不从词中间断开 */
+.hprow { flex-wrap: nowrap; }
+.hprow .hpnum { white-space: nowrap; font-size: 12px; }
+.hprow .betbadge { margin-left: auto; white-space: nowrap; font-size: 11px; padding: 1px 5px; }
+.betbadge { color: #ffd23e; font-weight: 700; font-size: 12px; }
+.prog i.done.skip { background: #5a6274; }
+.pickbtn.skipbtn { border-style: dashed; }
+#terrCv { border: 1px solid var(--line); border-radius: 8px; max-width: 100%; cursor: pointer; touch-action: none; background: #171a22; }
+#vBattle:fullscreen .vh { display: none; }
+#vBattle:fullscreen { background: #05060a; }
+#vBattle.theater .vh { display: none; }
+/* 全屏只看战斗：顶栏隐藏，底栏只剩退出按钮浮在角落 */
+#vBattle.fs .vh, #vBattle.theater .vh { display: none; }
+#vBattle.fs .bar, #vBattle.theater .bar { position: absolute; left: 8px; bottom: 8px; right: auto; background: transparent; border: 0; padding: 0; z-index: 60; }
+#vBattle.fs .bar > *, #vBattle.theater .bar > * { display: none !important; }
+#vBattle.fs .bar #btnFs, #vBattle.theater .bar #btnFs { display: inline-flex !important; opacity: .88; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+/* 旋转全屏：竖屏时把战斗区转 90° 横着看（B 站等容器里原生全屏/锁横屏不可靠时的兜底） */
+#vBattle.rotfs { width: 100dvh; height: 100dvw; max-height: 100dvw; top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%) rotate(90deg); transform-origin: center center; }
+#vBattle.rotfs { grid-template-columns: 218px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "vh vh" "hud arena" "bar bar"; }
+#vBattle.rotfs .hud { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; align-content: start; }
+#vBattle.rotfs .side { padding: 8px 10px; }
+#vBattle.rotfs .side .nm { font-size: 15px; }
+/* ===== 押注页重构（竖屏一屏看完 / 横屏左右分栏） ===== */
+#ckPre { gap: 10px; }
+.pre-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pre-head h3 { margin: 0; }
+.pre-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pre-lab { display: block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.pre-lab b { color: var(--fg); }
+#ckVs .teambox { padding: 8px 10px; }
+#ckVs .teambox .u { width: 42px; }
+#ckVs .teambox .tname2 { font-size: 16px; }
+#ckGuess { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#ckGuess .pickbtn { min-height: 48px; }
+#ckGuess .skipbtn { grid-column: 1 / -1; min-height: 40px; }
+.pre-side { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+#ckMapCv { height: 106px; width: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+.pre-bet .betrow { margin-top: 2px; }
+#ckBetNote { margin: 4px 0 0; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #ckPre { display: grid; grid-template-columns: 1.12fr .88fr; grid-template-areas: "head head" "vs side" "guess side" "foot foot"; column-gap: 16px; row-gap: 8px; }
+  #ckPre .pre-head { grid-area: head; }
+  #ckPre #ckVs { grid-area: vs; }
+  #ckPre .pre-guess { grid-area: guess; }
+  #ckPre .pre-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; }
+  #ckPre .pre-foot { grid-area: foot; }
+  #ckPre #ckMapCv { height: 76px; }
+  #ckPre #ckGuess .pickbtn { min-height: 42px; }
+  #ckPre .teambox .u { width: 34px; }
+
+  #ckPre #ckGuess { flex-wrap: nowrap; }
+  #ckPre #ckGuess .pickbtn { font-size: 14px; padding-left: 4px; padding-right: 4px; }
+}
+/* ===== v0.5.7：设置页伸缩 / 内置选角菜单 / 暂停提示 ===== */
+.foldbtn { flex: none; }
+#vSetup .panel h3 { display: flex; align-items: center; gap: 8px; }
+#vSetup .panel h3 .foldbtn { margin-left: auto; }
+.panel.folded > *:not(h3) { display: none !important; }
+.bar.folded > *:not(.fold-keep):not(.foldbtn) { display: none !important; }
+.tcard.folded > *:not(.thead) { display: none !important; }
+.thead .foldbtn { margin-left: 6px; }
+.charbtn { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: #171a22; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); padding: 5px 10px; cursor: pointer; font: inherit; text-align: left; }
+.charbtn .pn2 { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; }
+.pickchip { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; background: #171a22; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); cursor: pointer; font: inherit; }
+.pickchip.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.pickchip .pn { font-size: 13px; font-weight: 700; }
+.pickchip .pl { font-size: 11px; color: var(--muted); }
+#vBattle .arena { position: relative; }
+#pauseHint { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; background: rgba(5,6,10,.45); z-index: 6; pointer-events: none; letter-spacing: 2px; }
+#pauseHint[hidden] { display: none; }
+.setupbar { position: static !important; bottom: auto; }   /* 开始对战栏不再悬浮 */
+@media (max-aspect-ratio: 10/9) {
+  /* 竖屏战斗：内容靠上排，擂台高度贴住 canvas，不再上下留大黑边 */
+  #vBattle { grid-template-rows: auto auto auto auto; align-content: center; }
+  #vBattle .arena { aspect-ratio: var(--aar, 8 / 5); }
+}
+#vBattle.rotfs .arena { aspect-ratio: auto; }
+
+
+/* 排行榜 */
+#rankSeg { display: flex; width: 100%; }
+#rankSeg button { flex: 1; padding: 9px 0; background: transparent; border: 0; color: var(--muted); font-size: 15px; cursor: pointer; }
+#rankSeg button[aria-pressed="true"] { background: var(--accent); color: #1a1405; font-weight: 800; }
+.rankhead { text-align: center; padding: 6px 10px 12px; }
+.rankhead .big { font-size: 42px; font-weight: 900; color: var(--accent); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.rankrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.rankrow.me { border-color: var(--accent); background: linear-gradient(160deg, #262032, var(--bg)); }
+.rk { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; background: #232833; color: var(--muted); flex: none; }
+.rk.r1 { background: linear-gradient(160deg, #ffd23e, #b8860b); color: #1a1405; }
+.rk.r2 { background: linear-gradient(160deg, #e8ecf4, #9aa3b5); color: #22252d; }
+.rk.r3 { background: linear-gradient(160deg, #eda26a, #a05c2c); color: #221305; }
+.rankrow .rs { margin-left: auto; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+.mebadge { background: var(--accent); color: #1a1405; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+.ranksec { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+
 </style>
 </head>
 <body>
@@ -261,30 +365,47 @@ button { touch-action: manipulation; }
     <div class="hero">
       <p class="kicker">自动对战 · 斗蛐蛐</p>
       <h1>角色大乱斗</h1>
-      <p class="lead">武器们自己打一架，你负责猜谁赢、下注、看戏。钻石剑大战木棍，什么都有可能发生。</p>
+      <p class="lead"><span class="ph">全明星自己打一架，</span><span class="ph">你负责猜谁赢、下注、看戏。</span><span class="ph">钻石剑大战哈基米，</span><span class="ph">什么都有可能发生。</span></p>
     </div>
 
     <div class="modebtns">
       <button class="modecard main" id="btnModeCricket">
         <span class="mtag">主模式</span>
         <span class="mt">斗蛐蛐</span>
-        <span class="md">一轮四局：猜哪队赢，押注翻倍，猜错扣钱，全押一把定生死。</span>
+        <span class="md"><span class="ph">一轮 4 局或 8 局：</span><span class="ph">猜哪队赢，押注翻倍，</span><span class="ph">猜错扣钱，全押一把定生死。</span></span>
         <span class="md" id="homeWallet"></span>
       </button>
       <button class="modecard" id="btnModeSandbox">
         <span class="mt">沙盒模式</span>
-        <span class="md">自由配队、选地图、自由录屏，25 名角色全部可用。</span>
+        <span class="md">自由配队、选地图、摆地形，25 名角色全部可用。</span>
         <span class="md" id="homeSandboxState"></span>
       </button>
     </div>
 
-    <button class="btn big" id="btnModeDex" style="width:100%">📖 角色图鉴 · 25 名角色</button>
+    <div class="modebtns" style="grid-template-columns:1fr 1fr">
+      <button class="btn big" id="btnModeDex">📖 <span class="ph">角色图鉴</span> · <span class="ph">26 名角色</span></button>
+      <button class="btn big" id="btnRank">🏆 排行榜</button>
+    </div>
 
     <h2 class="sec">我的最佳</h2>
     <div class="statgrid" id="homeStats"></div>
 
-    <h2 class="sec">登场角色</h2>
-    <div class="cast" id="homeCast"></div>
+  </section>
+
+  <!-- 排行榜 -->
+  <section class="view" id="vRank" hidden>
+    <div class="vh">
+      <button class="btn" data-go="home">← 主页</button>
+      <h2>排行榜</h2>
+      <span class="spacer"></span>
+    </div>
+    <div class="seg" id="rankSeg" role="group" aria-label="榜单周期">
+      <button data-p="day" aria-pressed="true">日榜</button>
+      <button data-p="week" aria-pressed="false">周榜</button>
+      <button data-p="total" aria-pressed="false">总榜</button>
+    </div>
+    <div class="panel" id="rankList" style="margin-top:12px"></div>
+    <p class="muted" style="margin-top:10px">分数只来自斗蛐蛐猜中（每局 +5），沙盒对战不计分；金币也只在斗蛐蛐里赢取和消费。</p>
   </section>
 
   <!-- 斗蛐蛐 -->
@@ -292,50 +413,53 @@ button { touch-action: manipulation; }
     <div class="vh">
       <button class="btn" data-go="home">← 主页</button>
       <h2>斗蛐蛐</h2>
-      <span class="spacer"></span>
       <button class="btn small" id="btnMute2">音效：开</button>
+      <span class="spacer"></span>
     </div>
 
     <!-- 大厅 -->
     <div class="panel" id="ckLobby">
       <div class="wallet"><span>我的金币</span><span class="coins" id="ckCoins">100</span><span class="muted" id="ckBankInfo"></span></div>
       <div class="statgrid" id="ckStats"></div>
-      <ul class="rules">
-        <li>一轮共 4 局，一轮会连贯打完：每局结算约 4 秒后自动进入下一局，只在轮结算页停下。</li>
-        <li>普通押注额 = 阶梯（10 / 20 / 40 / 80）× 金币系数（金币 &lt;50 时 ×0.5、50~149 时 ×1、150~299 时 ×1.25、≥300 时 ×1.5），四舍五入到 5 的倍数、最低 5。普通押注会按你的金币量轻微浮动；也可以全押。</li>
-        <li>猜中净赚一个注额（赢回 2 倍），猜错扣掉注额；同归于尽算猜错，庄家通吃。猜中一局 +5 分（分数只记本地战绩）。</li>
-        <li>战前有 10 秒倒计时，超时自动随机猜一队 + 普通押开局。</li>
-        <li>战前若金币不足本局普通押注额，本轮立即结束、按破产处理（破产次数 +1，金币重置 100）。金币输光同样破产。</li>
-        <li>每局自动录像，局结束可以下载或分享录像。每局地图随机且一轮内不重复，120 秒未分胜负会刷毒圈。</li>
-      </ul>
+      <div class="mrow" style="display:flex;gap:10px;align-items:center">
+        <span class="muted">一轮局数</span>
+        <button class="btn" id="btnFmt4">4 局制</button>
+        <button class="btn" id="btnFmt8">8 局制</button>
+      </div>
       <div class="mrow" style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn primary huge" id="btnStartRound">开始一轮（4 局）</button>
+        <button class="btn huge" id="btnRules">📜 规则介绍</button>
       </div>
     </div>
 
     <!-- 战前：猜 + 押 -->
     <div class="panel" id="ckPre" hidden>
-      <div class="mrow" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="pre-head">
         <h3 id="ckPreTitle">第 1 局</h3>
         <div class="prog" id="ckProg"></div>
         <span class="spacer"></span>
         <span class="countdown" id="ckCount">倒计时 <b>10</b></span>
       </div>
       <div class="vsrow" id="ckVs"></div>
-      <div>
-        <p class="sec" style="margin-top:0">猜哪队赢</p>
-        <div class="pickrow" id="ckGuess"></div>
-      </div>
-      <div>
-        <p class="sec" style="margin-top:0">下注（金币 <b class="num" id="ckPreCoins">100</b>）</p>
-        <div class="pickrow">
-          <button class="betbtn" id="ckBetNormal" aria-pressed="true"><span class="bt">普通押</span><span class="bd" id="ckBetNormalDesc">本局 10 金币</span></button>
-          <button class="betbtn" id="ckBetAll" aria-pressed="false"><span class="bt">全押</span><span class="bd" id="ckBetAllDesc">押上全部金币</span></button>
+      <div class="pre-guess"><div class="pickrow" id="ckGuess"></div></div>
+      <div class="pre-side">
+        <div class="pre-map">
+          <span class="pre-lab">本局地图 · <b id="ckMapName"></b></span>
+          <canvas id="ckMapCv" width="264" height="165"></canvas>
+        </div>
+        <div class="pre-bet">
+          <span class="pre-lab">下注（金币 <b class="num" id="ckPreCoins">100</b>）</span>
+          <div class="betrow">
+            <input type="range" id="ckStake" min="10" max="100" step="5" value="20">
+            <b class="betval" id="ckStakeVal">押 20 金币</b>
+            <button class="btn small" id="ckBetAllBtn">全押</button>
+          </div>
+          <p class="muted" id="ckBetNote"></p>
         </div>
       </div>
-      <div class="mrow" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="pre-foot">
         <button class="btn primary big" id="btnFight">开打！</button>
-        <span class="muted">选好猜测和注额再开打；倒计时结束会自动开局。</span>
+        <span class="muted pre-hint">倒计时结束按当前选择自动开局</span>
         <span class="spacer"></span>
         <button class="btn" id="btnQuitRound">放弃本轮</button>
       </div>
@@ -346,8 +470,6 @@ button { touch-action: manipulation; }
       <h3 id="ckMeTitle">第 1 局结束</h3>
       <div id="ckMeBody" style="display:flex;flex-direction:column;gap:6px"></div>
       <div class="mrow" style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" id="btnDlRec">下载录像</button>
-        <button class="btn" id="btnShareRec">分享录像</button>
         <span class="muted" id="ckAutoHint"></span>
         <span class="spacer"></span>
         <button class="btn" id="btnEndRound">结束本轮</button>
@@ -376,21 +498,6 @@ button { touch-action: manipulation; }
       <h2>沙盒 · 开局设置</h2>
       <span class="muted" id="sbPoints"></span>
       <span class="spacer"></span>
-      <div class="presets"><span class="muted">套用模板</span>
-        <div class="seg" id="presetSeg" role="group" aria-label="模板"></div>
-      </div>
-    </div>
-    <div class="bar"><span class="muted">地图</span>
-      <div class="seg" id="mapSeg" role="group" aria-label="地图">
-        <button data-m="open" aria-pressed="true">空旷</button>
-        <button data-m="cross" aria-pressed="false">十字</button>
-        <button data-m="pillars" aria-pressed="false">四柱</button>
-        <button data-m="walls" aria-pressed="false">双横墙</button>
-        <button data-m="corridor" aria-pressed="false">回字回廊</button>
-        <button data-m="fortress" aria-pressed="false">中央堡垒</button>
-        <button data-m="random" aria-pressed="false">随机</button>
-      </div>
-      <span class="muted">只影响新开局</span>
     </div>
     <div class="panel">
       <h3>场地与规则</h3>
@@ -405,11 +512,14 @@ button { touch-action: manipulation; }
         </div>
       </div>
       <div class="mrow" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-        <span class="muted">毒圈（120 秒未结束开始缩圈）</span>
+        <span class="muted">毒圈（到设定时间未结束开始缩圈，伤害随时间增加）</span>
         <div class="seg" id="poisonSeg" role="group" aria-label="毒圈开关">
           <button data-p="on" aria-pressed="true">开</button>
           <button data-p="off" aria-pressed="false">关</button>
         </div>
+        <span class="muted">开始时间</span>
+        <input type="range" id="rgPoisonAt" min="30" max="300" step="15" value="120" style="width:120px">
+        <b id="poisonAtVal">120 秒</b>
         <span class="muted">队伍数量（最多 4 队混战）</span>
         <div class="seg" id="teamCountSeg" role="group" aria-label="队伍数量">
           <button data-n="2" aria-pressed="true">2 队</button>
@@ -433,16 +543,6 @@ button { touch-action: manipulation; }
       <span class="muted" id="totalInfo"></span>
       <button class="btn primary big" id="btnGo">开始对战</button>
     </div>
-    <div class="panel" id="sbCountPanel" hidden>
-      <div class="mrow" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <h3>阵容确认</h3>
-        <span class="countdown" id="sbCount">倒计时 <b>30</b></span>
-        <span class="muted">倒计时结束按当前阵容自动开打。</span>
-        <span class="spacer"></span>
-        <button class="btn" id="btnSbCancel">返回修改</button>
-        <button class="btn primary big" id="btnSbFight">立即开打</button>
-      </div>
-    </div>
   </section>
 
   <!-- 对战（双模式共用） -->
@@ -451,21 +551,21 @@ button { touch-action: manipulation; }
       <button class="btn" id="btnBattleBack">← 返回</button>
       <h2 id="battleTitle">对战</h2>
       <span class="muted" id="battleInfo"></span>
-      <span class="spacer"></span>
       <span class="recind" id="poisonInd" hidden></span>
-      <span class="recind" id="recInd" hidden>● 自动录制中</span>
-      <button class="btn small" id="btnFs">全屏</button>
       <button class="btn small" id="btnMute">音效：开</button>
+      <span class="spacer"></span>
     </div>
-    <div class="rotatehint" id="rotateHint">📱 竖屏擂台较小，横屏或点「全屏」体验更好</div>
+    <div class="rotatehint" id="rotateHint">📱 竖屏擂台较小，点「横屏」体验更好</div>
     <div class="hud" id="hud"></div>
-    <div class="arena"><canvas id="cv"></canvas></div>
+    <div class="arena"><canvas id="cv"></canvas><div id="pauseHint" hidden>⏸ 已暂停</div></div>
     <div class="report" id="report" hidden></div>
     <div class="bar" id="spdBar">
+      <button class="btn" id="btnBackEdit" hidden>返回编辑</button>
       <button class="btn" id="btnReset">重置</button>
-      <button class="btn" id="btnRec">● 录屏</button>
+      <button class="btn" id="btnFs">横屏</button>
+      <button class="btn" id="btnPause" hidden>暂停</button>
       <span class="spacer"></span>
-      <span class="muted" id="sbHint">沙盒对战不可暂停</span>
+      <span class="muted" id="sbHint">沙盒：可暂停 · 纯练手，不计分</span>
       <span class="muted" id="ckHint" hidden>斗蛐蛐对战进行中：不可暂停、不可干预，看戏就好。</span>
       <div class="seg" id="speed" role="group" aria-label="速度">
         <button data-s="1" aria-pressed="true">1x</button>
@@ -475,27 +575,13 @@ button { touch-action: manipulation; }
     </div>
   </section>
 
-  <!-- 录像预览弹窗 -->
-  <div class="modal" id="recModal" hidden>
-    <div class="box">
-      <h3>录像好了</h3>
-      <video id="recVideo" controls playsinline style="width:100%;border-radius:8px;background:#000"></video>
-      <div class="mrow">
-        <a class="btn primary" id="recDl" download>下载录像</a>
-        <button class="btn" id="recShare">分享</button>
-        <span class="spacer"></span>
-        <button class="btn" id="recClose">关闭</button>
-      </div>
-      <p class="muted" style="margin:0">下载没反应时，可以长按视频保存，或点分享发给自己。</p>
-    </div>
-  </div>
 
   <!-- 角色图鉴 -->
   <section class="view" id="vDex" hidden>
     <div class="vh">
       <button class="btn" data-go="home">← 主页</button>
       <h2>角色图鉴</h2>
-      <span class="muted">全部 25 名角色</span>
+      <span class="muted">全部 26 名角色</span>
     </div>
     <div class="dexgrid" id="dexGrid"></div>
   </section>
@@ -538,8 +624,8 @@ const CONFIG = {
 /* 斗蛐蛐参数 */
 const CK = {
   startCoins: 100,                 // 初始 / 破产重置金币
-  ladder: [10, 20, 40, 80],        // 普通押注额阶梯（第 1~4 局）
-  matchesPerRound: 4,              // 一轮局数
+  ladder: [20, 40, 60, 100, 140, 200, 260, 340],   // 普通押注额阶梯（第 1~8 局）
+  matchesPerRound: 4,              // 默认一轮局数（实际读存档 fmt：4 或 8）
   preSeconds: 30,                  // 沙盒阵容确认倒计时（秒）
   ckPreSeconds: 10                 // 斗蛐蛐战前（猜 + 押）倒计时（秒）
 };
@@ -554,7 +640,7 @@ const TEAM_STYLES = [
   { name: "青队", color: "#4fd6e8" }
 ];
 
-const SKILL_NAMES  = { dash: "冲刺", heal: "治疗", shield: "护盾", burst: "爆裂", rage: "狂暴" };
+const SKILL_NAMES  = { dash: "冲刺", heal: "治疗", shield: "护盾", burst: "爆裂", rage: "狂暴", launch: "飞叉", enchant: "附魔" };
 const WEAPON_NAMES = { orbit: "旋转刀刃", shoot: "远程射击", aura: "光环" };
 
 /* 地图（障碍物）：矩形 {x,y,w,h}，逻辑坐标。单位和子弹会撞，刀刃和光环不受影响 */
@@ -569,7 +655,7 @@ const MAPS = {   // 障碍坐标以 800×500 为基准定义，spawn 时按实�
   fortress: { name: "中央堡垒", obs: [{ x: 350, y: 185, w: 100, h: 130 }, { x: 150, y: 110, w: 36, h: 36 },
                                        { x: 614, y: 354, w: 36, h: 36 }] }
 };
-const MAP_IDS = Object.keys(MAPS);
+const MAP_IDS = Object.keys(MAPS).filter(id => id !== "custom");   // 自定义地形只给沙盒手选，不进随机池
 
 /* ============ 2. 存档（localStorage） ============ */
 const SAVE_KEY = "brawl_v04_save";   // 键名沿用 v0.4，老存档无缝继承
@@ -625,7 +711,9 @@ const SFX = (() => {
   const FILES = { hit: "hit", blade: "blade", shoot: "shoot", boom: "boom", heal: "heal", shield: "shield",
                   coin: "coin", win: "win", lose: "lose", tick: "tick", unlock: "unlock", fuse: "fuse",
                   char_hajimi: "char_hajimi", char_spincat: "char_spincat", char_gugugaga: "char_gugugaga",
-                  char_muyu: "char_muyu", char_watermelon: "char_watermelon" };
+                  char_muyu: "char_muyu", char_watermelon: "char_watermelon",
+                  char_pandahead: "char_pandahead", char_huaji: "char_huaji", char_maodie: "char_maodie",
+                  char_malou: "char_malou" };
   const lastPlay = {}, buffers = {};
   let ac = null;
   function acx() {
@@ -642,7 +730,7 @@ const SFX = (() => {
       .then(buf => { buffers[name] = buf; })
       .catch(() => { delete buffers[name]; });
   }
-  function play(name, ms) {   // 同类音效节流，避免一帧几十个声响糊成一团
+  function play(name, ms, vol) {   // 同类音效节流，避免一帧几十个声响糊成一团
     if (save.muted) return;
     const t = performance.now();
     if (lastPlay[name] && t - lastPlay[name] < ms) return;
@@ -651,7 +739,7 @@ const SFX = (() => {
     const buf = buffers[name];
     if (!buf || buf === "loading") { load(name); return; }
     const srcNode = a.createBufferSource(); srcNode.buffer = buf;
-    const g = a.createGain(); g.gain.value = 0.5;
+    const g = a.createGain(); g.gain.value = vol ?? 0.5;
     srcNode.connect(g).connect(a.destination);
     srcNode.start();
   }
@@ -669,100 +757,107 @@ const SFX = (() => {
     tick()   { play("tick", 60); },
     unlock() { play("unlock", 150); },
     fuse() { play("fuse", 300); },
+    bump()   { play("hit", 110, 0.12); },   // 撞墙轻响：低音量 + 节流
     char(cid) { const n = "char_" + cid; if (FILES[n]) play(n, 6000); }   // 梗角色专属音效：放技能/击杀时播，单角色节流 6 秒
   };
 })();
 document.addEventListener("pointerdown", () => SFX.unlockAudio(), { once: true });
+document.addEventListener("click", e => { if (e.target.closest("#vHome button, #vHome .modecard")) SFX.tick(); });   // 主页按钮音效
 
 /* ============ 5. 角色表（25 名，官方贴图在 assets/sprites/，无自定义贴图） ============
    网页版全部角色默认开放，没有解锁档位。weapon / skills / effect 的字段含义同 CHANGES.md 第四、五节 */
+const MEME_IDS = new Set(["hajimi", "spincat", "pandahead", "huaji", "muyu", "maodie", "gugugaga", "malou", "watermelon"]);
+const MEME_FX = { hajimi: "♪", spincat: "↻", pandahead: "✦", huaji: "哈", maodie: "喵", gugugaga: "咕", malou: "猴", watermelon: "瓜" };   // 梗角色专属命中字
 const CHARACTERS = {
   stick:          { name: "木棍", tag: "棍", color: "#b08954", sprite: "assets/sprites/stick.webp",
-    hp: 80, atk: 8, def: 0, spd: 130, size: 18, cd: 0.45, lifesteal: 0, weapon: null,
+    hp: 96, atk: 10, def: 0, spd: 130, size: 20, cd: 0.45, lifesteal: 0, draw: 1.1, weapon: null,
     skills: [{ type: "dash", cd: 4, dur: 0.35, mul: 3 }] },
   woodsword:      { name: "木剑", tag: "木", color: "#c9a86a", sprite: "assets/sprites/woodsword.webp",
-    hp: 100, atk: 10, def: 0, spd: 110, size: 22, cd: 0.5, lifesteal: 0, weapon: null,
+    hp: 120, atk: 12, def: 0, spd: 110, size: 22, cd: 0.5, lifesteal: 0, reach: 32, draw: 1.15, weapon: null,
     skills: [{ type: "dash", cd: 4.5, dur: 0.35, mul: 3 }] },
   stonesword:     { name: "石剑", tag: "石", color: "#9aa0a8", sprite: "assets/sprites/stonesword.webp",
-    hp: 120, atk: 11, def: 1, spd: 100, size: 24, cd: 0.55, lifesteal: 0, weapon: null,
+    hp: 144, atk: 13, def: 1, spd: 100, size: 24, cd: 0.55, lifesteal: 0, reach: 32, draw: 1.15, weapon: null,
     skills: [{ type: "rage", cd: 7, dur: 5, mul: 1.88 }] },
   pan:            { name: "平底锅", tag: "锅", color: "#5a5f6b", sprite: "assets/sprites/pan.webp",
-    hp: 230, atk: 10, def: 3, spd: 70, size: 34, cd: 0.8, lifesteal: 0, weapon: null,
-    skills: [{ type: "shield", cd: 7, amount: 75, dur: 5 }] },
+    hp: 276, atk: 12, def: 3, spd: 70, size: 32, cd: 0.8, lifesteal: 0, draw: 1.1, weapon: null,
+    skills: [{ type: "shield", cd: 7, amount: 90, dur: 5 }] },
   ironsword:      { name: "铁剑", tag: "铁", color: "#cfd6dd", sprite: "assets/sprites/ironsword.webp",
-    hp: 130, atk: 13, def: 1, spd: 110, size: 24, cd: 0.5, lifesteal: 0, weapon: null,
+    hp: 156, atk: 16, def: 1, spd: 110, size: 24, cd: 0.5, lifesteal: 0, reach: 32, draw: 1.15, weapon: null,
     skills: [{ type: "rage", cd: 7, dur: 5, mul: 2 }] },
   slingshot:      { name: "弹弓", tag: "弓", color: "#d08770", sprite: "assets/sprites/slingshot.webp",
-    hp: 70, atk: 0, def: 0, spd: 105, size: 20, cd: 0.5, lifesteal: 0,
-    weapon: { type: "shoot", range: 300, rate: 1.2, speed: 430, dmg: 8, size: 5, count: 1, pierce: 0,
+    hp: 84, atk: 0, def: 0, spd: 105, size: 22, cd: 0.5, lifesteal: 0,
+    weapon: { type: "shoot", range: 300, rate: 1.2, speed: 430, dmg: 10, size: 5, count: 1, pierce: 0,
               effect: { type: "slow", mul: 0.55, t: 1.2 } },
     skills: [{ type: "dash", cd: 5.5, dur: 0.3, mul: 3 }] },
   diamondsword:   { name: "钻石剑", tag: "钻", color: "#5ff2e0", sprite: "assets/sprites/diamondsword.webp",
-    hp: 150, atk: 15, def: 1, spd: 115, size: 26, cd: 0.45, lifesteal: 0, weapon: null,
+    hp: 180, atk: 18, def: 1, spd: 115, size: 26, cd: 0.45, lifesteal: 0, reach: 32, draw: 1.15, weapon: null,
     skills: [{ type: "dash", cd: 4.5, dur: 0.35, mul: 3 }, { type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   longbow:        { name: "长弓", tag: "长", color: "#a9805a", sprite: "assets/sprites/longbow.webp",
-    hp: 65, atk: 0, def: 0, spd: 95, size: 20, cd: 0.5, lifesteal: 0,
-    weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 16, size: 5, count: 1, pierce: 1 },
+    hp: 78, atk: 0, def: 0, spd: 95, size: 24, cd: 0.5, lifesteal: 0,
+    draw: 1.25, weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 19, size: 5, count: 1, pierce: 1 },
     skills: [] },
   shield:         { name: "盾牌", tag: "盾", color: "#8a97a8", sprite: "assets/sprites/shield.webp",
-    hp: 180, atk: 5, def: 2, spd: 95, size: 28, cd: 0.7, lifesteal: 0, weapon: null,
-    skills: [{ type: "heal", cd: 4.5, amount: 33, radius: 130, self: true }, { type: "shield", cd: 7.5, amount: 63, dur: 5 }] },
+    hp: 216, atk: 6, def: 2, spd: 95, size: 28, cd: 0.7, lifesteal: 0, weapon: null,
+    skills: [{ type: "heal", cd: 4.5, amount: 40, radius: 130, self: true }, { type: "shield", cd: 7.5, amount: 76, dur: 5 }] },
   goldsword:      { name: "黄金剑", tag: "金", color: "#f2c14e", sprite: "assets/sprites/goldsword.webp",
-    hp: 75, atk: 16, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, weapon: null,
+    hp: 90, atk: 19, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.15, recoil: 0.1, weapon: null,
     skills: [{ type: "rage", cd: 6, dur: 4.4, mul: 2.13 }] },
   boomerang:      { name: "回旋镖", tag: "镖", color: "#d8a05a", sprite: "assets/sprites/boomerang.webp",
-    hp: 90, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
-    weapon: { type: "orbit", blades: 2, len: 34, thick: 6, spin: 4.5, dmg: 7, hitCd: 0.35, knock: 80 },
+    hp: 108, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
+    draw: 1.15, weapon: { type: "orbit", blades: 2, len: 34, thick: 6, spin: 4.5, dmg: 8, hitCd: 0.35, knock: 80 },
     skills: [{ type: "dash", cd: 5.5, dur: 0.3, mul: 3 }] },
   trident:        { name: "三叉戟", tag: "戟", color: "#4fd6e8", sprite: "assets/sprites/trident.webp",
-    hp: 110, atk: 0, def: 0, spd: 105, size: 24, cd: 0.5, lifesteal: 0,
-    weapon: { type: "shoot", range: 320, rate: 0.9, speed: 460, dmg: 14, size: 6, count: 1, pierce: 2 },
-    skills: [{ type: "dash", cd: 4.5, dur: 0.35, mul: 3 }] },
+    hp: 132, atk: 0, def: 0, spd: 105, size: 24, cd: 0.5, lifesteal: 0,
+    reach: 40, draw: 1.3, weapon: null,
+    skills: [{ type: "launch", cd: 3.4, charge: 0.55, dmg: 41 }] },
   creeper:        { name: "苦力怕", tag: "怕", color: "#59d95e", sprite: "assets/sprites/creeper.webp",
-    hp: 85, atk: 6, def: 0, spd: 100, size: 24, cd: 0.6, lifesteal: 0, weapon: null,
-    skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 50, knock: 620 }] },
+    hp: 102, atk: 7, def: 0, spd: 100, size: 28, cd: 0.6, lifesteal: 0, weapon: null,
+    skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 60, knock: 620 }] },
   netheritesword: { name: "下界合金剑", tag: "合金", color: "#8a6fd8", sprite: "assets/sprites/netheritesword.webp",
     hp: 190, atk: 17, def: 2, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1,
-    weapon: { type: "orbit", blades: 2, len: 36, thick: 6, spin: 4.2, dmg: 9, hitCd: 0.35, knock: 90 },
+    draw: 1.2, reach: 32, overheat: { on: 6, off: 2.5 }, weapon: { type: "orbit", blades: 2, len: 36, thick: 6, spin: 4.2, dmg: 9, hitCd: 0.35, knock: 90 },
     skills: [{ type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   tnt:            { name: "TNT", tag: "T", color: "#e0584a", sprite: "assets/sprites/tnt.webp",
-    hp: 90, atk: 0, def: 0, spd: 85, size: 26, cd: 0.5, lifesteal: 0,
-    weapon: { type: "aura", radius: 85, dmg: 3, tick: 0.5, effect: { type: "burn", dps: 4, t: 2 } },
-    skills: [{ type: "burst", cd: 7, radius: 150, dmg: 69, knock: 700 }] },
+    hp: 108, atk: 0, def: 0, spd: 85, size: 26, cd: 0.5, lifesteal: 0,
+    weapon: { type: "aura", radius: 85, dmg: 4, tick: 0.5, effect: { type: "burn", dps: 5, t: 2 } },
+    skills: [{ type: "burst", cd: 7, radius: 150, dmg: 83, knock: 700 }] },
+  enchbook:       { name: "附魔书", tag: "书", color: "#b06fd8", sprite: "assets/sprites/enchbook.webp",
+    hp: 132, atk: 7, def: 0, spd: 100, size: 22, cd: 0.6, lifesteal: 0, weapon: null,
+    skills: [{ type: "enchant", name: "附魔·锋利", cd: 6, dur: 6, dmgMul: 1.3, spdMul: 1.15, radius: 320 }, { type: "shield", name: "附魔·保护", cd: 10, amount: 42, dur: 4 }] },
+  dummy:          { name: "训练人偶", tag: "偶", color: "#e8e0cc", sprite: "assets/sprites/dummy.webp",
+    hp: 300, atk: 0, def: 0, spd: 30, size: 27, cd: 0.5, lifesteal: 0, weapon: null, skills: [] },
   hajimi:         { name: "哈基米", tag: "哈", color: "#e8a34c", sprite: "assets/sprites/hajimi.webp",
-    hp: 70, atk: 9, def: 0, spd: 145, size: 18, cd: 0.45, lifesteal: 0, weapon: null,
-    skills: [{ type: "dash", cd: 4, dur: 0.35, mul: 3 }] },
-  pandahead:      { name: "熊猫头", tag: "熊", color: "#dfe3ea", sprite: "assets/sprites/pandahead.webp",
-    hp: 110, atk: 11, def: 0, spd: 105, size: 24, cd: 0.55, lifesteal: 0, weapon: null,
-    skills: [{ type: "burst", cd: 4.5, radius: 95, dmg: 30, knock: 500 }] },
+    hp: 84, atk: 11, def: 0, spd: 145, size: 22, cd: 0.45, lifesteal: 0, weapon: null,
+    skills: [{ type: "dash", name: "曼波冲刺", cd: 3.5, dur: 0.35, mul: 3 }, { type: "rage", name: "哈基米之舞", cd: 8, dur: 4, mul: 1.8 }] },
+  pandahead:      { name: "火影熊猫", tag: "影", color: "#dfe3ea", sprite: "assets/sprites/pandahead.webp",
+    hp: 132, atk: 13, def: 0, spd: 105, size: 24, cd: 0.55, lifesteal: 0, weapon: null,
+    skills: [{ type: "burst", name: "螺旋丸", cd: 4.5, radius: 100, dmg: 41, knock: 560 }, { type: "dash", name: "影分身", cd: 5, dur: 0.3, mul: 3 }] },
   spincat:        { name: "旋转猫", tag: "旋", color: "#cfd4dc", sprite: "assets/sprites/spincat.webp",
-    hp: 85, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
-    weapon: { type: "orbit", blades: 3, len: 30, thick: 6, spin: 7, dmg: 6, hitCd: 0.3, knock: 80 },
-    skills: [] },
-  huaji:          { name: "滑稽", tag: "滑", color: "#ffd94d", sprite: "assets/sprites/huaji.webp",
-    hp: 100, atk: 10, def: 0, spd: 110, size: 22, cd: 0.5, lifesteal: 0.3, weapon: null,
-    skills: [{ type: "dash", cd: 4.5, dur: 0.35, mul: 3 }] },
+    hp: 102, atk: 0, def: 0, spd: 115, size: 22, cd: 0.5, lifesteal: 0,
+    weapon: { type: "orbit", blades: 3, len: 30, thick: 6, spin: 7, dmg: 7, hitCd: 0.3, knock: 80 },
+    skills: [{ type: "dash", name: "转圈加速", cd: 5, dur: 0.3, mul: 2.6 }] },
+  huaji:          { name: "奶娃", tag: "奶", color: "#ffd94d", sprite: "assets/sprites/huaji.webp",
+    hp: 120, atk: 12, def: 0, spd: 110, size: 28, cd: 0.5, lifesteal: 0.3, weapon: null,
+    skills: [{ type: "burst", name: "捧腹大笑", cd: 5, radius: 110, dmg: 19, knock: 680 }] },
   muyu:           { name: "电子木鱼", tag: "鱼", color: "#a9805a", sprite: "assets/sprites/muyu.webp",
-    hp: 90, atk: 0, def: 0, spd: 90, size: 22, cd: 0.5, lifesteal: 0, weapon: null,
-    skills: [{ type: "heal", cd: 4, amount: 50, radius: 140, self: true }] },
+    hp: 108, atk: 0, def: 0, spd: 90, size: 22, cd: 0.5, lifesteal: 0, grow: { every: 3, amt: 2 }, weapon: null,
+    skills: [{ type: "heal", name: "敲木鱼 · 功德+1", cd: 4, amount: 60, radius: 230, self: true }, { type: "shield", name: "佛光护体", cd: 9, amount: 48, dur: 4 }] },
   maodie:         { name: "耄耋", tag: "耄", color: "#b8b0a4", sprite: "assets/sprites/maodie.webp",
-    hp: 260, atk: 8, def: 3, spd: 60, size: 34, cd: 0.8, lifesteal: 0, weapon: null,
-    skills: [{ type: "shield", cd: 7, amount: 88, dur: 5 }, { type: "heal", cd: 7, amount: 25, radius: 0, self: true, onlySelf: true }] },
+    hp: 312, atk: 12, def: 3, spd: 60, size: 32, cd: 0.8, lifesteal: 0, weapon: null,
+    skills: [{ type: "rage", name: "哈气！", cd: 7, dur: 4.5, mul: 1.9 }, { type: "burst", name: "飞机耳冲击", cd: 5.5, radius: 105, dmg: 26, knock: 640 }] },
   gugugaga:       { name: "咕咕嘎嘎", tag: "咕", color: "#7fd4e8", sprite: "assets/sprites/gugugaga.webp",
-    hp: 110, atk: 4, def: 0, spd: 95, size: 24, cd: 0.6, lifesteal: 0,
-    weapon: { type: "aura", radius: 90, dmg: 2, tick: 0.5, effect: { type: "slow", mul: 0.6, t: 0.7 } },
-    skills: [{ type: "dash", cd: 5.5, dur: 0.3, mul: 3 }] },
+    hp: 132, atk: 5, def: 0, spd: 95, size: 24, cd: 0.6, lifesteal: 0,
+    weapon: { type: "aura", radius: 90, dmg: 2, tick: 0.5, effect: { type: "slow", mul: 0.6, t: 0.7 } }, wname: "咕咕嘎嘎音波",
+    skills: [{ type: "dash", name: "企鹅碎步", cd: 5.5, dur: 0.3, mul: 3 }] },
   malou:          { name: "吗喽", tag: "喽", color: "#b08954", sprite: "assets/sprites/malou.webp",
-    hp: 120, atk: 12, def: 0, spd: 125, size: 22, cd: 0.5, lifesteal: 0, weapon: null,
-    skills: [{ type: "rage", cd: 6, dur: 5, mul: 2 }, { type: "dash", cd: 5.5, dur: 0.3, mul: 3 }] },
-  jingubang:      { name: "金箍棒", tag: "棒", color: "#e0584a", sprite: "assets/sprites/jingubang.webp",
-    hp: 160, atk: 16, def: 0, spd: 115, size: 26, cd: 0.45, lifesteal: 0, weapon: null,
-    skills: [{ type: "rage", cd: 7, dur: 5, mul: 2 }, { type: "dash", cd: 4.5, dur: 0.35, mul: 3 }] },
+    hp: 144, atk: 14, def: 0, spd: 125, size: 22, cd: 0.5, lifesteal: 0, weapon: null,
+    skills: [{ type: "rage", name: "加班狂暴", cd: 6, dur: 5, mul: 2 }, { type: "dash", name: "下班冲刺", cd: 5.5, dur: 0.3, mul: 3 }] },
   watermelon:     { name: "大西瓜", tag: "瓜", color: "#59d95e", sprite: "assets/sprites/watermelon.webp",
-    hp: 300, atk: 6, def: 2, spd: 55, size: 38, cd: 0.8, lifesteal: 0, weapon: null,
-    skills: [{ type: "burst", cd: 6, radius: 120, dmg: 38, knock: 620 }] }
+    hp: 360, atk: 7, def: 2, spd: 55, size: 34, cd: 0.8, lifesteal: 0, weapon: null,
+    skills: [{ type: "burst", name: "这瓜保熟吗", cd: 6, radius: 120, dmg: 46, knock: 620 }, { type: "shield", name: "瓜皮护盾", cd: 8, amount: 66, dur: 4 }] }
 };
 const CHAR_IDS = Object.keys(CHARACTERS);
+const BATTLE_IDS = CHAR_IDS.filter(id => id !== "dummy");   // 斗蛐蛐随机池：人偶是展示道具，不进随机对阵
 
 /* 图鉴一句话介绍（每名一句，短、带梗） */
 const INTROS = {
@@ -780,29 +875,36 @@ const INTROS = {
   trident: "海王的叉子，专治各种不服。",
   creeper: "嘶——砰！它只是想交个朋友。",
   netheritesword: "贵得离谱，强得合理。",
+  enchbook: "给队友上个锋利Ⅴ，打人疼得很。",
+  dummy: "UNDERTALE 的训练用人偶。打它，它也不还手。",
   tnt: "别惹它，它脾气比伤害还爆。",
-  hajimi: "哈基米哈基米～听不懂，但大受震撼。",
-  pandahead: "表情包界的无冕之王。",
+  hajimi: "本名东海帝皇，唱着蜂蜜歌就来了。哈基米哈基米～",
+  pandahead: "火影里的通灵熊猫，出场就是干。",
   spincat: "OIIA 旋转中，靠近者自负。",
-  huaji: "一个表情，胜过千言万语。",
+  huaji: "奶娃本娃，捧腹大笑，越笑越能打。",
   muyu: "功德+1，伤害-0，peace and love。",
   maodie: "年纪大了，打不动了，但血厚。",
   gugugaga: "摇摆企鹅，快乐传染源。",
   malou: "打工猴的命也是命。",
-  jingubang: "一万三千五百斤，碰到就是缘分（物理）。",
   watermelon: "这瓜保熟吗？保炸的那种熟。"
 };
 
 function describe(c) {
-  const p = [c.weapon ? WEAPON_NAMES[c.weapon.type] : "近战碰撞"];
-  (c.skills || []).forEach(s => p.push(SKILL_NAMES[s.type]));
+  const p = [c.weapon ? (c.wname || WEAPON_NAMES[c.weapon.type]) : ((c.atk > 0 || (c.skills || []).length) ? "近战碰撞" : "无攻击 · 展示道具")];
+  (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
+  if (c.recoil) p.push("卷刃：砍中敌人，自己也掉 10% 生命（金剑太软）");
+  if (c.overheat) p.push("过热：剑刃连转 6 秒要停转散热 2.5 秒，期间改用劈砍");
+  if (c.grow) p.push("功德：每 3 秒血量上限 +2");
   return p.join(" · ");
 }
 
 /* 贴图加载（官方图，路径写在角色表里）；第 2 帧约定：<id>_f2.webp 存在 = 该角色有 2 帧动画 */
 const f2Path = p => p.replace(/\.webp$/, "_f2.webp");
 /* 有第 2 帧动画的角色（对应文件 <id>_f2.webp）。不用「挨个试加载」探文件：试探不存在的文件会在控制台刷 404 报错，所以用名单点名加载；以后新增双帧角色，把 id 加进这里并放好 _f2 图即可 */
-const F2_CHARS = new Set(["longbow", "creeper"]);
+const F2_CHARS = new Set(["longbow", "creeper", "maodie"]);
+/* 多帧动画（名单制）：待机帧 <id>_i<k>.webp（慢速循环）/ 技能帧 <id>_l<k>.webp（放技能时整轮播放） */
+const ANIM_CHARS = { huaji: { idle: 5, idleMs: 230, laugh: 32, laughMs: 45 } };
+const LAUGH_DUR = 1.45;   // 技能帧整轮时长（32 帧 × 45ms）
 const frameIdx = () => Math.floor(performance.now() / 320) % 2;   // 全局同相位，约 320ms 交替两帧
 function loadSprites() {
   for (const [id, c] of Object.entries(CHARACTERS)) {
@@ -817,11 +919,17 @@ function loadSprites() {
         im2.onerror = () => {};
         im2.src = f2Path(c.sprite);
       }
+      const AN = ANIM_CHARS[id];
+      if (AN) {   // 多帧动画：待机帧 + 技能帧整组预加载
+        c.idleImgs = []; c.laughImgs = [];
+        for (let k = 0; k < AN.idle; k++) { const im = new Image(); im.src = c.sprite.replace(/\.webp$/, `_i${k}.webp`); c.idleImgs.push(im); }
+        for (let k = 0; k < AN.laugh; k++) { const im = new Image(); im.src = c.sprite.replace(/\.webp$/, `_l${k}.webp`); c.laughImgs.push(im); }
+      }
     }
   }
 }
 /* 特效图预加载：爆炸 12 帧序列 + 挥砍弧光 3 张；缺图静默兜底（退回程序特效），不报错 */
-const FXIMG = { boom: [], slash: [] };
+const FXIMG = { boom: [], slash: [], arrow: null };
 function loadFx() {
   for (let i = 1; i <= 12; i++) {
     const im = new Image();
@@ -835,13 +943,14 @@ function loadFx() {
     im.onerror = () => {};
     im.src = `assets/fx/slash_${String(i).padStart(2, "0")}.webp`;
   }
+  { const im = new Image(); im.onload = () => { FXIMG.arrow = im; }; im.onerror = () => {}; im.src = "assets/fx/arrow.webp"; }   // 长弓箭矢：用户给的原图
 }
 /* DOM 头像（主页 / 图鉴网格与详情 / 设置 / 战前）的帧切换：全局定时器按同一相位换 backgroundImage */
 setInterval(() => {
   const f = String(frameIdx());
   document.querySelectorAll(".av[data-cid]").forEach(e => {
     const c = CHARACTERS[e.dataset.cid];
-    if (!c || !c.img2 || c.imgFailed || !c.sprite) return;
+    if (!c || !c.img2 || c.imgFailed || !c.sprite || e.dataset.cid === "longbow") return;   // 长弓头像固定第一帧
     if (e.dataset.fr === f) return;
     e.dataset.fr = f;
     e.style.backgroundImage = `url("${f === "1" ? f2Path(c.sprite) : c.sprite}")`;
@@ -852,10 +961,12 @@ setInterval(() => {
 <script>
 /* ============ 6. 开局设置数据（沙盒配队 + 斗蛐蛐对阵共用 spawn） ============
    setup.teams = [{ name, color, roster: [{ char, count }] }]  每队可混编多种角色 */
-const setup = { teams: [], map: "open", arenaW: 800, arenaH: 500, poison: true };   // 沙盒：场地宽高可调、毒圈默认开
+const setup = { teams: [], map: "custom", arenaW: 800, arenaH: 500, poison: true, poisonAt: 120 };   // 沙盒：场地宽高可调、毒圈默认开、开始时间可调
+setup.customObs = [];   // 自定义地形：绝对坐标的墙块数组（50px 一格，跟场地大小走）
+MAPS.custom = { name: "自定义地形", obs: [] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function mk(i, roster) { const s = TEAM_STYLES[i]; return { name: s.name, color: s.color, roster }; }
-function preset(id) {   // 沙盒模板阵容
+function preset(id) {   // 默认阵容生成（原沙盒模板，已去掉套用入口，只留默认开局阵容）
   if (id === "1v1") return [mk(0, [{ char: "woodsword", count: 1 }]), mk(1, [{ char: "stonesword", count: 1 }])];
   if (id === "1vN") return [mk(0, [{ char: "pan", count: 1 }]), mk(1, [{ char: "stick", count: 5 }])];
   if (id === "NvN") return [
@@ -866,12 +977,6 @@ function preset(id) {   // 沙盒模板阵容
     mk(1, [{ char: "stick", count: 4 }, { char: "stonesword", count: 1 }]),
     mk(2, [{ char: "stonesword", count: 3 }, { char: "woodsword", count: 1 }])];
 }
-const PRESET_LIST = [
-  { id: "1v1", title: "1 v 1", desc: "单挑，木剑对石剑" },
-  { id: "1vN", title: "1 v 多", desc: "一只平底锅对一群木棍" },
-  { id: "NvN", title: "多 v 多", desc: "两队混编大乱斗" },
-  { id: "FFA", title: "三队混战", desc: "三方乱斗，最后一队获胜" }
-];
 setup.teams = preset("NvN");
 
 /* ============ 7. 对战状态与生成 ============ */
@@ -889,9 +994,9 @@ function makeUnit(team, cid, c, x, y, dir) {
     hp: c.hp, maxHp: c.hp, cd: Math.random() * c.cd, hit: 0, alive: true, dead: 0,
     ang: Math.random() * 6.28, wcd: 0.3 + Math.random() * 0.5, auraT: Math.random() * 0.5, bh: new Map(),
     sk: (c.skills || []).map(s => s.cd * (0.3 + Math.random() * 0.5)),
-    shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1,
+    shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1, enchT: 0, enchMul: 1, enchSpd: 1,
     burnT: 0, burnDps: 0, burnAcc: 0, burnSrc: null, lastSrc: null, dashT: 0, dashMul: 1,
-    swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
+    swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0, laughT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
     fuseT: 0, fuseSkill: -1, ghostT: 0, phase: Math.random() * 6.28, // 苦力怕引线 / dash 残影计时 / 浮动相位
     dmg: 0, kills: 0          // 战绩：造成的伤害 / 击杀数（战报用）
   };
@@ -899,11 +1004,11 @@ function makeUnit(team, cid, c, x, y, dir) {
 
 function spawn() {
   const { W, H } = CONFIG;
-  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], shakeT: 0, running: false, started: false, winner: null, acc: 0, time: 0, zones: [] });
+  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], shakeT: 0, running: false, started: false, winner: null, endT: null, acc: 0, time: 0, zones: [] });
   const mid = setup.map === "random" ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : setup.map;
   game.mapId = mid;
   const sx = CONFIG.W / 800, sy = CONFIG.H / 500;   // 障碍以 800×500 为基准等比缩放落位
-  game.obs = (MAPS[mid] || MAPS.open).obs.map(o => ({ x: o.x * sx, y: o.y * sy, w: o.w * sx, h: o.h * sy }));
+  game.obs = (mid === "custom" ? (game.showcase ? [] : setup.customObs) : (MAPS[mid] || MAPS.open).obs).map(o => mid === "custom" ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: o.x * sx, y: o.y * sy, w: o.w * sx, h: o.h * sy });   // 自定义地形是绝对坐标（跟场地走），内置地图才按 800×500 基准缩放
   game.poisonR = Math.hypot(CONFIG.W, CONFIG.H) / 2; game.poisonPhase = "idle"; game.envKills = 0;
   hideReport();
   game.teams = setup.teams.map(t => ({ name: t.name, color: t.color }));
@@ -979,14 +1084,14 @@ function boomFx(x, y, radius, big) {   // 爆炸：帧动画火球（缺图退�
   sparks(x, y, big ? 22 : 13, ["#ffd23e", "#ff8a3c", "#ff5a3c", "#fff3b0"], big ? 400 : 300, 0.55, 3);
   game.shakeT = 0.15; game.shakeMag = big ? 3 : 2;
 }
-function slashFx(a, nx, ny) { game.slashes.push({ x: a.x + nx * (a.r + 4), y: a.y + ny * (a.r + 4), r: a.r, ang: Math.atan2(ny, nx), img: Math.floor(Math.random() * 3), t: 0, dur: 0.12 }); }
+function slashFx(a, nx, ny) { game.slashes.push({ x: a.x + nx * (a.r + 4), y: a.y + ny * (a.r + 4), r: a.r, ang: Math.atan2(ny, nx), img: Math.floor(Math.random() * 3), t: 0, dur: 0.22 }); }
 
 function healUnit(u, amt) {
   if (!u.alive) return;
   const before = u.hp; u.hp = Math.min(u.maxHp, u.hp + amt);
   const got = Math.round(u.hp - before);
   if (got >= 1) {
-    floatText(u.x, u.y - u.r, "+" + got, "heal"); SFX.heal();
+    floatText(u.x, u.y - u.r, "+" + got, "heal"); if (MEME_IDS.has(u.cid)) SFX.char(u.cid); else SFX.heal();
     const n = Math.max(2, Math.min(5, Math.round(got / 10)));   // 治疗「+」粒子：上升消散
     const out = [];
     for (let i = 0; i < n; i++) out.push({ x: u.x + (Math.random() - 0.5) * u.r * 1.4, y: u.y - Math.random() * u.r * 0.5, vx: (Math.random() - 0.5) * 8, vy: -34 - Math.random() * 16, t: 0, life: 0.7, size: 4 + Math.random() * 2.5, color: "#5fe3a1", type: "plus", grav: 0 });
@@ -1007,6 +1112,7 @@ function dealDamage(src, t, base, o = {}) {
   const crit = !o.noCrit && Math.random() < CONFIG.critChance;
   let dmg = base * (o.cat ? (CONFIG.dmgMul[o.cat] || 1) : 1) * (0.9 + Math.random() * 0.2) * (crit ? CONFIG.critMul : 1);
   if (src && src.alive && src.rageT > 0) dmg *= src.rageMul;
+  if (src && src.enchT > 0) dmg *= src.enchMul;   // 附魔：伤害提升
   dmg = Math.max(1, Math.round(dmg - t.c.def));
   let absorbed = 0;
   if (t.shield > 0) {
@@ -1024,10 +1130,12 @@ function dealDamage(src, t, base, o = {}) {
     // 命中火花随伤害增加；大伤害加微震屏（与爆炸震屏共用 3px 上限）
     sparks(t.x, t.y, 2 + Math.min(6, Math.round(dmg / 8)), ["#ffd23e", "#fff3b0", "#ffffff"], 210, 0.3, 2);
     if (dmg >= 25) { game.shakeMag = Math.min(3, Math.max(game.shakeMag, dmg >= 45 ? 2 : 1)); game.shakeT = Math.max(game.shakeT, 0.1); }
-    SFX.hit();
+    if (src && MEME_IDS.has(src.cid)) { SFX.char(src.cid); if (MEME_FX[src.cid]) floatText(t.x, t.y - t.r - 16, MEME_FX[src.cid], "skill", { color: src.c.color }); }
+    else SFX.hit();
     if (src && src.alive && src.c.lifesteal) healUnit(src, dmg * src.c.lifesteal);
   } else floatText(t.x, t.y - t.r, "格挡", "block");
   if (o.knock) { const k = o.knock.f * (1 + Math.min(0.5, dmg * 0.008)) * (20 / t.r); t.vx += o.knock.nx * k; t.vy += o.knock.ny * k; }   // 击退随伤害略增，重击砸飞感
+  if (src && src !== t && src.alive && src.c.recoil && o.cat === "melee") { src.hp -= Math.max(1, Math.round(src.maxHp * src.c.recoil)); if (src.hp <= 0) { src.hp = 0; kill(src); } }   // 金剑卷刃：砍中一刀自己掉 10% 生命（扣掉吸血净损约 3 点/刀）——掉得着，但砍两刀绝不死
   if (t.hp <= 0) { kill(t); if (src && src !== t) src.kills++; }
   return dmg;
 }
@@ -1040,16 +1148,36 @@ function fire(u, t, w) {
     game.shots.push({
       x: u.x + Math.cos(a) * u.r, y: u.y + Math.sin(a) * u.r,
       vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, r: w.size || 5, dmg: w.dmg,
-      team: u.team, src: u, color: u.c.color, pierce: w.pierce || 0, hit: new Set(), life: w.life || 1.6, effect: w.effect || null
+      team: u.team, src: u, color: u.c.color, pierce: w.pierce || 0, hit: new Set(), life: w.life || 1.6, effect: w.effect || null,
+      kind: u.cid === "longbow" ? "arrow" : null
     });
   }
+  u.lastShotAt = performance.now();
   SFX.shoot();
   u.recoilT = 0.12; u.recoilA = base;   // 开火后坐（贴图沿射击反方向回弹 2px）
   game.flashes.push({ x: u.x + Math.cos(base) * (u.r + 5), y: u.y + Math.sin(base) * (u.r + 5), t: 0, dur: 0.06 });   // 枪口 / 弓口闪光
 }
 
+const MELEE_REACH = 24;   // 近战默认攻击区间（表面间距）：短武器 24；剑类 reach:32、长柄 reach:40 写在各自 def 里
+function meleeStep(u) {
+  if (!u.alive || (u.c.weapon && !(u.overT > 0)) || !(u.c.atk > 0) || u.cd > 0 || u.chargeT > 0) return;
+  let best = null, bd = Infinity;
+  for (const t of game.units) {
+    if (!t.alive || t.team === u.team) continue;
+    const d = Math.hypot(t.x - u.x, t.y - u.y) - u.r - t.r;
+    if (d < bd) { bd = d; best = t; }
+  }
+  if (!best || bd > (u.c.reach || MELEE_REACH)) return;
+  const d = Math.hypot(best.x - u.x, best.y - u.y) || 1, nx = (best.x - u.x) / d, ny = (best.y - u.y) / d;
+  u.cd = u.c.cd * 1.25; u.swingT = 0.3; u.swingDir = nx >= 0 ? 1 : -1; u.swingNX = nx; u.swingNY = ny;
+  slashFx(u, nx, ny);
+  dealDamage(u, best, u.c.atk, { cat: "melee", knock: { nx, ny, f: CONFIG.bodyKnock } });
+  u.vx -= nx * 85; u.vy -= ny * 85;   // 出手后自己被反作用力推开一点，避免贴身连砍把节奏打崩
+}
+
 function weaponStep(u, dt) {
   const w = u.c.weapon; if (!w) return;
+  if (w.type === "orbit" && u.overT > 0) return;   // 过热停转：这段时间改走近战劈砍
   if (w.type === "orbit") {
     u.ang += w.spin * dt;
     for (let k = 0; k < w.blades; k++) {
@@ -1060,7 +1188,7 @@ function weaponStep(u, dt) {
           if (!t.alive || t.team === u.team) continue;
           if (Math.hypot(t.x - px, t.y - py) < t.r + (w.thick || 5)) {
             const last = u.bh.get(t) ?? -9;
-            if (game.time - last >= w.hitCd) { u.bh.set(t, game.time); SFX.blade(); dealDamage(u, t, w.dmg, { cat: "orbit", knock: { nx: cx, ny: cy, f: w.knock ?? 80 } }); }
+            if (game.time - last >= w.hitCd) { u.bh.set(t, game.time); if (!MEME_IDS.has(u.cid)) SFX.blade(); u.swingT = 0.3; u.swingNX = cx; u.swingNY = cy; dealDamage(u, t, w.dmg, { cat: "orbit", knock: { nx: cx, ny: cy, f: w.knock ?? 80 } }); }
           }
         }
       }
@@ -1091,6 +1219,8 @@ function canCast(u, s) {
     case "shield": return u.shield <= 0 && !!nearestEnemy(u, 220);
     case "burst":  return !!nearestEnemy(u, s.radius * 0.9);
     case "rage":   return u.rageT <= 0 && !!nearestEnemy(u, 240);
+    case "launch": return !!nearestEnemy(u, 430);
+    case "enchant": return game.units.some(a => a.alive && a.team === u.team && a !== u && a.enchT <= 0 && Math.hypot(a.x - u.x, a.y - u.y) < (s.radius || 320) + a.r);
   }
   return false;
 }
@@ -1108,9 +1238,10 @@ function cast(u, s) {
     }
     ring(u.x, u.y, u.r, s.radius, "#5fe3a1", 0.5, 4);
   } else if (s.type === "shield") {
-    u.shield = Math.max(u.shield, s.amount); u.shieldT = s.dur; u.shieldPopT = 0.15; SFX.shield();   // 护盾弹出动画
+    u.shield = Math.max(u.shield, s.amount); u.shieldT = s.dur; u.shieldPopT = 0.15; if (MEME_IDS.has(u.cid)) SFX.char(u.cid); else SFX.shield();   // 护盾弹出动画
   } else if (s.type === "burst") {
-    boomFx(u.x, u.y, s.radius, u.cid === "tnt"); SFX.boom();
+    if (u.c.laughImgs) u.laughT = LAUGH_DUR;   // 奶娃：放技能全程捧腹大笑帧动画
+    boomFx(u.x, u.y, s.radius, u.cid === "tnt"); if (MEME_IDS.has(u.cid)) SFX.char(u.cid); else SFX.boom();
     for (const t of game.units) {
       if (!t.alive || t.team === u.team) continue;
       const dx = t.x - u.x, dy = t.y - u.y, d = Math.hypot(dx, dy) || 1;
@@ -1121,6 +1252,11 @@ function cast(u, s) {
     const out = [];   // 开启气焰：红色火焰从脚下冲起
     for (let i = 0; i < 8; i++) out.push({ x: u.x + (Math.random() - 0.5) * u.r * 1.5, y: u.y + u.r * 0.6, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 45, t: 0, life: 0.45, size: 3 + Math.random() * 2.5, color: ["#ff5a3c", "#ff8a3c", "#ffd23e"][i % 3], type: "flame", grav: -60 });
     addParts(out);
+  } else if (s.type === "enchant") {
+    // 附魔：给最近的未附魔队友上附魔（伤害 + 速度提升，紫光缠身）
+    let best = null, bd = 1e9;
+    for (const a of game.units) { if (!a.alive || a.team !== u.team || a === u || a.enchT > 0) continue; const d = Math.hypot(a.x - u.x, a.y - u.y); if (d < bd) { bd = d; best = a; } }
+    if (best) { best.enchT = s.dur; best.enchMul = s.dmgMul || 1.3; best.enchSpd = s.spdMul || 1.15; floatText(best.x, best.y - best.r - 16, "附魔！", "skill"); ring(best.x, best.y, best.r, best.r + 26, "#c77dff", 0.5, 3); SFX.shield(); }
   }
 }
 
@@ -1131,11 +1267,25 @@ function skillStep(u, dt) {
     if (u.fuseT <= 0) { const s = sk[u.fuseSkill]; cast(u, s); u.sk[u.fuseSkill] = s.cd; }
     return;
   }
+  if (u.chargeT > 0) {   // 三叉戟蓄力中：持续瞄准最近的敌人，蓄满把自己射出去
+    u.chargeT -= dt;
+    const tc = nearestEnemy(u); if (tc) u.chargeA = Math.atan2(tc.y - u.y, tc.x - u.x);
+    if (u.chargeT <= 0) {
+      u.vx = Math.cos(u.chargeA) * 820; u.vy = Math.sin(u.chargeA) * 820;
+      u.launchT = 0.45; u.launchHit = new Set(); SFX.shoot();
+    }
+    return;
+  }
   for (let i = 0; i < sk.length; i++) {
     u.sk[i] -= dt;
     if (u.sk[i] > 0) continue;
     if (canCast(u, sk[i])) {
       if (sk[i].type === "burst" && u.cid === "creeper") { u.fuseT = 0.45; u.fuseSkill = i; SFX.fuse(); }   // 先点火，不直接炸
+      else if (sk[i].type === "launch") {   // 三叉戟开始蓄力
+        u.chargeT = sk[i].charge || 0.55; u.chargeDmg = sk[i].dmg || 34; u.sk[i] = sk[i].cd;
+        const t0 = nearestEnemy(u); if (t0) u.chargeA = Math.atan2(t0.y - u.y, t0.x - u.x);
+        floatText(u.x, u.y - u.r - 16, "飞叉", "skill"); SFX.char(u.cid);
+      }
       else { cast(u, sk[i]); u.sk[i] = sk[i].cd; }
     }
   }
@@ -1230,21 +1380,22 @@ function collideUnits(us) {
       const j2 = -(1 + CONFIG.restitution) * vn / (1 / ma + 1 / mb);
       a.vx -= j2 / ma * nx; a.vy -= j2 / ma * ny; b.vx += j2 / mb * nx; b.vy += j2 / mb * ny;
     }
-    if (a.team !== b.team) {
-      if (a.c.atk > 0 && a.cd <= 0) { a.cd = a.c.cd; a.swingT = 0.24; a.swingDir = nx >= 0 ? 1 : -1; a.swingNX = nx; a.swingNY = ny; slashFx(a, nx, ny); dealDamage(a, b, a.c.atk, { cat: "melee", knock: { nx, ny, f: CONFIG.bodyKnock } }); }
-      if (b.alive && b.c.atk > 0 && b.cd <= 0) { b.cd = b.c.cd; b.swingT = 0.24; b.swingDir = nx >= 0 ? -1 : 1; b.swingNX = -nx; b.swingNY = -ny; slashFx(b, -nx, -ny); dealDamage(b, a, b.c.atk, { cat: "melee", knock: { nx: -nx, ny: -ny, f: CONFIG.bodyKnock } }); }
+    if (a.team !== b.team) {   // 身体碰撞不再直接造成伤害（近战走攻击区间）；只有飞叉中的三叉戟撞人有伤害
+      if (a.launchT > 0 && a.launchHit && !a.launchHit.has(b)) { a.launchHit.add(b); dealDamage(a, b, a.chargeDmg || 34, { cat: "launch", knock: { nx, ny, f: 260 } }); }
+      if (b.launchT > 0 && b.launchHit && !b.launchHit.has(a)) { b.launchHit.add(a); dealDamage(b, a, b.chargeDmg || 34, { cat: "launch", knock: { nx: -nx, ny: -ny, f: 260 } }); }
     }
   }
 }
 
 function poisonOn() { return game.mode === "cricket" || setup.poison; }   // 斗蛐蛐强制开；沙盒看设置开关
+function poisonDelay() { return game.mode === "sandbox" ? (setup.poisonAt || CONFIG.poison.delay) : CONFIG.poison.delay; }   // 沙盒可自设开始时间；斗蛐蛐固定 120 秒
 function updatePoison() {
-  const P = CONFIG.poison, R0 = Math.hypot(CONFIG.W, CONFIG.H) / 2, t = game.time;
+  const P = CONFIG.poison, delay = poisonDelay(), R0 = Math.hypot(CONFIG.W, CONFIG.H) / 2, t = game.time;
   if (!poisonOn()) { game.poisonPhase = "off"; game.poisonR = R0; return; }
-  if (t < P.delay - P.warn) { game.poisonPhase = "idle"; game.poisonR = R0; }
-  else if (t < P.delay) { game.poisonPhase = "warn"; game.poisonR = R0; }
-  else if (t < P.delay + P.shrink) { game.poisonPhase = "shrink"; game.poisonR = R0 + (P.minR - R0) * ((t - P.delay) / P.shrink); }
-  else if (t < P.delay + P.shrink + P.finalShrink) { game.poisonPhase = "final"; game.poisonR = P.minR + (P.finalR - P.minR) * ((t - P.delay - P.shrink) / P.finalShrink); }
+  if (t < delay - P.warn) { game.poisonPhase = "idle"; game.poisonR = R0; }
+  else if (t < delay) { game.poisonPhase = "warn"; game.poisonR = R0; }
+  else if (t < delay + P.shrink) { game.poisonPhase = "shrink"; game.poisonR = R0 + (P.minR - R0) * ((t - delay) / P.shrink); }
+  else if (t < delay + P.shrink + P.finalShrink) { game.poisonPhase = "final"; game.poisonR = P.minR + (P.finalR - P.minR) * ((t - delay - P.shrink) / P.finalShrink); }
   else { game.poisonPhase = "hold"; game.poisonR = P.finalR; }
 }
 
@@ -1255,6 +1406,7 @@ function step(dt) {
   for (const u of us) {
     if (!u.alive) continue;
     u.cd -= dt; if (u.hit > 0) u.hit -= dt;
+    if (u.launchT > 0) u.launchT -= dt;
     if (u.swingT > 0) u.swingT -= dt;
     if (u.recoilT > 0) u.recoilT -= dt;
     if (u.shieldPopT > 0) u.shieldPopT -= dt;
@@ -1264,6 +1416,16 @@ function step(dt) {
     }
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     if (u.rageT > 0) { u.rageT -= dt; if (u.rageT <= 0) u.rageMul = 1; }
+    if (u.enchT > 0) { u.enchT -= dt; if (u.enchT <= 0) { u.enchMul = 1; u.enchSpd = 1; } }
+    if (u.c.grow) {   // 电子木鱼「功德」：每 3 秒血量上限 +2（当前血量同步 +2），攒得慢、不夸张
+      u.growT = (u.growT || 0) + dt;
+      if (u.growT >= u.c.grow.every) { u.growT = 0; u.maxHp += u.c.grow.amt; u.hp += u.c.grow.amt; floatText(u.x, u.y - u.r - 12, "功德+1", "skill", { color: "#ffd23e" }); }
+    }
+    if (u.c.overheat) {   // 下界合金剑的限制：剑刃连转 6 秒就过热，停转散热 2.5 秒，期间只能劈砍
+      if (u.overT > 0) { u.overT -= dt; if (Math.random() < dt * 5) sparks(u.x, u.y - u.r * 0.5, 1, ["#9aa0a8", "#c8ccd2"], 40, 0.5, 2.5); }
+      else { u.heatT = (u.heatT || 0) + dt; if (u.heatT >= u.c.overheat.on) { u.heatT = 0; u.overT = u.c.overheat.off; floatText(u.x, u.y - u.r - 14, "过热！", "skill", { color: "#ff8a3c" }); } }
+    }
+    if (u.laughT > 0) u.laughT -= dt;
     if (u.slowT > 0) { u.slowT -= dt; if (u.slowT <= 0) u.slowMul = 1; }
     if (u.dashT > 0) { u.dashT -= dt; if (u.dashT <= 0) u.dashMul = 1; }
     if (u.burnT > 0) {
@@ -1273,26 +1435,31 @@ function step(dt) {
       if (u.hp <= 0) { if (u.burnSrc && u.burnSrc !== u) u.burnSrc.kills++; kill(u); continue; }
     }
     // 直线弹跳（v0.5.2：去掉随机转向游走）——方向只在撞墙 / 撞障碍 / 撞单位 / 技能位移时改变；速度大小回到基础值
-    const target = u.c.spd * u.slowMul * u.dashMul, s = Math.hypot(u.vx, u.vy) || 1;
+    const s = Math.hypot(u.vx, u.vy) || 1;
+    const target = u.launchT > 0 ? s : u.c.spd * u.slowMul * u.dashMul * (u.enchT > 0 ? u.enchSpd : 1) * (u.chargeT > 0 ? 0.2 : 1);   // 蓄力时几乎停住；飞叉时保持高速
     const ns = s + (target - s) * Math.min(1, CONFIG.speedRelax * dt);
     u.vx *= ns / s; u.vy *= ns / s;
     u.x += u.vx * dt; u.y += u.vy * dt;
-    if (u.x < u.r) { u.x = u.r; u.vx = Math.abs(u.vx); }
-    if (u.x > W - u.r) { u.x = W - u.r; u.vx = -Math.abs(u.vx); }
-    if (u.y < u.r) { u.y = u.r; u.vy = Math.abs(u.vy); }
-    if (u.y > H - u.r) { u.y = H - u.r; u.vy = -Math.abs(u.vy); }
+    let bumped = false;
+    if (u.x < u.r) { u.x = u.r; u.vx = Math.abs(u.vx); bumped = true; }
+    if (u.x > W - u.r) { u.x = W - u.r; u.vx = -Math.abs(u.vx); bumped = true; }
+    if (u.y < u.r) { u.y = u.r; u.vy = Math.abs(u.vy); bumped = true; }
+    if (u.y > H - u.r) { u.y = H - u.r; u.vy = -Math.abs(u.vy); bumped = true; }
+    if (bumped) SFX.bump();
     collideObs(u);
-    weaponStep(u, dt);
+    weaponStep(u, dt); meleeStep(u);
     skillStep(u, dt);
   }
   updatePoison();
   // 毒圈伤害：圈外每秒固定真实伤害（无视防御），击杀不记人头、算环境击杀
   if (game.poisonPhase === "shrink" || game.poisonPhase === "final" || game.poisonPhase === "hold") {
+    const dps = Math.min(48, CONFIG.poison.dps + Math.floor(Math.max(0, game.time - poisonDelay()) / 20) * 4);   // 毒圈伤害随时间增加：缩圈后每 20 秒 +4/秒，上限 48
+    game.poisonDps = dps;
     const cx0 = CONFIG.W / 2, cy0 = CONFIG.H / 2;
     for (const u of us) {
       if (!u.alive) continue;
       if (Math.hypot(u.x - cx0, u.y - cy0) > game.poisonR) {
-        u.hp -= CONFIG.poison.dps * dt;
+        u.hp -= dps * dt;
         if (u.hp <= 0) { game.envKills++; kill(u); }
       }
     }
@@ -1302,8 +1469,7 @@ function step(dt) {
   const aliveTeams = new Set(game.units.filter(u => u.alive).map(u => u.team));
   if (aliveTeams.size <= 1 && game.winner === null) {
     game.winner = aliveTeams.size ? [...aliveTeams][0] : -1;
-    game.running = false;
-    if (game.onEnd) game.onEnd();   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次
+    game.endT = 2.2;   // 终局先停 2.2 秒：看清最后一击和获胜横幅，再由 frame 倒计时触发结算
   }
 }
 
@@ -1346,6 +1512,7 @@ function fitCanvas() {   // 按擂台容器实际大小等比缩放 canvas：完
 }
 function setArenaSize(w, h) {   // 斗蛐蛐固定 800×500；沙盒按设置页滑杆的宽高建场
   CONFIG.W = w; CONFIG.H = h;
+  cv.parentElement.style.setProperty("--aar", w + " / " + h);   // 竖屏时擂台盒按场地比例定高
   fitCanvas();
   requestAnimationFrame(fitCanvas);
 }
@@ -1369,19 +1536,30 @@ function drawUnit(u) {
   ctx.fillStyle = "rgba(0,0,0,.28)";
   ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 0.9, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
   /* 贴图动画（只作用于贴图本身，不带动队伍环 / 血条）：双帧切换 + 移动浮动 + 近战摆动 + 射击后坐 + TNT 呼吸 + 死亡放大 */
-  const img = (frameIdx() === 1 && c.img2) ? c.img2 : c.img;
+  let img = c.img;
+  const AN = ANIM_CHARS[u.cid];
+  if (AN && c.idleImgs) {   // 多帧动画：技能中放技能帧，平时待机帧循环
+    let cand = null;
+    if (u.laughT > 0 && c.laughImgs) cand = c.laughImgs[Math.min(AN.laugh - 1, Math.floor((LAUGH_DUR - u.laughT) * 1000 / AN.laughMs))];
+    else cand = c.idleImgs[Math.floor(performance.now() / AN.idleMs + u.phase) % AN.idle];
+    if (cand && cand.complete && cand.naturalWidth) img = cand;
+  } else if (c.img2) {   // 双帧：长弓只在发射瞬间用第二帧；苦力怕继续交替闪
+    if (u.cid === "longbow") img = (performance.now() - (u.lastShotAt || 0) < 180) ? c.img2 : c.img;
+    else if (u.cid === "maodie") img = (u.rageT > 0 || u.swingT > 0.12) ? c.img2 : c.img;   // 耄耋：狂暴/挥击时切哈气帧
+    else if (frameIdx() === 1) img = c.img2;
+  }
   const spdK = u.alive ? Math.min(1, Math.hypot(u.vx, u.vy) / (c.spd || 1)) : 0;
   const bobY = Math.sin(game.time * 10 + u.phase) * 1.6 * spdK;
   let rot = 0, lungX = 0, lungY = 0;
   if (u.swingT > 0) {   // 砍劈：抬起蓄势 → 猛地砍下 → 收回（0.24 秒转完一刀，不是原地抖）
-    const p = 1 - u.swingT / 0.24;
+    const p = 1 - u.swingT / 0.3;
     let a;
-    if (p < 0.3) { const k = p / 0.3; a = -0.85 * (1 - (1 - k) * (1 - k)); }
-    else if (p < 0.55) { const k = (p - 0.3) / 0.25; a = -0.85 + 1.5 * k * k; }
-    else { const k = (p - 0.55) / 0.45; a = 0.65 * (1 - k) * (1 - k); }
+    if (p < 0.3) { const k = p / 0.3; a = -1.05 * (1 - (1 - k) * (1 - k)); }
+    else if (p < 0.55) { const k = (p - 0.3) / 0.25; a = -1.05 + 2.0 * k * k; }
+    else { const k = (p - 0.55) / 0.45; a = 0.95 * (1 - k) * (1 - k); }
     rot = a * u.swingDir;
     const lp = (p >= 0.3 && p < 0.7) ? Math.sin((p - 0.3) / 0.4 * Math.PI) : 0;   // 砍下瞬间朝目标小前冲
-    lungX = (u.swingNX || 0) * 3 * lp; lungY = (u.swingNY || 0) * 3 * lp;
+    lungX = (u.swingNX || 0) * 6 * lp; lungY = (u.swingNY || 0) * 6 * lp;
   }
   let recX = 0, recY = 0;
   if (u.recoilT > 0) { const k2 = u.recoilT / 0.12 * 2; recX = -Math.cos(u.recoilA) * k2; recY = -Math.sin(u.recoilA) * k2; }
@@ -1392,12 +1570,23 @@ function drawUnit(u) {
     ctx.save(); ctx.globalAlpha *= 0.13 + 0.04 * Math.sin(game.time * 6 + u.phase);
     ctx.fillStyle = "#ff4030"; ctx.beginPath(); ctx.arc(x, y, r * 1.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
+  if (u.enchT > 0) {   // 附魔持续期间：紫光缠身
+    ctx.save(); ctx.globalAlpha *= 0.15 + 0.05 * Math.sin(game.time * 7 + u.phase);
+    ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(x, y, r * 1.28, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (u.chargeT > 0) {   // 蓄力中：金圈脉冲
+    ctx.save(); ctx.globalAlpha *= 0.55 + 0.3 * Math.sin(game.time * 26);
+    ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  let chX = 0, chY = 0;
+  if (u.chargeT > 0) { const bk = 6 * (1 - Math.max(0, u.chargeT) / 0.55); chX = -Math.cos(u.chargeA || 0) * bk; chY = -Math.sin(u.chargeA || 0) * bk; }   // 蓄力后拉
   ctx.save();
-  ctx.translate(x + recX + lungX, y + bobY + recY + lungY); ctx.rotate(rot); ctx.scale(sc, sc);
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.translate(x + recX + lungX + chX, y + bobY + recY + lungY + chY); ctx.rotate(rot); ctx.scale(sc, sc);
+  const dr = r * (c.draw || 1); ctx.beginPath(); ctx.arc(0, 0, dr, 0, Math.PI * 2);   // 显示大小可大于碰撞圈（长武器画得长），碰撞仍按 r
   if (img && img.complete && img.naturalWidth) {
     ctx.save(); ctx.clip();
-    const s = Math.max(2 * r / img.naturalWidth, 2 * r / img.naturalHeight);
+    const s = Math.max(2 * dr / img.naturalWidth, 2 * dr / img.naturalHeight);
     const w = img.naturalWidth * s, h = img.naturalHeight * s;
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.restore();
@@ -1410,12 +1599,12 @@ function drawUnit(u) {
   }
   if (u.hit > 0) {
     ctx.fillStyle = `rgba(255,255,255,${0.55 * u.hit / 0.12})`;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    const dr = r * (c.draw || 1); ctx.beginPath(); ctx.arc(0, 0, dr, 0, Math.PI * 2);   // 显示大小可大于碰撞圈（长武器画得长），碰撞仍按 r ctx.fill();
   }
   if (u.fuseT > 0) {   // 苦力怕引线预警：贴图闪白约两下
     const on = Math.floor((0.45 - u.fuseT) / 0.11) % 2 === 0;
     ctx.fillStyle = `rgba(255,255,255,${on ? 0.7 : 0.08})`;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    const dr = r * (c.draw || 1); ctx.beginPath(); ctx.arc(0, 0, dr, 0, Math.PI * 2);   // 显示大小可大于碰撞圈（长武器画得长），碰撞仍按 r ctx.fill();
   }
   ctx.restore();
   // 旋刃判定圈：不画棍状刀刃（贴图之外不加东西），只给一圈很淡的虚线表示判定范围
@@ -1431,6 +1620,7 @@ function drawUnit(u) {
   let ro = r + 4;
   if (u.shield > 0) { const pop = u.shieldPopT > 0 ? 0.6 + 0.4 * (1 - u.shieldPopT / 0.15) : 1; strokeRing(x, y, ro * pop, "#6fd8ff", 2.5); ro += 3.5; }   // 护盾出现时从小弹大
   if (u.rageT > 0)  { strokeRing(x, y, ro, "#ff5a4a", 2); ro += 3; }
+  if (u.enchT > 0) { strokeRing(x, y, ro, "#c77dff", 2); ro += 3; }
   if (u.slowT > 0)  { strokeRing(x, y, ro, "#8ab4ff", 2, [3, 3]); ro += 3; }
   if (u.burnT > 0)  { strokeRing(x, y, ro, "#ffa24a", 2, [2, 2]); ro += 3; }
   if (u.alive) {   // 血条（v0.5 降档：正常粗细约 4px，队伍色填充）
@@ -1530,6 +1720,12 @@ function draw() {
 
   // 子弹（带短拖尾）
   for (const p of game.shots) {
+    if (p.kind === "arrow" && FXIMG.arrow && FXIMG.arrow.complete && FXIMG.arrow.naturalWidth) {   // 箭矢原图：图本身朝右上（-45°），旋转对齐速度方向
+      const aim = FXIMG.arrow, L = 42, Wd = L * aim.naturalHeight / aim.naturalWidth;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 4);
+      ctx.drawImage(aim, -L / 2, -Wd / 2, L, Wd); ctx.restore();
+      continue;
+    }
     ctx.save();
     ctx.globalAlpha = 0.35; ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1.5, p.r * 1.1); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.lineTo(p.x, p.y); ctx.stroke();
@@ -1566,7 +1762,7 @@ function draw() {
     const k = s.t / s.dur, im = FXIMG.slash[s.img];
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.ang); ctx.globalAlpha = 1 - k;
     if (im && im.complete && im.naturalWidth) {
-      const sz = s.r * 3.4 * (0.8 + 0.35 * k);
+      const sz = s.r * 4.4 * (0.8 + 0.35 * k);
       ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz);
     } else {
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.lineCap = "round";
@@ -1664,30 +1860,68 @@ $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeMo
 let view = "home";
 function show(name) {
   view = name;
-  ["Home", "Cricket", "Setup", "Battle", "Dex"].forEach(n => { $("v" + n).hidden = n.toLowerCase() !== name; });
+  ["Home", "Cricket", "Setup", "Battle", "Dex", "Rank"].forEach(n => { $("v" + n).hidden = n.toLowerCase() !== name; });
   document.body.classList.toggle("inbattle", name === "battle");
   document.body.classList.toggle("fit", name === "home" || name === "cricket" || name === "battle");
   if (name !== "battle") game.running = false;
+  if (name === "home" && typeof ck !== "undefined" && ck.round) { stopCountdowns(); ck.round = null; ck.cur = null; }   // 斗蛐蛐中途回主页：本轮自动结束
   window.scrollTo(0, 0);
 }
+/* 排行榜：本地版榜单只有自己的分数一行；上线后 ToyRank.fetchBoard 换成官方榜单数据 */
+let rankPeriod = "day";
+function rankRows(period) {
+  if (typeof ToyRank !== "undefined" && ToyRank.fetchBoard) return ToyRank.fetchBoard(period);
+  return [{ name: "你", score: save.scores[period], me: true }];
+}
+function renderRank() {
+  rollScores();
+  [...$("rankSeg").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === rankPeriod)));
+  const rows = rankRows(rankPeriod);
+  const label = { day: "今日分数", week: "本周分数", total: "总分" }[rankPeriod];
+  const mei = rows.findIndex(r => r.me);
+  const me = mei >= 0 ? rows[mei] : null;
+  const kids = [h("div", { class: "rankhead" },
+    h("div", { class: "muted" }, label),
+    h("div", { class: "big" }, String(me ? me.score : 0)),
+    h("div", { class: "muted" }, me ? `🏆 当前第 ${mei + 1} 名` : "暂无成绩"))];
+  rows.forEach((r, i) => {
+    const cells = [h("span", { class: "rk" + (i < 3 ? " r" + (i + 1) : "") }, String(i + 1)), h("span", null, r.name)];
+    if (r.me) cells.push(h("span", { class: "mebadge" }, "你"));
+    cells.push(h("span", { class: "rs" }, `${r.score} 分`));
+    kids.push(h("div", { class: "rankrow" + (r.me ? " me" : "") }, ...cells));
+  });
+  const s = save.stats, rate = s.matches ? Math.round(100 * s.hits / s.matches) + "%" : "—";
+  kids.push(h("div", { class: "ranksec" }, "我的战绩"));
+  kids.push(h("div", { class: "statgrid" },
+    statBox(s.matches, "总对局"), statBox(rate, "猜中率"), statBox(s.bestStreak, "最高连胜"), statBox(s.bankrupt, "破产次数")));
+  $("rankList").replaceChildren(...kids);
+}
+$("btnRank").onclick = () => { show("rank"); renderRank(); };
+[...$("rankSeg").children].forEach(b => b.onclick = () => { rankPeriod = b.dataset.p; SFX.tick(); renderRank(); });
+
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { stopCountdowns(); show(b.dataset.go); if (b.dataset.go === "home") renderHome(); });
 
 /* --- HUD --- */
 function buildHud() {
-  game.hudRefs = game.teams.map(t => {
+  game.hudRefs = game.teams.map((t, ti) => {
     const nm = h("span", { class: "nm" }, t.name); nm.style.color = t.color;
     const n = h("span", { class: "n" }, "0");
+    const hpEl = h("span", { class: "hpnum" }, "");
+    const hpKids = [hpEl];
+    if (game.mode === "cricket" && typeof ck !== "undefined" && ck && ck.cur && ck.cur.guess === ti)
+      hpKids.push(h("span", { class: "betbadge" }, `💰押${ck.cur.stake}金币`));
     const fill = h("div", { class: "fill" }); fill.style.background = t.color;
-    const box = h("div", { class: "side" }, h("div", { class: "row" }, nm, n), h("div", { class: "track" }, fill));
-    return { box, n, fill };
+    const box = h("div", { class: "side" }, h("div", { class: "row" }, nm, n), h("div", { class: "track" }, fill), h("div", { class: "row hprow" }, ...hpKids));
+    return { box, n, fill, hpEl };
   });
   $("hud").replaceChildren(...game.hudRefs.map(r => r.box));
 }
 function hud() {
   game.hudRefs.forEach((r, t) => {
-    const mine = game.units.filter(u => u.team === t), alive = mine.filter(u => u.alive);
-    const hp = alive.reduce((s, u) => s + u.hp, 0), max = mine.reduce((s, u) => s + u.maxHp, 0) || 1;
+    const mine = game.allUnits.filter(u => u.team === t), alive = mine.filter(u => u.alive);   // 分母永远是开局全名单：死一个变 1/2，不能变 1/1
+    const hp = alive.reduce((s, u) => s + Math.max(0, u.hp), 0), max = mine.reduce((s, u) => s + u.maxHp, 0) || 1;   // 血条以开局总血量为底，当前总血量在上
     r.n.textContent = `${alive.length} / ${mine.length}`;
+    if (r.hpEl) r.hpEl.textContent = `总血量 ${Math.ceil(hp)}/${Math.round(max)}`;
     r.fill.style.width = (100 * hp / max) + "%";
     r.box.style.opacity = alive.length ? 1 : 0.45;
   });
@@ -1697,7 +1931,7 @@ function hud() {
     if (!poisonOn() || !ph || ph === "idle" || ph === "off") pi.hidden = true;
     else {
       pi.hidden = false;
-      pi.textContent = ph === "warn" ? "⚠ 毒圈即将收缩" : ph === "hold" ? "☠ 毒圈已缩到最小" : "☠ 毒圈收缩中";
+      pi.textContent = ph === "warn" ? "⚠ 毒圈即将收缩" : `${ph === "hold" ? "☠ 毒圈已缩到最小" : "☠ 毒圈收缩中"} · 伤害 ${game.poisonDps || CONFIG.poison.dps}/秒`;
     }
   }
 }
@@ -1748,27 +1982,6 @@ function startCountdown(seconds, el, onTimeout) {
 }
 function stopCountdowns() { if (cdTimer) { clearInterval(cdTimer); cdTimer = null; } }
 
-/* --- 录制（canvas → webm）：斗蛐蛐自动录、沙盒手动录共用 --- */
-const REC = { rec: null, chunks: [], blob: null, active: false };
-function recSupported() { return typeof MediaRecorder !== "undefined" && !!cv.captureStream; }
-function startRec() {
-  if (!recSupported() || REC.rec) return false;
-  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
-  REC.chunks = []; REC.blob = null;
-  REC.rec = new MediaRecorder(cv.captureStream(60), mime ? { mimeType: mime } : undefined);
-  REC.rec.ondataavailable = e => { if (e.data.size) REC.chunks.push(e.data); };
-  REC.rec.start(200);
-  REC.active = true;
-  return true;
-}
-function stopRec() {   // 返回 Promise<Blob|null>
-  return new Promise(res => {
-    if (!REC.rec) return res(REC.blob);
-    const r = REC.rec; REC.rec = null; REC.active = false;
-    r.onstop = () => { REC.blob = REC.chunks.length ? new Blob(REC.chunks, { type: "video/webm" }) : null; res(REC.blob); };
-    try { r.stop(); } catch { res(REC.blob); }
-  });
-}
 function downloadBlob(blob, filename) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1776,34 +1989,14 @@ function downloadBlob(blob, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-let recPrevUrl = null, recPrevBlob = null, recPrevName = "";
-function showRecPreview(blob, filename) {   // 录像预览弹窗：录完直接能看能存，网页容器吞自动下载时靠它兜底
-  if (!blob) return;
-  recPrevBlob = blob; recPrevName = filename;
-  if (recPrevUrl) URL.revokeObjectURL(recPrevUrl);
-  recPrevUrl = URL.createObjectURL(blob);
-  $("recVideo").src = recPrevUrl;
-  const dl = $("recDl"); dl.href = recPrevUrl; dl.setAttribute("download", filename);
-  $("recModal").hidden = false;
-}
-$("recClose").onclick = () => { $("recModal").hidden = true; const v = $("recVideo"); try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} };
-$("recShare").onclick = () => { if (recPrevBlob) shareBlob(recPrevBlob, recPrevName); };
 
 function stampName(prefix, ext) {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   return `${prefix}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
 }
-async function shareBlob(blob, filename) {   // 分享录像：优先系统分享，不支持就降级下载 + 提示
-  const file = new File([blob], filename, { type: blob.type || "video/webm" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "角色大乱斗" }); return true; } catch { return false; }
-  }
-  downloadBlob(blob, filename);
-  alert("当前浏览器不支持直接分享，已改为下载录像到本地。");
-  return false;
-}
 
 /* 静音开关（三处按钮同步） */
+if (window.toy) document.body.classList.add("toyenv");
 function syncMuteBtns() {
   const label = save.muted ? "音效：关" : "音效：开";
   ["btnMute", "btnMute2"].forEach(id => { const b = $(id); if (b) b.textContent = label; });
@@ -1837,33 +2030,25 @@ function homeStatsKids() {   // 主页「我的最佳」：金币余额 + 日 / 
   ];
 }
 function ckStatsKids() {   // 斗蛐蛐战绩展示（连胜只展示、不上榜）
-  const s = save.stats;
+  const s = save.stats; rollScores();
   const rate = s.matches ? Math.round(100 * s.hits / s.matches) + "%" : "—";
   return [
-    statBox(save.coins, "金币"),
+    statBox(save.scores.day, "今日分数"),
     statBox(s.matches, "总对局"),
     statBox(rate, "猜中率"),
     statBox(s.streak, "当前连胜"),
     statBox(s.bestStreak, "最高连胜"),
-    statBox(s.bankrupt, "破产次数")
+    statBox(s.bankrupt, "破产次数"),
+    statBox(save.scores.total, "总分")
   ];
 }
 function renderHome() {
   // 模式入口状态
-  $("homeWallet").textContent = `金币 ${save.coins} · 连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak}`;
+  $("homeWallet").innerHTML = `<span class="ph">金币 ${save.coins}</span> · <span class="ph">总分 ${save.scores.total}（今日 ${save.scores.day}）</span> · <span class="ph">连胜 ${save.stats.streak}</span> · <span class="ph">最高连胜 ${save.stats.bestStreak}</span>`;
   rollScores();
   $("homeSandboxState").textContent = `总分 ${save.scores.total}（今日 ${save.scores.day}）`;
   // 我的最佳
   $("homeStats").replaceChildren(...homeStatsKids());
-  // 角色展示
-  $("homeCast").replaceChildren(...CHAR_IDS.map(k => {
-    const c = CHARACTERS[k];
-    return h("div", { class: "ccard" }, avatar(k, 52),
-      h("div", { class: "cinfo" },
-        h("div", { class: "cn" }, c.name),
-        h("div", { class: "cs" }, `HP ${c.hp} · 碰撞 ${c.atk} · 速度 ${c.spd}`),
-        h("div", { class: "cd2" }, describe(c))));
-  }));
 }
 /* ============ 角色图鉴（属性全公开，全部可点） ============ */
 function renderDex() {
@@ -1888,6 +2073,8 @@ function openDexDetail(cid) {
     h("p", { style: "margin:0;text-align:center" }, INTROS[cid] || ""),
     bar("生命", c.hp, 300), bar("攻击", c.atk, 17), bar("防御", c.def || 0, 3), bar("速度", c.spd, 150), bar("体型", c.size, 38),
     h("p", { class: "muted", style: "margin:0" }, `武器 / 技能：${describe(c)}`)
+ ,
+    cid !== "dummy" ? h("button", { class: "btn primary", onclick: () => startShowcase(cid) }, "角色展示") : null
   ]);
 }
 $("btnModeDex").onclick = () => { renderDex(); show("dex"); };
@@ -1915,6 +2102,7 @@ function powerOf(c) {   // 粗略战力估算（配对阵用）：血量 + 碰�
     else if (s.type === "shield") p += s.amount * 0.7;
     else if (s.type === "rage") p += 40;
     else if (s.type === "dash") p += 22;
+    else if (s.type === "enchant") p += 42;
   }
   return p;
 }
@@ -1925,7 +2113,7 @@ function randTeamRoster(maxUnits) {   // 随机一队：1~4 种角色，总数�
   const picked = new Set(), roster = [];
   let left = maxUnits;
   for (let i = 0; i < kinds && left > 0; i++) {
-    const cid = CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
+    const cid = BATTLE_IDS[Math.floor(Math.random() * BATTLE_IDS.length)];
     if (picked.has(cid)) continue;
     picked.add(cid);
     const n = i === kinds - 1 ? left : Math.max(1, Math.floor(left / (kinds - i)) + Math.floor(Math.random() * 2) - 1);
@@ -1939,18 +2127,18 @@ function genMatchupOnce() {   // 生成大致均衡的对阵：单挑 / 数量�
   const form = ["duel", "count", "mixed"][Math.floor(Math.random() * 3)];
   let a, b;
   if (form === "duel") {
-    const cid = CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
-    let other = CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
+    const cid = BATTLE_IDS[Math.floor(Math.random() * BATTLE_IDS.length)];
+    let other = BATTLE_IDS[Math.floor(Math.random() * BATTLE_IDS.length)];
     let bestDiff = Infinity;   // 从随机候选里挑战力最接近的对手
     for (let i = 0; i < 12; i++) {
-      const cand = CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
+      const cand = BATTLE_IDS[Math.floor(Math.random() * BATTLE_IDS.length)];
       const d = Math.abs(powerOf(CHARACTERS[cand]) - powerOf(CHARACTERS[cid]));
       if (d < bestDiff) { bestDiff = d; other = cand; }
     }
     a = [{ char: cid, count: 1 }]; b = [{ char: other, count: 1 }];
   } else if (form === "count") {
-    const strong = CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
-    const weakPool = CHAR_IDS.filter(id => powerOf(CHARACTERS[id]) < powerOf(CHARACTERS[strong]) * 0.75);
+    const strong = BATTLE_IDS[Math.floor(Math.random() * BATTLE_IDS.length)];
+    const weakPool = BATTLE_IDS.filter(id => powerOf(CHARACTERS[id]) < powerOf(CHARACTERS[strong]) * 0.75);
     const weak = weakPool.length ? weakPool[Math.floor(Math.random() * weakPool.length)] : "stick";
     const n = clamp(Math.round(powerOf(CHARACTERS[strong]) / Math.max(1, powerOf(CHARACTERS[weak]))), 2, 8);
     if (Math.random() < 0.5) { a = [{ char: strong, count: 1 }]; b = [{ char: weak, count: n }]; }
@@ -1965,7 +2153,7 @@ function genMatchupOnce() {   // 生成大致均衡的对阵：单挑 / 数量�
     }
     b = best;
   }
-  const mapIds = Object.keys(MAPS);
+  const mapIds = MAP_IDS;   // 用过滤后的地图池：自定义地形不进斗蛐蛐随机
   return {
     teams: [mk(0, a), mk(1, b)],
     map: mapIds[Math.floor(Math.random() * mapIds.length)],
@@ -1979,7 +2167,7 @@ function genMatchup() {
   let m = genMatchupOnce();
   for (let i = 0; i < 60 && rosterKey(m.teams[0].roster) === rosterKey(m.teams[1].roster); i++) m = genMatchupOnce();
   if (rosterKey(m.teams[0].roster) === rosterKey(m.teams[1].roster)) {
-    const alt = CHAR_IDS.find(id => id !== m.teams[1].roster[0].char) || "stick";
+    const alt = BATTLE_IDS.find(id => id !== m.teams[1].roster[0].char) || "stick";
     m.teams[1].roster[0] = { char: alt, count: m.teams[1].roster[0].count };
   }
   if (ck.round) {
@@ -1994,6 +2182,9 @@ function genMatchup() {
 }
 
 function renderCricketLobby() {
+  { const f = roundLen(), b4 = $("btnFmt4"), b8 = $("btnFmt8"), bs = $("btnStartRound");
+    if (b4 && b8) { b4.className = "btn" + (f === 4 ? " primary" : ""); b8.className = "btn" + (f === 8 ? " primary" : ""); }
+    if (bs) bs.textContent = `开始一轮（${f} 局）`; }
   $("ckLobby").hidden = false;
   $("ckPre").hidden = true; $("ckMatchEnd").hidden = true; $("ckRoundEnd").hidden = true;
   $("ckCoins").textContent = save.coins;
@@ -2019,54 +2210,86 @@ function applyBankrupt() {
    四舍五入到 5 的倍数（Math.round(x/5)*5，12.5 → 15）、最低 5。例：金币 30/100/200/400 第 1 局 → 5 / 10 / 15 / 15。
    不再有「不够就押剩余」兜底：金币 < 注额时本轮直接出局（见 nextMatch）。 */
 function stakeFactor() { const c = save.coins; return c < 50 ? 0.5 : c < 150 ? 1 : c < 300 ? 1.25 : 1.5; }
-function normalStake() { return Math.max(5, Math.round(CK.ladder[ck.round.idx] * stakeFactor() / 5) * 5); }
+function roundLen() { return save.fmt === 8 ? 8 : 4; }   // 一轮局数：大厅可选 4 / 8 局制
+function normalStake() { return Math.max(10, Math.round(CK.ladder[ck.round.idx] * stakeFactor() / 5) * 5); }
 function nextMatch() {
-  if (save.coins < normalStake()) { kickOutOfRound(); return; }   // 金币不足本局普通押：本轮立即结束，按破产处理
+  if (save.coins <= 0) applyBankrupt();   // 兜底：金币见底先按破产重置，避免押注区间失效
   const m = genMatchup();
   ck.match = m;
-  ck.guess = Math.random() < 0.5 ? 0 : 1;   // 先给个默认高亮，玩家可改
-  ck.betAll = false;
-  ck.curRec = null;
+  ck.guess = Math.random() < 0.5 ? 0 : 1;   // 先给个默认高亮，玩家可改，也可以选不猜
+  ck.stake = Math.min(normalStake(), save.coins);
   ckShowPanel("ckPre");
-  $("ckPreTitle").textContent = `第 ${ck.round.idx + 1} 局 / 共 ${CK.matchesPerRound} 局`;
+  $("ckPreTitle").textContent = `第 ${ck.round.idx + 1} 局 / 共 ${roundLen()} 局`;
   $("ckProg").replaceChildren(...ck.round.results.map(r => {
-    const i = h("i", { class: "done " + (r.win ? "win" : "lose") }); return i;
-  }).concat(Array.from({ length: CK.matchesPerRound - ck.round.results.length }, () => h("i", null))));
+    const i = h("i", { class: "done " + (r.skip ? "skip" : r.win ? "win" : "lose") }); return i;
+  }).concat(Array.from({ length: roundLen() - ck.round.results.length }, () => h("i", null))));
   $("ckVs").replaceChildren(...m.teams.map((t, ti) => {
     const box = h("div", { class: "teambox" },
       h("div", { class: "tname2" }, t.name),
       h("div", { class: "units" }, t.roster.flatMap(r => Array.from({ length: r.count }, () =>
-        h("span", { class: "u" }, avatar(r.char, 44), CHARACTERS[r.char].name)))),
-      h("div", { class: "muted" }, `总战力约 ${Math.round(rosterPower(t.roster))}`));
+        h("span", { class: "u" }, avatar(r.char, 44), CHARACTERS[r.char].name)))));
     box.style.setProperty("--tc", t.color);
     return box;
   }), );
   // 在两队中间插 VS
   const vs = h("div", { class: "vs" }, "VS");
   $("ckVs").insertBefore(vs, $("ckVs").children[1]);
-  $("ckGuess").replaceChildren(...m.teams.map((t, ti) => {
+  const guessBtns = m.teams.map((t, ti) => {
     const b = h("button", { class: "pickbtn", "aria-pressed": String(ck.guess === ti) }, `猜${t.name}赢`);
     b.style.setProperty("--pc", t.color);
-    b.onclick = () => { ck.guess = ti; SFX.tick(); [...$("ckGuess").children].forEach((x, xi) => x.setAttribute("aria-pressed", String(xi === ti))); };
+    b.onclick = () => { ck.guess = ti; SFX.tick(); syncGuessBtns(); syncStakeUI(); };
     return b;
-  }));
+  });
+  const skipBtn = h("button", { class: "pickbtn skipbtn", "aria-pressed": "false" }, h("span", { class: "ph" }, "不猜"), " · ", h("span", { class: "ph" }, "只看比赛"));
+  skipBtn.onclick = () => { ck.guess = -1; SFX.tick(); syncGuessBtns(); syncStakeUI(); };
+  ck.skipBtn = skipBtn;
+  $("ckGuess").replaceChildren(...guessBtns, skipBtn);
   $("ckPreCoins").textContent = save.coins;
-  $("ckBetNormalDesc").textContent = `普通押 ${normalStake()} 金币（阶梯 ${CK.ladder[ck.round.idx]} × 系数 ${stakeFactor()}）`;
-  $("ckBetAllDesc").textContent = `押上全部 ${save.coins} 金币`;
-  syncBetBtns();
+  $("ckMapName").textContent = MAPS[m.map].name;   // 押注时先看清本局地图
+  drawMapPreview(m.map);
+  // 押注区间：下限 = 本局普通押注额（按局数 + 现有金币算），上限 = 全部金币；金币不够普通押时只能全押剩下的（或不猜）
+  const ns = normalStake(), sl = $("ckStake");
+  sl.min = Math.min(ns, save.coins); sl.max = save.coins; sl.step = 5; sl.value = Math.min(ns, save.coins);
+  ck.stake = +sl.value;
+  if (save.coins < ns) $("ckBetNote").innerHTML = `<span class="ph">金币不足普通押 ${ns}：</span><span class="ph">只能全押这 ${save.coins} 金币，</span><span class="ph">或者不猜。</span>`;
+  else $("ckBetNote").innerHTML = `<span class="ph">普通押 ${ns} 金币起，</span><span class="ph">最多全押 ${save.coins}。</span>`;
+  syncGuessBtns(); syncStakeUI();
   startCountdown(CK.ckPreSeconds, $("ckCount"), () => {   // 超时：没选就随机猜 + 普通押
     if (ck.guess == null) ck.guess = Math.random() < 0.5 ? 0 : 1;
     fightMatch();
   });
 }
-function syncBetBtns() {
-  $("ckBetNormal").setAttribute("aria-pressed", String(!ck.betAll));
-  $("ckBetAll").setAttribute("aria-pressed", String(ck.betAll));
+function syncGuessBtns() {
+  [...$("ckGuess").children].forEach((x, xi) => {
+    const isSkip = x === ck.skipBtn;
+    x.setAttribute("aria-pressed", String(isSkip ? ck.guess === -1 : ck.guess === xi));
+  });
 }
-$("ckBetNormal").onclick = () => { ck.betAll = false; SFX.tick(); syncBetBtns(); };
-$("ckBetAll").onclick = () => { ck.betAll = true; SFX.coin(); syncBetBtns(); };
+function syncStakeUI() {
+  const skip = ck.guess === -1;
+  $("ckStake").disabled = skip;
+  $("ckBetAllBtn").disabled = skip;
+  $("ckStakeVal").textContent = skip ? "不猜 · 不下注" : `押 ${ck.stake} 金币`;
+}
+$("ckStake").addEventListener("input", e => { ck.stake = +e.target.value; syncStakeUI(); });
+$("ckBetAllBtn").onclick = () => { ck.stake = save.coins; $("ckStake").value = save.coins; SFX.coin(); syncStakeUI(); };
+function drawMapPreview(mapId) {
+  const cv2 = $("ckMapCv"); if (!cv2) return;
+  const g = cv2.getContext("2d"), sx = cv2.width / 800, sy = cv2.height / 500;
+  g.fillStyle = "#171a22"; g.fillRect(0, 0, cv2.width, cv2.height);
+  g.strokeStyle = "#232833"; g.lineWidth = 1;
+  for (let x = 0; x <= 800; x += 100) { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, cv2.height); g.stroke(); }
+  for (let y = 0; y <= 500; y += 100) { g.beginPath(); g.moveTo(0, y * sy); g.lineTo(cv2.width, y * sy); g.stroke(); }
+  g.fillStyle = "#39445c"; g.strokeStyle = "#7f8fb3"; g.lineWidth = 1.5;
+  for (const o of (MAPS[mapId] || MAPS.open).obs) { g.fillRect(o.x * sx, o.y * sy, o.w * sx, o.h * sy); g.strokeRect(o.x * sx, o.y * sy, o.w * sx, o.h * sy); }
+}
 $("btnFight").onclick = () => fightMatch();
 $("btnQuitRound").onclick = () => { stopCountdowns(); ck.round = null; renderCricketLobby(); };
+$("btnFmt4").onclick = () => { save.fmt = 4; storeSave(); renderCricketLobby(); };
+$("btnFmt8").onclick = () => { save.fmt = 8; storeSave(); renderCricketLobby(); };
+$("btnRules").onclick = () => openModal("斗蛐蛐规则", [
+  h("ul", { class: "rules" }, ...["一轮 4 局或 8 局（大厅里可切换），一轮会连贯打完：每局结算约 4 秒后自动进入下一局，只在轮结算页停下。", "普通押注额 = 阶梯（20 / 40 / 60 / 100 / 140 / 200 / 260 / 340）× 金币系数（金币 <50 时 ×0.5、50~149 时 ×1、150~299 时 ×1.25、≥300 时 ×1.5），四舍五入到 5 的倍数、最低 10。普通押注会按你的金币量轻微浮动；也可以全押。", "猜中净赚一个注额（赢回 2 倍），猜错扣掉注额；同归于尽算猜错，庄家通吃。猜中一局 +5 分（分数只记本地战绩）。", "战前有 10 秒倒计时：默认已随机高亮一队，超时按当前选择（默认普通押）自动开局；选了不猜就只看比赛。", "金币不足普通押时，可以把剩下的金币全押，或者选不猜只看比赛；只有金币输光才算破产（破产次数 +1，金币重置 100，本轮结束）。", "每局地图随机且一轮内不重复，120 秒未分胜负会刷毒圈。拿不准可以选不猜，只看比赛。"].map(t => h("li", {}, t)))
+]);
 $("btnStartRound").onclick = () => startRound();
 $("btnAgainRound").onclick = () => { renderCricketLobby(); startRound(); };
 $("btnReHome").onclick = () => { show("home"); renderHome(); };
@@ -2082,7 +2305,7 @@ function scheduleAutoNext() {
   clearCkAuto();
   let left = 4;
   const el = $("ckAutoHint");
-  const lastOne = ck.round && ck.round.results.length >= CK.matchesPerRound;
+  const lastOne = ck.round && ck.round.results.length >= roundLen();
   const render = () => { if (el) el.textContent = left > 0 ? `${left} 秒后自动${lastOne ? "查看轮结算" : "进入下一局"}` : ""; };
   render();
   ckAutoInt = setInterval(() => { left--; if (left >= 0) render(); }, 1000);
@@ -2090,70 +2313,58 @@ function scheduleAutoNext() {
 }
 function advanceMatch() {
   if (!ck.round) return;
-  if (ck.round.results.length >= CK.matchesPerRound || ck.round.bankrupt) endRound();
+  if (ck.round.results.length >= roundLen() || ck.round.bankrupt) endRound();
   else { ck.round.idx++; nextMatch(); }
-}
-function kickOutOfRound() {   // 金币不足出局：破产 +1、金币重置 100、直达轮结算页（标明出局）
-  ck.round.kicked = true;
-  applyBankrupt();
-  ck.round.bankrupt = true;
-  endRound();
 }
 
 function fightMatch() {
   stopCountdowns();
-  const stake = ck.betAll ? save.coins : normalStake();
-  ck.cur = { guess: ck.guess, stake, allIn: ck.betAll };
+  const skip = ck.guess === -1;
+  const stake = skip ? 0 : Math.max(0, Math.min(ck.stake ?? normalStake(), save.coins));
+  ck.cur = { guess: ck.guess, stake, allIn: !skip && stake >= save.coins && save.coins > 0, skip };
   setup.teams = ck.match.teams.map(t => ({ name: t.name, color: t.color, roster: t.roster.map(r => ({ ...r })) }));
   setup.map = ck.match.map;
   game.mode = "cricket";
   game.onEnd = onCricketEnd;
   $("battleTitle").textContent = `斗蛐蛐 · 第 ${ck.round.idx + 1} 局`;
-  $("battleInfo").textContent = `猜${setup.teams[ck.cur.guess].name}赢 · ${ck.cur.allIn ? "全押" : "普通押"} ${stake} 金币 · 地图 ${MAPS[setup.map].name}`;
+  $("battleInfo").textContent = skip ? `本局不猜 · 只看比赛 · 地图 ${MAPS[setup.map].name}` : `猜${setup.teams[ck.cur.guess].name}赢 · 押 ${stake} 金币${ck.cur.allIn ? "（全押）" : ""} · 地图 ${MAPS[setup.map].name}`;
   $("btnBattleBack").style.visibility = "hidden";   // 斗蛐蛐战斗不可干预，不给返回
   show("battle");
   setArenaSize(800, 500);   // 斗蛐蛐固定中档场地
   spawn();
-  game.running = true; game.started = true;
-  startRec();   // 自动录制本局
-  syncRecUI();
+  game.running = true; game.started = true; game.paused = false;
+  syncBattleUI();
 }
-async function onCricketEnd() {
-  const blob = await stopRec();
-  ck.curRec = blob;
-  $("recInd").hidden = true;
+function onCricketEnd() {
   const winner = game.winner;
-  const win = winner === ck.cur.guess;   // 同归于尽（winner=-1）算猜错
+  const skip = !!ck.cur.skip;
+  const win = !skip && winner === ck.cur.guess;   // 同归于尽（winner=-1）算猜错
   const before = save.coins;
-  if (win) { save.coins += ck.cur.stake; addScore(5); SFX.win(); } else { save.coins -= ck.cur.stake; SFX.lose(); }   // 猜中 +5 分
-  if (win) SFX.coin();
+  if (!skip) {
+    if (win) { save.coins += ck.cur.stake; addScore(5); SFX.win(); SFX.coin(); } else { save.coins -= ck.cur.stake; SFX.lose(); }   // 猜中 +5 分
+  }
   save.stats.matches++;
   if (win) { save.stats.hits++; save.stats.streak++; save.stats.bestStreak = Math.max(save.stats.bestStreak, save.stats.streak); }
-  else save.stats.streak = 0;
+  else if (!skip) save.stats.streak = 0;
   save.stats.maxCoins = Math.max(save.stats.maxCoins, save.coins);
-  ck.round.results.push({ guess: ck.cur.guess, winner, stake: ck.cur.stake, allIn: ck.cur.allIn, win, teams: ck.match.teams.map(t => t.name) });
+  ck.round.results.push({ guess: ck.cur.guess, winner, stake: ck.cur.stake, allIn: ck.cur.allIn, win, skip, teams: ck.match.teams.map(t => t.name) });
   let bankruptNow = false;
-  if (save.coins <= 0) { applyBankrupt(); ck.round.bankrupt = true; bankruptNow = true; }
-  storeSave();
-  // 局结算面板
+  if (!skip && save.coins <= 0) { applyBankrupt(); ck.round.bankrupt = true; bankruptNow = true; }
+  storeSave(); submitRanks();
   ckShowPanel("ckMatchEnd");
   show("cricket");
   const wName = winner < 0 ? "同归于尽" : `${game.teams[winner].name}获胜`;
   $("ckMeTitle").textContent = `第 ${ck.round.idx + 1} 局 · ${wName}`;
   $("ckMeBody").replaceChildren(
-    h("div", null, win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢${winner < 0 ? "（同归于尽算猜错）" : ""}。`),
-    h("div", null, `${ck.cur.allIn ? "全押" : "普通押"} ${ck.cur.stake} 金币 → 金币 ${before} → ${bankruptNow ? CK.startCoins + "（已破产重置）" : save.coins}（${win ? "+" : "−"}${ck.cur.stake}）`),
-    h("div", { class: "muted" }, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak} · 本轮进度 ${ck.round.results.length} / ${CK.matchesPerRound} 局`),
-    bankruptNow ? h("div", { class: "muted" }, "💸 金币输光，破产了！本轮提前结束，金币已重置为 100。") : null
+    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢${winner < 0 ? "（同归于尽算猜错）" : ""}。`),
+    skip ? h("div", null, `没下注，金币不变：${save.coins}`) : h("div", null, `${ck.cur.allIn ? "全押" : "押注"} ${ck.cur.stake} 金币 → 金币 ${before} → ${bankruptNow ? CK.startCoins + "（已破产重置）" : save.coins}（${win ? "+" : "−"}${ck.cur.stake}）`),
+    h("div", { class: "muted" }, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak} · 本轮进度 ${ck.round.results.length} / ${roundLen()} 局`),
+    bankruptNow ? h("div", { class: "muted" }, "💸 金币输光，破产了！本轮提前结束，金币已重置为 100。") : ""
   );
-  $("btnDlRec").disabled = !blob;
-  $("btnShareRec").disabled = !blob;
-  const last = ck.round.results.length >= CK.matchesPerRound || bankruptNow;
+  const last = ck.round.results.length >= roundLen() || bankruptNow;
   $("btnNextMatch").textContent = last ? "查看轮结算" : "下一局";
   scheduleAutoNext();   // 每局结算都约 4 秒后自动推进（最后一局推进到轮结算页），整轮只在轮结算页停下
 }
-$("btnDlRec").onclick = () => { if (ck.curRec) showRecPreview(ck.curRec, stampName("角色大乱斗-斗蛐蛐", "webm")); };
-$("btnShareRec").onclick = () => { if (ck.curRec) shareBlob(ck.curRec, stampName("角色大乱斗-斗蛐蛐", "webm")); };
 $("btnNextMatch").onclick = () => { clearCkAuto(); advanceMatch(); };
 $("btnEndRound").onclick = () => { clearCkAuto(); endRound(); };   // 局结算页出口：结束本轮回轮结算
 function endRound() {
@@ -2162,8 +2373,8 @@ function endRound() {
   const r = ck.round, hits = r.results.filter(x => x.win).length;
   const allIn = r.results.filter(x => x.allIn), allInWin = allIn.filter(x => x.win).length;
   $("ckReBody").replaceChildren(
-    h("div", null, `本轮猜中 ${hits} / ${r.results.length} 局${r.kicked ? "（金币不足出局）" : r.bankrupt ? "（中途破产）" : ""}`),
-    r.kicked ? h("div", { class: "muted" }, "💸 金币不足本局普通押注额，被踢出本轮：按破产处理，破产次数 +1，金币已重置为 100。") : null,
+    h("div", null, `本轮猜中 ${hits} / ${r.results.filter(x => !x.skip).length} 局${r.results.some(x => x.skip) ? `（${r.results.filter(x => x.skip).length} 局没猜）` : ""}${r.kicked ? "（金币不足出局）" : r.bankrupt ? "（中途破产）" : ""}`),
+    r.kicked ? h("div", { class: "muted" }, "💸 金币不足本局普通押注额，被踢出本轮：按破产处理，破产次数 +1，金币已重置为 100。") : "",   // 没被踢出时给空串：给 null 的话 replaceChildren 会把 "null" 两个字印在结算页上
     h("div", null, `金币 ${r.startCoins} → ${save.coins}（${save.coins - r.startCoins >= 0 ? "+" : ""}${save.coins - r.startCoins}）`),
     h("div", null, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak}`),
     h("div", { class: "muted" }, allIn.length ? `全押 ${allIn.length} 次，赢 ${allInWin} 次` : "本轮没有全押")
@@ -2180,7 +2391,7 @@ function drawShareCard() {   // 分享卡：canvas 画 1200×900，保存为 PNG
   g.fillStyle = "#f2c14e"; g.font = "900 84px " + FONT;
   g.fillText("角色大乱斗 · 斗蛐蛐", 600, 140);
   g.fillStyle = "#e8eaf0"; g.font = "900 120px " + FONT;
-  g.fillText(`猜中 ${hits} / ${r.results.length} 局`, 600, 300);
+  g.fillText(`猜中 ${hits} / ${r.results.filter(x => !x.skip).length} 局`, 600, 300);
   g.font = "700 52px " + FONT;
   g.fillText(`金币 ${r.startCoins} → ${save.coins}`, 600, 400);
   g.font = "400 40px " + FONT; g.fillStyle = "#8a92a4";
@@ -2191,18 +2402,36 @@ function drawShareCard() {   // 分享卡：canvas 画 1200×900，保存为 PNG
     g.fillStyle = "#ffb347"; g.font = "700 44px " + FONT;
     g.fillText(`⚡ 全押 ${allIn.length} 次 · 赢 ${allIn.filter(x => x.win).length} 次`, 600, r.kicked ? 545 : 545);
   }
-  g.font = "400 36px " + FONT; g.fillStyle = "#e8eaf0"; g.textAlign = "left";
+  const many = r.results.length > 4, rowY0 = many ? 622 : 640, rowStep = many ? 28 : 52;
+  g.font = `400 ${many ? 26 : 36}px ` + FONT; g.fillStyle = "#e8eaf0"; g.textAlign = "left";
   r.results.forEach((x, i) => {
     const wName = x.winner < 0 ? "同归于尽" : `${x.teams[x.winner]}胜`;
-    g.fillText(`第 ${i + 1} 局：猜${x.teams[x.guess]} · ${wName} · ${x.allIn ? "全押" : "押" + x.stake} · ${x.win ? "✔ +" + x.stake : "✘ −" + x.stake}`, 90, 640 + i * 52);
+    g.fillText(x.skip ? `第 ${i + 1} 局：没猜 · ${wName} · ±0` : `第 ${i + 1} 局：猜${x.teams[x.guess]} · ${wName} · ${x.allIn ? "全押" : "押" + x.stake} · ${x.win ? "✔ +" + x.stake : "✘ −" + x.stake}`, 90, rowY0 + i * rowStep);
   });
   g.textAlign = "center"; g.fillStyle = "#8a92a4"; g.font = "400 32px " + FONT;
   const d = new Date(), p = n => String(n).padStart(2, "0");
   g.fillText(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} · 来斗蛐蛐，猜谁赢`, 600, 845);
   ck.cardBlob = null;
   c2.toBlob(b => { ck.cardBlob = b; $("ckCardImg").src = URL.createObjectURL(b); }, "image/png");
+  ck.cardUrl = c2.toDataURL("image/png");
 }
-$("btnSaveCard").onclick = () => { if (ck.cardBlob) downloadBlob(ck.cardBlob, stampName("角色大乱斗-分享卡", "png")); };
+$("btnSaveCard").onclick = async () => {
+  if (!ck.cardBlob && !ck.cardUrl) return;
+  const toy = window.toy;   // B 站 Toy 官方存图接口（App 内）：优先用它存相册
+  if (toy && ck.cardUrl) {
+    const b64 = ck.cardUrl.replace(/^data:[^,]+,/, "");   // 接口要纯 base64：带 data: 前缀传过去解码失败、被 catch 吞掉掉进长按兜底——用户报的「没用 B 站接口」就是这个
+    try {
+      if (typeof toy.saveImageToAlbum === "function") { await toy.saveImageToAlbum({ base64Data: b64, hintMsg: "正在保存分享卡…" }); flash("已保存到相册 ✔"); return; }
+      if (typeof toy.save_image_to_album === "function") { await toy.save_image_to_album(null, b64, "正在保存分享卡…"); flash("已保存到相册 ✔"); return; }
+    } catch (e) { /* 接口不可用 → 走长按兜底 */ }
+  }
+  const dl = h("button", { class: "btn" }, "下载图片");
+  dl.onclick = () => { if (ck.cardBlob) downloadBlob(ck.cardBlob, stampName("角色大乱斗-分享卡", "png")); };
+  openModal("保存分享卡", [
+    h("img", { src: ck.cardUrl || $("ckCardImg").src, style: "width:100%;border-radius:8px" }),
+    h("p", { class: "muted", style: "margin:0" }, "在 B 站 App 里：长按这张图片 → 保存到相册。电脑上点下面的下载。"),
+    dl]);
+};
 </script>
 
 <script>
@@ -2234,12 +2463,9 @@ function nextColor(cur) {
 
 function rosterRow(t, r, ti, ri) {
   const c = CHARACTERS[r.char], pid = `${ti}-${ri}`;
-  const sel = h("select", { id: "ch-" + pid, "aria-label": "角色", onchange: e => { r.char = e.target.value; renderSetup(); } },
-    CHAR_IDS.map(k => {
-      const o = h("option", { value: k }, CHARACTERS[k].name);
-      o.selected = k === r.char;
-      return o;
-    }));
+const sel = h("button", { class: "charbtn", id: "ch-" + pid, "aria-label": "选择角色",
+    onclick: () => openCharPick(r.char, id => { r.char = id; renderSetup(); }) },
+    avatar(r.char, 30), h("span", { class: "pn2" }, c.name), h("span", { class: "muted" }, "▾"));
   const num = h("input", { id: "ct-" + pid, type: "number", min: "1", max: String(CONFIG.maxPerTeam), value: String(r.count), "aria-label": "数量",
     onchange: e => setCount(t, r, parseInt(e.target.value)) });
   const minus = h("button", { class: "step", "aria-label": "减少", onclick: () => setCount(t, r, r.count - 1) }, "−");
@@ -2251,6 +2477,7 @@ function rosterRow(t, r, ti, ri) {
     h("div", { class: "stepper" }, minus, num, plus));
 }
 
+const teamFold = {};   // 队伍卡展开状态（按队号记）：改人数会重渲染卡片，状态不能丢
 function teamCard(t, ti) {
   const sw = h("button", { class: "swatch", title: "换颜色", "aria-label": "换颜色", onclick: () => { t.color = nextColor(t.color); renderSetup(); } });
   sw.style.background = t.color;
@@ -2269,6 +2496,9 @@ function teamCard(t, ti) {
     h("div", { class: "thead" }, sw, name, h("span", { class: "tcount" }, `${teamTotal(t)} 个`), del),
     t.roster.map((r, ri) => rosterRow(t, r, ti, ri)),
     h("div", null, add));
+  const fb = h("button", { class: "btn small foldbtn", onclick: () => { const f = card.classList.toggle("folded"); teamFold[ti] = f; fb.textContent = f ? "展开 ▸" : "收起 ▾"; SFX.tick(); } }, teamFold[ti] === false ? "收起 ▾" : "展开 ▸");
+  if (teamFold[ti] !== false) card.classList.add("folded");   // 默认收起；只有点展开/收起才变，重渲染保持原状态
+  card.firstElementChild.append(fb);
   card.style.setProperty("--tc", t.color);
   return card;
 }
@@ -2283,6 +2513,7 @@ function renderUnlockGrid() {   // 网页版全部角色开放：全亮展示，
   }));
 }
 function renderSetup() {
+  showcaseCid = null;   // 正常进设置页 = 退出展示模式
   rollScores();
   $("sbPoints").textContent = `分数 今日 ${save.scores.day} · 本周 ${save.scores.week} · 总计 ${save.scores.total}`;
   renderUnlockGrid();
@@ -2291,29 +2522,26 @@ function renderSetup() {
   $("arenaW").value = setup.arenaW; $("arenaH").value = setup.arenaH;
   $("arenaSizeLabel").textContent = `${setup.arenaW} × ${setup.arenaH}`;
   document.querySelectorAll("#poisonSeg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.p === "on") === setup.poison)));
+  { const rp = $("rgPoisonAt"); if (rp) { rp.value = setup.poisonAt || 120; $("poisonAtVal").textContent = `${setup.poisonAt || 120} 秒`; } }
+  if (window.__terrRedraw) window.__terrRedraw();
   document.querySelectorAll("#teamCountSeg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === setup.teams.length)));
   $("totalInfo").textContent = `${setup.teams.length} 队 · 共 ${allTotal()} 个角色`;
-  $("sbCountPanel").hidden = true;
+  
 }
-$("presetSeg").replaceChildren(...PRESET_LIST.map(p =>
-  h("button", { "aria-pressed": "false", onclick: () => { setup.teams = preset(p.id); renderSetup(); } }, p.title)));
 $("btnAddTeam").onclick = () => {
   if (setup.teams.length >= 4) return flash("沙盒最多 4 队");
   const used = new Set(setup.teams.map(t => t.color));
   const idx = Math.max(0, TEAM_STYLES.findIndex(s => !used.has(s.color)));
   setup.teams.push(mk(idx, [{ char: "woodsword", count: 3 }])); renderSetup();
 };
-document.querySelectorAll("#mapSeg button").forEach(b => b.onclick = () => {
-  setup.map = b.dataset.m;
-  document.querySelectorAll("#mapSeg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-});
 /* 场地大小滑杆（宽 560~1200 / 高 340~760，步进 20）+ 小 / 中 / 大预设；开局按所选宽高建场 */
-$("arenaW").oninput = e => { setup.arenaW = +e.target.value; $("arenaSizeLabel").textContent = `${setup.arenaW} × ${setup.arenaH}`; };
-$("arenaH").oninput = e => { setup.arenaH = +e.target.value; $("arenaSizeLabel").textContent = `${setup.arenaW} × ${setup.arenaH}`; };
+$("arenaW").oninput = e => { setup.arenaW = +e.target.value; $("arenaSizeLabel").textContent = `${setup.arenaW} × ${setup.arenaH}`; if (window.__terrRedraw) window.__terrRedraw(); };
+$("arenaH").oninput = e => { setup.arenaH = +e.target.value; $("arenaSizeLabel").textContent = `${setup.arenaW} × ${setup.arenaH}`; if (window.__terrRedraw) window.__terrRedraw(); };
 document.querySelectorAll("#arenaPresets button").forEach(b => b.onclick = () => {
   setup.arenaW = +b.dataset.w; setup.arenaH = +b.dataset.h; renderSetup();
 });
 document.querySelectorAll("#poisonSeg button").forEach(b => b.onclick = () => { setup.poison = b.dataset.p === "on"; renderSetup(); });
+$("rgPoisonAt").oninput = e => { setup.poisonAt = +e.target.value; $("poisonAtVal").textContent = `${setup.poisonAt} 秒`; };
 function setTeamCount(n) {   // 队伍数量 2 / 3 / 4：卡片按数量增减
   while (setup.teams.length < n) {
     const idx = setup.teams.length % TEAM_STYLES.length;
@@ -2323,66 +2551,101 @@ function setTeamCount(n) {   // 队伍数量 2 / 3 / 4：卡片按数量增减
   renderSetup();
 }
 document.querySelectorAll("#teamCountSeg button").forEach(b => b.onclick = () => setTeamCount(+b.dataset.n));
-/* 战前倒计时：点「开始对战」先进入阵容确认，30 秒内可改主意，超时自动开打 */
-$("btnGo").onclick = () => {
-  $("sbCountPanel").hidden = false;
-  $("sbCountPanel").scrollIntoView({ behavior: "smooth", block: "center" });
-  startCountdown(CK.preSeconds, $("sbCount"), () => startSandboxBattle());
-};
-$("btnSbCancel").onclick = () => { stopCountdowns(); $("sbCountPanel").hidden = true; };
-$("btnSbFight").onclick = () => startSandboxBattle();
+$("btnGo").onclick = () => startSandboxBattle();   // 无阵容确认：点开始对战直接打，战斗里随时能返回编辑（用户定案 2026-12-08）
 
+let showcaseCid = null;
+function startShowcase(cid) {   // 角色展示：该角色 vs 训练人偶，空场、不计分
+  closeModal();   // 先关图鉴详情浮层，不然它会悬在战斗画面上面（用户报的 bug）
+  showcaseCid = cid;
+  setup.teams = [mk(0, [{ char: cid, count: 1 }]), mk(1, [{ char: "dummy", count: 1 }])];
+  startSandboxBattle();
+}
 function startSandboxBattle() {
   stopCountdowns();
+  setup.map = "custom";   // 沙盒只有自定义地形（斗蛐蛐会改这个值，开局强制改回）
   game.mode = "sandbox";
+  game.showcase = !!showcaseCid;
   game.onEnd = onSandboxEnd;
-  $("battleTitle").textContent = "沙盒对战";
+  $("battleTitle").textContent = showcaseCid ? "角色展示" : "沙盒对战";
   $("btnBattleBack").style.visibility = "visible";
   show("battle");
   setArenaSize(setup.arenaW, setup.arenaH);   // 沙盒按自定义场地建场
   spawn();
   $("battleInfo").textContent = `分数 ${save.scores.total} · 地图 ${MAPS[game.mapId].name} · 场地 ${CONFIG.W}×${CONFIG.H}`;
-  syncRecUI();
-  game.running = true; game.started = true;   // 沙盒无暂停：进场直接开打
+  syncBattleUI();
+  game.running = true; game.started = true; setPaused(true);   // 沙盒进场默认暂停，手动开始
 }
 function onSandboxEnd() {
-  // 积分只在这里结算（对局自然打完）：基础 10 + 本局总击杀；中途返回 / 重置都不会走到这里
-  const gained = 10 + totalKills();
-  addScore(gained);   // 分数只在自然打完时结算
+  // 沙盒不计分：分数、金币都只来自斗蛐蛐（用户定案 2026-12-08）
   SFX.win();
-  showReport([h("div", { class: "mvp" }, `分数 +${gained}（基础 10 + 击杀 ${totalKills()}）· 今日 ${save.scores.day} · 总分 ${save.scores.total}`),
+  showReport([h("div", { class: "mvp" }, game.showcase ? "角色展示结束 · 不计分" : "沙盒对局结束 · 不计分"),
     h("div", { class: "mrow", style: "display:flex;gap:8px" },
-      h("button", { class: "btn primary", onclick: () => { setArenaSize(setup.arenaW, setup.arenaH); spawn(); syncRecUI(); game.running = true; game.started = true; } }, "再来一局"))]);
+      h("button", { class: "btn primary", onclick: () => { setArenaSize(setup.arenaW, setup.arenaH); spawn(); syncBattleUI(); game.running = true; game.started = true; setPaused(true); } }, "再来一局"))]);
   $("battleInfo").textContent = `分数 ${save.scores.total} · 地图 ${MAPS[game.mapId].name} · 场地 ${CONFIG.W}×${CONFIG.H}`;
 }
 
 /* ============ 14. 对战页按钮 ============ */
-$("btnBattleBack").onclick = async () => {
-  await stopRec(); $("recInd").hidden = true;
-  if (game.mode === "sandbox") { renderSetup(); show("setup"); }
+function setPaused(p) {
+  game.paused = !!p;
+  $("btnPause").textContent = p ? "开始" : "暂停";
+  $("pauseHint").hidden = !p;
+}
+$("btnPause").onclick = () => { if (game.mode !== "sandbox") return; setPaused(!game.paused); SFX.tick(); };
+$("btnBackEdit").onclick = () => {
+  if ($("vBattle").classList.contains("theater") || document.fullscreenElement) $("btnFs").click();
+  game.running = false; game.paused = false; $("pauseHint").hidden = true;
+  if (game.showcase) { showcaseCid = null; game.showcase = false; renderDex(); show("dex"); }
+  else { renderSetup(); show("setup"); }
+};
+$("btnBattleBack").onclick = () => {
+  game.paused = false; $("pauseHint").hidden = true;
+  if (game.mode === "sandbox") { if (game.showcase) { showcaseCid = null; game.showcase = false; renderDex(); show("dex"); } else { renderSetup(); show("setup"); } }
   else { renderCricketLobby(); show("cricket"); }   // 斗蛐蛐中按钮被隐藏，正常点不到
 };
-$("btnReset").onclick = () => { if (game.mode === "sandbox") { setArenaSize(setup.arenaW, setup.arenaH); spawn(); syncRecUI(); game.running = true; game.started = true; } };
-/* 录屏 UI 按模式统一同步（入口只有这一处）：斗蛐蛐只显示「自动录制中」、完全隐藏手动录屏按钮；沙盒相反 */
-function syncRecUI() {
+$("btnReset").onclick = () => { if (game.mode === "sandbox") { setArenaSize(setup.arenaW, setup.arenaH); spawn(); syncBattleUI(); game.running = true; game.started = true; setPaused(true); } };
+/* 战斗页 UI 按模式同步：沙盒才有重置按钮和沙盒提示，斗蛐蛐显示斗蛐蛐提示 */
+function syncBattleUI() {
   const sb = game.mode === "sandbox";
-  $("btnRec").hidden = !sb;
+  $("btnPause").hidden = !sb;
+  $("btnBackEdit").hidden = !sb;
+  if (!sb) $("pauseHint").hidden = true;
   $("sbHint").hidden = !sb;
+  if (sb) { $("sbHint").textContent = game.showcase ? "角色展示：打人偶看技能 · 不计分" : "沙盒：可暂停 · 纯练手，不计分"; $("btnBackEdit").textContent = game.showcase ? "返回图鉴" : "返回编辑"; }
   $("ckHint").hidden = sb;
   $("btnReset").hidden = !sb;
-  $("recInd").hidden = sb || !REC.active;
+  $("btnBattleBack").hidden = sb;   // 沙盒有「返回编辑」就够了，左上角的返回和它重复（用户定案）
+  updFsBtn();
 }
-/* 全屏观看：对战斗容器 requestFullscreen，进全屏尝试锁定横屏（不支持就跳过） */
+/* 全屏观看：只显示战斗、横屏显示。先试原生全屏 + 锁横屏；锁不住横屏（还竖着）就退出原生、
+   改走剧场模式并把战斗区旋转 90°；原生全屏压根调不动时同样走剧场 + 旋转。 */
+function updFsBtn() {   // 竖屏时关掉「横屏」按钮：想横屏的玩家自己转手机，布局会自动跟上（用户定案）
+  const portrait = innerHeight > innerWidth;
+  const active = !!document.fullscreenElement || $("vBattle").classList.contains("theater");
+  $("btnFs").style.display = portrait && !active ? "none" : "";
+}
+window.addEventListener("resize", () => { if (!$("vBattle").hidden) updFsBtn(); });
+let fsRetryTheater = false;
+function fsSync() {
+  const vb = $("vBattle");
+  const active = !!document.fullscreenElement || vb.classList.contains("theater");
+  vb.classList.toggle("rotfs", vb.classList.contains("theater") && window.innerWidth < window.innerHeight);
+  $("btnFs").textContent = active ? "退出横屏" : "横屏";
+  setTimeout(fitCanvas, 80);
+}
 $("btnFs").onclick = () => {
   const vb = $("vBattle");
   if (document.fullscreenElement) { document.exitFullscreen(); return; }
-  if (vb.classList.contains("theater")) { vb.classList.remove("theater"); $("btnFs").textContent = "全屏"; setTimeout(fitCanvas, 60); return; }
-  const enterTheater = () => { if (document.fullscreenElement) return; vb.classList.add("theater"); $("btnFs").textContent = "退出全屏"; setTimeout(fitCanvas, 60); };   // 剧场模式兜底：容器不支持真全屏时固定铺满窗口
+  if (vb.classList.contains("theater")) { vb.classList.remove("theater"); fsSync(); return; }
+  const enterTheater = () => { if (!document.fullscreenElement) { vb.classList.add("theater"); fsSync(); } };
   try {
     if (!vb.requestFullscreen) { enterTheater(); return; }
     const p = vb.requestFullscreen();
     if (p && p.catch) p.catch(enterTheater);
-    setTimeout(enterTheater, 400);
+    setTimeout(() => {
+      if (!document.fullscreenElement) { enterTheater(); return; }
+      if (window.innerWidth < window.innerHeight) { fsRetryTheater = true; document.exitFullscreen(); }   // 锁横屏失败 → 换旋转剧场
+      else fsSync();
+    }, 600);
     const lp = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape");
     if (lp && lp.catch) lp.catch(() => {});
   } catch { enterTheater(); }
@@ -2391,34 +2654,21 @@ document.addEventListener("fullscreenchange", () => {
   const on = !!document.fullscreenElement;
   $("vBattle").classList.toggle("fs", on);
   if (on) $("vBattle").classList.remove("theater");
-  $("btnFs").textContent = on ? "退出全屏" : "全屏";
+  if (!on && fsRetryTheater) { fsRetryTheater = false; $("vBattle").classList.add("theater"); }
+  fsSync();
 });
-/* 沙盒自由录屏（手动开始 / 停止，停止后下载） */
-const btnRec = $("btnRec");
-let sbRecTimer = null, sbRecT0 = 0;
-if (!recSupported()) { btnRec.disabled = true; btnRec.textContent = "录屏（浏览器不支持）"; }
-btnRec.onclick = async () => {
-  if (game.mode !== "sandbox") return;   // 模式守卫：只有沙盒能手动录屏，斗蛐蛐的自动录制不许被误触停掉
-  if (REC.rec) {
-    const blob = await stopRec();
-    clearInterval(sbRecTimer);
-    btnRec.classList.remove("recon"); btnRec.textContent = "● 录屏";
-    if (blob) showRecPreview(blob, stampName("角色大乱斗-沙盒", "webm"));
-    return;
-  }
-  if (startRec()) {
-    sbRecT0 = performance.now();
-    btnRec.classList.add("recon"); btnRec.textContent = "■ 停止 0s";
-    sbRecTimer = setInterval(() => { btnRec.textContent = `■ 停止 ${Math.floor((performance.now() - sbRecT0) / 1000)}s`; }, 250);
-  }
-};
+window.addEventListener("resize", fsSync);
 
 /* ============ 15. 主循环（无暂停设计：running 由模式层控制，界面上没有暂停按钮） ============ */
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   if (view === "battle") {
-    if (game.running && game.winner === null) {
+    if (game.winner !== null && game.endT !== null && game.endT !== undefined) {
+      game.endT -= dt;
+      if (game.endT <= 0) { game.endT = null; game.running = false; if (game.onEnd) game.onEnd(); }   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次
+    }
+    if (game.running && game.winner === null && !game.paused) {
       game.acc += dt * game.speed;
       let n = 0;
       while (game.acc >= CONFIG.fixedDt && n < 40) { step(CONFIG.fixedDt); game.acc -= CONFIG.fixedDt; n++; }
@@ -2427,6 +2677,120 @@ function frame(t) {
     draw(); hud();
   }
   requestAnimationFrame(frame);
+}
+
+{   // 自定义地形编辑器：格子数跟场地大小走（50px 一格、绝对坐标）；工具：画笔 / 橡皮 / 矩形
+  const CELL = 50;
+  const terr = h("div", { id: "terrEd", style: "margin-top:10px" },
+    h("div", { class: "muted", style: "margin-bottom:6px" }, "地形 · 选工具后在格子上拖：画笔涂墙、橡皮擦除、矩形拉框填充；格子数跟场地大小走，不摆就是空旷场地"),
+    h("div", { style: "display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap" },
+      h("button", { class: "btn small", id: "toolBrush" }, "🖌 画笔"),
+      h("button", { class: "btn small", id: "toolErase" }, "🧽 橡皮"),
+      h("button", { class: "btn small", id: "toolRect" }, "▭ 矩形"),
+      h("button", { class: "btn small", id: "terrClear" }, "清空")),
+    h("canvas", { id: "terrCv" }));
+  const cvT = terr.querySelector("#terrCv");
+  const rulesPanel = [...document.querySelectorAll("#vSetup .panel")].find(p => ((p.querySelector("h3") || {}).textContent || "").includes("场地与规则"));
+  if (rulesPanel) rulesPanel.append(terr);
+  let tool = "brush", drag = null;
+  const cols = () => Math.max(4, Math.floor(setup.arenaW / CELL));
+  const rows = () => Math.max(4, Math.floor(setup.arenaH / CELL));
+  const prune = () => { setup.customObs = setup.customObs.filter(o => o.x + o.w <= cols() * CELL && o.y + o.h <= rows() * CELL); };
+  const hasC = (cx, cy) => setup.customObs.some(o => o.x === cx * CELL && o.y === cy * CELL);
+  const putC = (cx, cy) => { if (!hasC(cx, cy)) setup.customObs.push({ x: cx * CELL, y: cy * CELL, w: CELL, h: CELL }); };
+  const delC = (cx, cy) => { const i = setup.customObs.findIndex(o => o.x === cx * CELL && o.y === cy * CELL); if (i >= 0) setup.customObs.splice(i, 1); };
+  const drawTerr = preview => {
+    const C = cols(), R = rows();
+    cvT.width = 480; cvT.height = Math.round(480 * R / C);
+    const g = cvT.getContext("2d"), sx = cvT.width / (C * CELL), sy = cvT.height / (R * CELL);
+    g.fillStyle = "#171a22"; g.fillRect(0, 0, cvT.width, cvT.height);
+    g.fillStyle = "#39445c"; g.strokeStyle = "#7f8fb3"; g.lineWidth = 1.5;
+    for (const o of setup.customObs) { g.fillRect(o.x * sx, o.y * sy, o.w * sx, o.h * sy); g.strokeRect(o.x * sx, o.y * sy, o.w * sx, o.h * sy); }
+    if (preview) {
+      const x0 = Math.min(preview.x0, preview.x1), y0 = Math.min(preview.y0, preview.y1);
+      const x1 = Math.max(preview.x0, preview.x1), y1 = Math.max(preview.y0, preview.y1);
+      g.fillStyle = "rgba(242,193,78,.35)"; g.fillRect(x0 * CELL * sx, y0 * CELL * sy, (x1 - x0 + 1) * CELL * sx, (y1 - y0 + 1) * CELL * sy);
+      g.strokeStyle = "#f2c14e"; g.lineWidth = 1.5; g.strokeRect(x0 * CELL * sx, y0 * CELL * sy, (x1 - x0 + 1) * CELL * sx, (y1 - y0 + 1) * CELL * sy);
+    }
+    g.strokeStyle = "#2b303c"; g.lineWidth = 1;
+    for (let x = 0; x <= C; x++) { g.beginPath(); g.moveTo(x * CELL * sx, 0); g.lineTo(x * CELL * sx, cvT.height); g.stroke(); }
+    for (let y = 0; y <= R; y++) { g.beginPath(); g.moveTo(0, y * CELL * sy); g.lineTo(cvT.width, y * CELL * sy); g.stroke(); }
+  };
+  const cellAt = e => {
+    const r = cvT.getBoundingClientRect();
+    return { cx: Math.min(cols() - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * cols()))),
+             cy: Math.min(rows() - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * rows()))) };
+  };
+  const applyAt = (cx, cy) => { if (tool === "brush") putC(cx, cy); else if (tool === "eraser") delC(cx, cy); };
+  cvT.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    try { cvT.setPointerCapture(e.pointerId); } catch (err) {}
+    const { cx, cy } = cellAt(e);
+    if (tool === "rect") { drag = { x0: cx, y0: cy, x1: cx, y1: cy }; drawTerr(drag); }
+    else { applyAt(cx, cy); drag = { x0: cx, y0: cy }; drawTerr(); }
+    SFX.tick();
+  });
+  cvT.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const { cx, cy } = cellAt(e);
+    if (tool === "rect") { drag.x1 = cx; drag.y1 = cy; drawTerr(drag); }
+    else if (cx !== drag.x0 || cy !== drag.y0) { applyAt(cx, cy); drag.x0 = cx; drag.y0 = cy; drawTerr(); }
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    if (tool === "rect") {
+      const x0 = Math.min(drag.x0, drag.x1), y0 = Math.min(drag.y0, drag.y1);
+      const x1 = Math.max(drag.x0, drag.x1), y1 = Math.max(drag.y0, drag.y1);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) putC(x, y);
+    }
+    drag = null; drawTerr();
+  };
+  cvT.addEventListener("pointerup", endDrag);
+  cvT.addEventListener("pointercancel", () => { drag = null; drawTerr(); });
+  const setTool = t => { tool = t;
+    terr.querySelector("#toolBrush").className = "btn small" + (t === "brush" ? " primary" : "");
+    terr.querySelector("#toolErase").className = "btn small" + (t === "eraser" ? " primary" : "");
+    terr.querySelector("#toolRect").className = "btn small" + (t === "rect" ? " primary" : ""); };
+  terr.querySelector("#toolBrush").onclick = () => { setTool("brush"); SFX.tick(); };
+  terr.querySelector("#toolErase").onclick = () => { setTool("eraser"); SFX.tick(); };
+  terr.querySelector("#toolRect").onclick = () => { setTool("rect"); SFX.tick(); };
+  terr.querySelector("#terrClear").onclick = () => { setup.customObs = []; SFX.tick(); drawTerr(); };
+  setTool("brush");
+  window.__terrRedraw = () => { prune(); drawTerr(); };
+  prune(); drawTerr();
+}
+{   // 设置页伸缩：地图栏 / 各面板 / 每支队伍都能收起（角色解锁默认收起，它已挪到最底下）
+  const addFold = (box, head, folded) => {
+    const btn = h("button", { class: "btn small foldbtn" }, folded ? "展开 ▸" : "收起 ▾");
+    head.append(btn);
+    box.classList.toggle("folded", !!folded);
+    btn.onclick = e => {
+      e.stopPropagation();
+      const f = box.classList.toggle("folded");
+      btn.textContent = f ? "展开 ▸" : "收起 ▾";
+      SFX.tick();
+    };
+  };
+  document.querySelectorAll("#vSetup .panel").forEach(pn => {
+    const h3 = pn.querySelector("h3");
+    if (h3) addFold(pn, h3, true);   // 设置页所有盒子默认收起
+  });
+}
+
+/* 内置选角菜单（替代原生 select）：头像格子，锁定角色点它看条件 */
+function openCharPick(cur, cb) {
+  const grid = h("div", { class: "pickgrid" }, ...CHAR_IDS.map(cid => {
+    const c = CHARACTERS[cid], un = isUnlocked(cid);
+    const chip = h("button", { class: "pickchip" + (cid === cur ? " sel" : "") },
+      avatar(cid, 44, !un), h("span", { class: "pn" }, c.name),
+      un ? null : h("span", { class: "pl" }, "🔒 " + TIERS[c.unlock].label));
+    chip.onclick = () => {
+      if (!un) { flash("还没解锁：" + TIERS[c.unlock].desc); return; }
+      closeModal(); SFX.unlock(); cb(cid);
+    };
+    return chip;
+  }));
+  openModal("选择角色", [grid, h("p", { class: "muted", style: "margin:0" }, "灰色角色还没解锁，点它看解锁条件。")]);
 }
 
 loadSave();
