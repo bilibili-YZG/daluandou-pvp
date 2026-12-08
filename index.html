@@ -461,7 +461,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="modecard main" id="btnModeCricket">
         <span class="mtag">主模式</span>
         <span class="mt">斗蛐蛐</span>
-        <span class="md"><span class="ph">一轮 4 局或 8 局：</span><span class="ph">猜哪队赢，押注翻倍，</span><span class="ph">猜错扣钱，全押一把定生死。</span></span>
+        <span class="md"><span class="ph">一轮 4 局或 8 局：</span><span class="ph">猜哪队赢，押注翻倍，</span><span class="ph">猜错扣钱，</span><span class="ph">全押一把定生死。</span></span>
         <span class="md" id="homeWallet"></span>
       </button>
       <button class="modecard" id="btnModeSandbox">
@@ -542,7 +542,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="setbtn danger" id="setWipe">清除存档（金币 / 分数 / 战绩全清）</button>
       <p class="setnote">清除存档要点两次确认，防手滑</p>
     </div>
-    <div class="setfoot">角色大乱斗 v0.6.0<br>改完即时生效，不用手动保存</div>
+    <div class="setfoot">角色大乱斗 v0.6.2<br>改完即时生效，不用手动保存</div>
   </section>
 
   <!-- 斗蛐蛐 -->
@@ -1048,7 +1048,7 @@ const CHARACTERS = {
     skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 60, knock: 620 }] },
   netheritesword: { name: "下界合金剑", tag: "合金", color: "#8a6fd8", sprite: "assets/sprites/netheritesword.webp",
     hp: 190, atk: 17, def: 2, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1,
-    draw: 1.25, reach: 32, overheat: { on: 6, off: 2.5 }, weapon: { type: "orbit", blades: 2, len: 36, thick: 6, spin: 4.2, dmg: 9, hitCd: 0.35, knock: 90 },
+    draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 36, thick: 6, spin: 4.2, dmg: 9, hitCd: 0.35, knock: 90 },
     skills: [{ type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   tnt:            { name: "TNT", tag: "T", color: "#e0584a", sprite: "assets/sprites/tnt.webp",
     hp: 108, atk: 0, def: 0, spd: 85, size: 26, cd: 0.5, lifesteal: 0, draw: 1.1, deathBoom: { radius: 150, dmg: 70 },
@@ -1087,7 +1087,7 @@ const CHARACTERS = {
   miejianguo:     { name: "灭建国", tag: "灭", color: "#9a6fe0", sprite: "assets/sprites/miejianguo.webp",
     hp: 300, atk: 15, def: 3, spd: 65, size: 30, cd: 0.7, lifesteal: 0, draw: 1.05, thorns: 0.15, regen: 1,
     taunt: { every: 6, radius: 260, dur: 4, vuln: 1.2, text: "灭建国是谁呀？" }, rageBelow: { hp: 0.3, mul: 1.4, spdMul: 1.2, dur: 5 }, weapon: null,
-    skills: [{ type: "snap", name: "我要打响指了", cd: 8, radius: 340 }] },
+    skills: [{ type: "snap", name: "我要打响指了", cd: 12, radius: 300 }] },
   watermelon:     { name: "华强", tag: "强", color: "#59d95e", sprite: "assets/sprites/watermelon.webp",
     hp: 360, atk: 9, def: 2, spd: 55, size: 34, cd: 0.8, lifesteal: 0, draw: 1.0, regen: 1,
     question: { every: 5, radius: 280, dur: 4, dmgMul: 1.3, slowMul: 0.75 }, weapon: null,
@@ -1130,7 +1130,6 @@ function describe(c) {
   const p = [c.weapon ? (c.wname || WEAPON_NAMES[c.weapon.type]) : ((c.atk > 0 || (c.skills || []).length) ? "近战碰撞" : "无攻击 · 展示道具")];
   (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
   if (c.recoil) p.push("卷刃：砍中敌人，自己也掉 10% 生命（金剑太软）");
-  if (c.overheat) p.push("过热：剑刃连转 6 秒要停转散热 2.5 秒，期间改用劈砍");
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
@@ -1646,7 +1645,7 @@ function cast(u, s) {
     if (tgt) {
       ring(tgt.x, tgt.y, tgt.r, tgt.r + 34, "#9a6fe0", 0.5, 4);
       floatText(tgt.x, tgt.y - tgt.r - 18, "响指！", "skill", { color: "#9a6fe0" });
-      dealDamage(u, tgt, Math.max(20, Math.round(tgt.hp * 0.5)), { noCrit: true });
+      dealDamage(u, tgt, Math.min(80, Math.max(20, Math.round(tgt.hp * 0.25)), Math.max(0, tgt.hp - 1)), { noCrit: true });   // 削弱版响指：当前生命 25%、封顶 80、打不死（至少留 1 点）
     }
   }
 }
@@ -1829,10 +1828,6 @@ function step(dt) {
     if (u.c.grow) {   // 电子木鱼「功德」：每 3 秒血量上限 +2（当前血量同步 +2），攒得慢、不夸张
       u.growT = (u.growT || 0) + dt;
       if (u.growT >= u.c.grow.every) { u.growT = 0; u.maxHp += u.c.grow.amt; u.hp += u.c.grow.amt; floatText(u.x, u.y - u.r - 12, "功德+1", "skill", { color: "#ffd23e" }); }
-    }
-    if (u.c.overheat) {   // 下界合金剑的限制：剑刃连转 6 秒就过热，停转散热 2.5 秒，期间只能劈砍
-      if (u.overT > 0) { u.overT -= dt; if (Math.random() < dt * 5) sparks(u.x, u.y - u.r * 0.5, 1, ["#9aa0a8", "#c8ccd2"], 40, 0.5, 2.5); }
-      else { u.heatT = (u.heatT || 0) + dt; if (u.heatT >= u.c.overheat.on) { u.heatT = 0; u.overT = u.c.overheat.off; floatText(u.x, u.y - u.r - 14, "过热！", "skill", { color: "#ff8a3c" }); } }
     }
     if (u.c.laughCycle) {   // 奶娃捧腹大笑：周期性停下大笑，减速并刮伤周围敌人，自己笑停手
       u.laughCdT -= dt;
@@ -2059,7 +2054,7 @@ function drawUnit(u) {
   if (img && img.complete && img.naturalWidth) {
     const s = Math.min(2 * dr / img.naturalWidth, 2 * dr / img.naturalHeight);   // contain 全图：整张贴图完整显示、不裁切（抠图素材自带透明边，方形框即可）
     const w = img.naturalWidth * s, h = img.naturalHeight * s;
-    ctx.save(); ctx.scale(flipX, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+    ctx.save(); ctx.scale(flipX, 1); if (u.summon) ctx.filter = "grayscale(1)"; ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();   // 召唤物黑白显示，与本体区分
     if (u.cid === "enchbook") {   // 附魔书闪光：周期性一道紫白斜光扫过书页
       const gp = (game.time * 0.7 + u.phase) % 2.2;
       if (gp < 0.55) {
@@ -2072,7 +2067,7 @@ function drawUnit(u) {
     }
   } else {
     ctx.beginPath(); ctx.arc(0, 0, dr, 0, Math.PI * 2);
-    ctx.fillStyle = c.color; ctx.fill();
+    ctx.fillStyle = u.summon ? "#8a8a8a" : c.color; ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,.65)";
     ctx.font = `700 ${Math.round(r * 0.8)}px ${FONT}`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
