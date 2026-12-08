@@ -824,8 +824,8 @@ const CONFIG = {
   bodyKnock: 120,        // 身体碰撞附加击退
   critChance: 0.1,       // 暴击率
   critMul: 1.8,          // 暴击倍率
-  maxPerTeam: 10000,        // 每队角色上限（沙盒）
-  maxTotal: 40000,         // 全场角色上限（沙盒）
+  maxPerTeam: 1000,        // 每队角色上限（沙盒）
+  maxTotal: 4000,         // 全场角色上限（沙盒）
   maxTeams: 6,           // 队伍数上限
   deathFade: 0.6,        // 死亡淡出秒数
   /* 毒圈：开局 delay 秒后触发（先 warn 秒预警），安全圆（圆心=擂台中心，初始半径=场地对角线一半）
@@ -3250,7 +3250,7 @@ const sel = h("button", { class: "charbtn", id: "ch-" + pid, "aria-label": "选�
     h("div", { style: "grid-column:1/-1" }, slider));
 }
 
-let bigCount = false;   // 人数滑杆「大数量」开关：关 = 滑杆 1–100（防正常玩家手滑），开 = 1–10000（上限仍走 CONFIG.maxPerTeam / maxTotal）
+let bigCount = false;   // 人数滑杆「大数量」开关：关 = 滑杆 1–100（防正常玩家手滑），开 = 1–1000（上限仍走 CONFIG.maxPerTeam / maxTotal）
 const teamFold = {};   // 队伍卡展开状态（按队号记）：改人数会重渲染卡片，状态不能丢
 function teamCard(t, ti) {
   const sw = h("button", { class: "swatch", title: "换颜色", "aria-label": "换颜色", onclick: () => { t.color = nextColor(t.color); renderSetup(); } });
@@ -3311,7 +3311,7 @@ $("btnAddTeam").onclick = () => {
 $("bigCntSw").onclick = () => {
   bigCount = !bigCount;
   $("bigCntSw").setAttribute("aria-checked", String(bigCount));
-  $("cntRangeHint").textContent = bigCount ? "当前范围 1–10000" : "当前范围 1–100（防手滑）";
+  $("cntRangeHint").textContent = bigCount ? "当前范围 1–1000" : "当前范围 1–100（防手滑）";
   SFX.tick(); renderSetup();   // 重建各行滑杆的 max
 };
 /* 场地大小滑杆（宽 560~1200 / 高 340~760，步进 20）+ 小 / 中 / 大预设；开局按所选宽高建场 */
