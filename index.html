@@ -1307,7 +1307,7 @@ function loadSprites() {
         im2.onerror = () => {};
         im2.src = f2Path(c.sprite);
       }
-      if (id === "sunxiao") { c.walkImgs = []; for (let k = 0; k < 15; k++) { const im = new Image(); im.src = `assets/sprites/sun/walk${String(k).padStart(2, "0")}.webp`; c.walkImgs.push(im); } }   // 孙笑川领域走路帧（蓝幕抠像 15 帧）
+      if (id === "sunxiao") { c.walkImgs = []; for (let k = 0; k < 57; k++) { const im = new Image(); im.src = `assets/sprites/sun/walk${String(k).padStart(2, "0")}.webp`; c.walkImgs.push(im); } }   // 孙笑川走路帧：原 GIF 全 57 帧（自带透明通道），按原速 200ms/帧播
       const AN = ANIM_CHARS[id];
       if (AN) {   // 多帧动画：待机帧 + 技能帧整组预加载
         c.idleImgs = []; c.laughImgs = [];
@@ -2808,7 +2808,7 @@ function drawUnit(u) {
   let img = c.img;
   if (game.domain && u.cid === "sunxiao" && u.team === game.domain.team) {   // 领域中：只有同队的所有孙笑川一起走路（站着也走），敌方和其他角色不变（用户定案）
     const wf = CHARACTERS.sunxiao && CHARACTERS.sunxiao.walkImgs;
-    if (wf) { const cand = wf[Math.floor(performance.now() / 300) % wf.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
+    if (wf) { const cand = wf[Math.floor(performance.now() / 200) % wf.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
   }
   const AN = ANIM_CHARS[u.cid];
   if (u.cid === "spincat" && AN && c.idleImgs) {   // 旋转猫：oiia 原版动图帧，帧号跟着旋刃角度走（转速递增自动同步），本体不再程序硬转
