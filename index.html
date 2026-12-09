@@ -4412,6 +4412,8 @@ function playWishAnim(poolKey, res, done) {
     if (phase === "grid" || finished) return;
     phase = "show";
     const r = res[i], ts = wishTierStyle(r), rare = !r.item && isRareCid(r.cid);
+    const tier = rare ? 2 : (!r.item && (CHARACTERS[r.cid].unlock === "like" || CHARACTERS[r.cid].unlock === "coin2")) ? 1 : 0;   // 劲爆程度分档：金=满格演出，紫=中，蓝=果断快出
+    const T = [{ pre: 180, ring: 1.25, pop: 1.02, hold: 780, bop: 0.45 }, { pre: 320, ring: 1.8, pop: 1.05, hold: 1000, bop: 0.7 }, { pre: 520, ring: 2.6, pop: 1.1, hold: 1350, bop: 0.9 }][tier];
     show.style.display = "flex";
     show.replaceChildren();
     const halo = h("div", { style: `position:absolute;left:50%;top:44%;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,${ts.rad} 0%,transparent 65%);opacity:.28;pointer-events:none` });
@@ -4420,15 +4422,15 @@ function playWishAnim(poolKey, res, done) {
     const nm = h("div", { style: "opacity:0;transition:opacity .25s;font-size:19px;font-weight:700;margin-top:14px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6);position:relative" }, wishName(r, rare));
     show.append(halo, burst, img, nm);
     later(() => {   // "崩"：光环炸开 + 贴图弹出 + 名字亮起
-      burst.style.transition = "transform .38s ease-out,opacity .38s"; burst.style.transform = "translate(-50%,-50%) scale(2.6)"; burst.style.opacity = "0.9";
+      burst.style.transition = "transform .38s ease-out,opacity .38s"; burst.style.transform = `translate(-50%,-50%) scale(${T.ring})`; burst.style.opacity = String(T.bop);
       later(() => burst.style.opacity = "0", 120);
-      img.style.filter = "brightness(1)"; img.style.transform = "scale(1.1)";
+      img.style.filter = "brightness(1)"; img.style.transform = `scale(${T.pop})`;
       later(() => img.style.transform = "scale(1)", 160);
       halo.style.opacity = ".55";
       nm.style.opacity = "1";
       if (rare) SFX.unlock(); else SFX.tick();
-    }, 520);
-    later(() => { if (i + 1 < res.length) showOne(i + 1); else later(showGrid, 650); }, rare ? 1350 : 1080);
+    }, T.pre);
+    later(() => { if (i + 1 < res.length) showOne(i + 1); else later(showGrid, 650); }, T.hold);
   };
   later(() => { flashAll.style.opacity = "1"; later(() => flashAll.style.opacity = "0", 200); }, 1280);
   later(() => showOne(0), 1400);
