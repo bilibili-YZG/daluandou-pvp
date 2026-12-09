@@ -1386,7 +1386,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     ang: Math.random() * 6.28, wcd: 0.3 + Math.random() * 0.5, auraT: Math.random() * 0.5, bh: new Map(),
     sk: (c.skills || []).map(s => s.type === "enchant" ? 0.8 : s.cd * (0.3 + Math.random() * 0.5)),
     shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1, enchT: 0, enchMul: 1, enchSpd: 1, enchName: "", enchStacks: 0, fishPhase: 0, fishT: 0, fishCdT: 2, fishX: 0, fishY: 0, fished: false, fishOwner: null,
-    absVal: 0, sunShoutT: 2.5, sunDogsT: 5, sunFaceT: 7, sunDomainCdT: 0, domainT: 0, atkSpdT: 0, atkSpdMul: 1, cdRecT: 0, critDmgT: 0, drT: 0, drMul: 0, tauntLockT: 0, tauntSrc: null, watchT: 0, watchA: 0,
+    absVal: 0, sunShoutT: 2.5, sunDogsT: 5, sunFaceT: 7, sunDomainCdT: 0, domainT: 0, atkSpdT: 0, atkSpdMul: 1, dmgMulT: 0, dmgMul: 1, cdRecT: 0, critDmgT: 0, drT: 0, drMul: 0, tauntLockT: 0, tauntSrc: null, watchT: 0, watchA: 0,
     burnT: 0, burnDps: 0, burnAcc: 0, burnSrc: null, lastSrc: null, dashT: 0, dashMul: 1,
     swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0, laughT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
     fuseT: 0, fuseSkill: -1, ghostT: 0, phase: Math.random() * 6.28, // 苦力怕引线 / dash 残影计时 / 浮动相位
@@ -1621,6 +1621,7 @@ function dealDamage(src, t, base, o = {}) {
   if (src && src.alive && src.rageT > 0) dmg *= src.rageMul;
   if (src && src.enchT > 0) dmg *= src.enchMul;   // 附魔：伤害提升
   if (src && src.fxMul && src.fxMul !== 1) dmg *= src.fxMul;   // 久留美：资金成长 / 杠杆 / 虚弱统一倍率
+  if (src && src.dmgMulT > 0 && src.dmgMul && src.dmgMul !== 1) dmg *= src.dmgMul;   // 通用限时伤害倍率（领域队友加成用）
   if (src && src.cid === "netheritesword" && src.boomStacks > 0) dmg *= 1 + 0.08 * src.boomStacks;   // 防爆层数：每层 +8% 伤害
   if (src && src.diaT > 0) dmg *= 1.3;   // 钻石碎片拾取增伤
   if (src && src.c.execute && t.hp < t.maxHp * 0.25) dmg *= 1 + src.c.execute;   // 铁剑处决：对残血敌人增伤
@@ -2115,7 +2116,7 @@ function step(dt) {
     if (u.hissCd > 0) u.hissCd -= dt;
     if (u.latchCdT > 0) u.latchCdT -= dt;
     if (u.poT > 0) u.poT -= dt; if (u.noAtkT > 0) u.noAtkT -= dt; if (u.rebutCdT > 0) u.rebutCdT -= dt; if (u.invulnT > 0) u.invulnT -= dt; if (u.crashT > 0) u.crashT -= dt;
-    if (u.atkSpdT > 0) u.atkSpdT -= dt; if (u.cdRecT > 0) u.cdRecT -= dt; if (u.critDmgT > 0) u.critDmgT -= dt; if (u.drT > 0) u.drT -= dt; if (u.tauntLockT > 0) u.tauntLockT -= dt; if (u.watchT > 0) u.watchT -= dt;
+    if (u.atkSpdT > 0) u.atkSpdT -= dt; if (u.dmgMulT > 0) u.dmgMulT -= dt; if (u.cdRecT > 0) u.cdRecT -= dt; if (u.critDmgT > 0) u.critDmgT -= dt; if (u.drT > 0) u.drT -= dt; if (u.tauntLockT > 0) u.tauntLockT -= dt; if (u.watchT > 0) u.watchT -= dt;
     if (u.airT > 0) u.airT -= dt; if (u.boostT > 0) { u.boostT -= dt; if (u.boostT <= 0) u.boostMul = 1; } if (u.diaT > 0) u.diaT -= dt;
     if (u.boomStackT > 0) { u.boomStackT -= dt; if (u.boomStackT <= 0) u.boomStacks = 0; } if (u.fuseCdT > 0) u.fuseCdT -= dt; if (u.panHitT > 0) { u.panHitT -= dt; if (u.panHitT <= 0) u.panHits = 0; }
     if (u.hissShowT > 0) u.hissShowT -= dt;
@@ -3616,7 +3617,7 @@ function tickDomain(u, dt) {
   if (!u.alive || D.t <= 0) { endDomain(); return; }
   for (const e of game.units) { if (!e.alive) continue;
     if (e.team !== D.team) { if (!(e.slowMul < 0.9)) applyEffect(e, { type: "slow", t: 0.45, mul: 0.9 }, u); }
-    else { e.boostMul = 1.08; if (e.boostT < 0.4) e.boostT = 0.4; }
+    else { e.boostMul = 1.08; if (e.boostT < 0.4) e.boostT = 0.4; e.dmgMul = 1.15; if (e.dmgMulT < 0.4) e.dmgMulT = 0.4; if (!(e.atkSpdT > 0 && e.atkSpdMul >= 1.12)) { e.atkSpdT = 0.45; e.atkSpdMul = 1.12; } }   // 领域给队友的加成：移速 +8% / 伤害 +15% / 攻速 +12%（领域期间持续刷新，用户定案「给队友加整点加成」）
   }
   if (D.fxT > 0) D.fxT -= dt;
   D.evT -= dt;
