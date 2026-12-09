@@ -3557,6 +3557,19 @@ let _bgmResumeTimer = null, _domAudioOn = false;
 function domainAudioOn() { _domAudioOn = true; if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(true); SUNPIANO.play(); bgmFade(false); }
 function domainAudioOff() { _domAudioOn = false; SFX.domainMuffle(false); SUNPIANO.stop(); if (_bgmResumeTimer) clearTimeout(_bgmResumeTimer); _bgmResumeTimer = setTimeout(() => { _bgmResumeTimer = null; if (!game.domain) { SFX.domainMuffle(false); bgmFade(true); } }, 1250); }
 function domainAudioKill() { _domAudioOn = false; if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(false); SUNPIANO.kill(); }
+/* 切后台不播音乐（用户定案）：页面隐藏时把战歌和钢琴都暂停，回到前台只恢复刚才真在响的那个（领域中就只恢复钢琴） */
+let _hiddenMusic = null;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    _hiddenMusic = { bgm: !!(BGM.el && !BGM.el.paused), piano: !!(SUNPIANO.el && !SUNPIANO.el.paused) };
+    try { if (BGM.el) BGM.el.pause(); } catch { }
+    try { if (SUNPIANO.el) SUNPIANO.el.pause(); } catch { }
+  } else if (_hiddenMusic) {
+    const hm = _hiddenMusic; _hiddenMusic = null;
+    if (hm.bgm && save.set.bgm && !game.domain && BGM.el) { const pr = BGM.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    if (hm.piano && game.domain && SUNPIANO.el) { if (SUNPIANO.ctx && SUNPIANO.ctx.state === "suspended") SUNPIANO.ctx.resume(); const pr = SUNPIANO.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  }
+});
 let _bgmFadeTimer = null;
 function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐回
   if (!BGM.el) return;
