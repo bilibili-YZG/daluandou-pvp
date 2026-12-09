@@ -1402,6 +1402,7 @@ function makeUnit(team, cid, c, x, y, dir) {
 }
 
 function spawn() {
+  if (game.domain) { domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); }   // 上一局领域没收干净时先拆演出层（滤镜/闷音/钢琴都是 DOM/音频状态，不在 game 里，漏了会继承到下一局——用户报的 bug）
   const { W, H } = CONFIG;
   Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddhas: [], domain: null, sunPool: {}, domainGapT: 0, dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset();
