@@ -4660,7 +4660,6 @@ window.addEventListener("unhandledrejection", e => { if (performance.now() - _er
 function frame(t) {
   requestAnimationFrame(frame);   // 先续上下一帧：本帧任何一步抛错都不断链，页面不再整个冻死
   const rawDt = (t - last) / 1000, dt = Math.min(0.05, rawDt); last = t;
-  if (view === "battle" && rawDt > 2.5 && game.started) showGameError("检测到主线程卡顿 " + rawDt.toFixed(1) + " 秒（刚缓过来）；如果画面刚才完全冻住，把这条截图给我。");
   try { frameBody(t, dt); } catch (err) { if (performance.now() - _errShownAt > 3000) { _errShownAt = performance.now(); showGameError((err && err.message ? err.message : String(err)) + (err && err.stack ? "\n" + String(err.stack).split("\n").slice(0, 3).join("\n") : "")); } }
 }
 function frameBody(t, dt) {
