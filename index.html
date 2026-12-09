@@ -1189,7 +1189,7 @@ function describe(c) {
   if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
   if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
-  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼随机 +1~2 进池，自己敲木鱼 / 开佛光随机 +1~2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒（降临期间不计数、结束后从 0 重新攒）：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
+  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼随机 +1~2 进池，自己敲木鱼 / 开佛光随机 +1~2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒：全场敌人每秒吃 8 点佛光伤害；功德一直攒、满 100 就再请一尊，可多尊同场叠加，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
@@ -1335,7 +1335,7 @@ function makeUnit(team, cid, c, x, y, dir) {
 
 function spawn() {
   const { W, H } = CONFIG;
-  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddha: null, dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
+  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddhas: [], dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset();
   bgmPlay();   // 开战：背景音乐起
   const mid = setup.map === "random" ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : setup.map;
@@ -1441,7 +1441,6 @@ function cleanseTeam(team) {   // 净化：清全队可清除负面（减速 / �
 function meritPool(team) { let v = 0; for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) v = Math.max(v, a.merit || 0); return v; }   // 功德共享池：同队木鱼共用一个数（取最大值防漂移）
 function setMeritPool(team, v) { for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) a.merit = v; }
 function addMerit(team, n, anchor) {   // 功德进共享池：所有同队木鱼的数字同步跳动；每跨过 25 的整数倍净化全队一次；攒满 100 → 佛祖降临，池子清空
-  if (game.buddha) return;   // 佛祖降临期间不计数：降临后从 0 重新攒（用户定案）
   anchor = anchor || game.units.find(a => a.alive && a.cid === "muyu" && a.team === team);
   const old = meritPool(team), nv = old + n;
   if (nv >= 100) { setMeritPool(team, 0); summonBuddha(team); return; }
@@ -1453,7 +1452,7 @@ function summonBuddha(team) {   // 佛祖降临：12 秒——全场敌队每秒
   const ms = game.units.filter(a => a.alive && a.team === team);
   let x = CONFIG.W / 2, y = CONFIG.H / 2; if (ms.length) { x = ms.reduce((q, a) => q + a.x, 0) / ms.length; y = ms.reduce((q, a) => q + a.y, 0) / ms.length; }
   const sc = Math.max(0.7, Math.min(2.4, Math.hypot(CONFIG.W, CONFIG.H) / 940));   // 佛祖随场地大小缩放：场地越大佛越大（800×500 时 ≈1，最大场地封顶 2.4 倍）
-  game.buddha = { team, t: 12, tick: 0, x, y, beams: [], sc };
+  game.buddhas.push({ team, t: 12, tick: 0, x, y, beams: [], sc });   // 可多尊同场（用户改案）：满 100 就再请一尊，各自独立 12 秒、伤害叠加
   for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) floatText(a.x, a.y - a.r - 26, "佛祖降临！", "skill", { color: "#ffd23e", big: true });
   ring(x, y, 20, 430 * sc, "#ffd23e", 0.9, 6); ring(x, y, 10, 260 * sc, "#fff3b0", 0.7, 4); SFX.buddha();
 }
@@ -2459,11 +2458,11 @@ function step(dt) {
     }
   }
   structStep(dt);
-  if (game.buddha) { const B = game.buddha; B.t -= dt; B.tick += dt; B.beams = B.beams.filter(b => (b.t += dt) < 0.34);   // 佛祖降临推进：花瓣金尘飘落，每秒给每个敌人落一道佛光
+  for (const B of game.buddhas) { B.t -= dt; B.tick += dt; B.beams = B.beams.filter(b => (b.t += dt) < 0.34);   // 佛祖降临推进（可多尊）：花瓣金尘飘落，每秒给每个敌人落一道佛光
     if (Math.random() < dt * 9) sparks(B.x + (Math.random() - 0.5) * 320, B.y - 130 + Math.random() * 70, 1, ["#ffd23e", "#ffb3d9", "#fff3b0"], 24, 1.7, 3, "spark", 55);
     if (B.tick >= 1) { B.tick -= 1; const srcM = game.units.find(a => a.alive && a.cid === "muyu" && a.team === B.team) || null;
-      for (const e of game.units) { if (!e.alive || e.team === B.team) continue; B.beams.push({ x: e.x, y: e.y, t: 0 }); dealDamage(srcM, e, 8, { noCrit: true, noHook: true }); } }
-    if (B.t <= 0) game.buddha = null; }
+      for (const e of game.units) { if (!e.alive || e.team === B.team) continue; B.beams.push({ x: e.x, y: e.y, t: 0 }); dealDamage(srcM, e, 8, { noCrit: true, noHook: true }); } } }
+  if (game.buddhas.some(B => B.t <= 0)) game.buddhas = game.buddhas.filter(B => B.t > 0);
   if (aliveTeams.size <= 1 && game.winner === null) {
     game.winner = aliveTeams.size ? [...aliveTeams][0] : -1;
     game.endT = 2.2;   // 终局先停 2.2 秒：看清最后一击和获胜横幅，再由 frame 倒计时触发结算
@@ -3123,7 +3122,7 @@ function draw() {
     }
     ctx.restore();
   }
-  if (game.buddha) { const B = game.buddha, sc = B.sc || 1, bx = B.x, by = Math.max(72 * sc, B.y - 150 * sc), fadeIn = Math.min(1, (12 - B.t) / 0.7), fadeOut = Math.min(1, B.t / 1.2);   // 佛祖降临·法相：旋转佛光 + 双金环 + 金身「佛」字，脚下法阵，佛光光柱砸在每个敌人头上
+  for (const B of game.buddhas) { const sc = B.sc || 1, bx = B.x, by = Math.max(72 * sc, B.y - 150 * sc), fadeIn = Math.min(1, (12 - B.t) / 0.7), fadeOut = Math.min(1, B.t / 1.2);   // 佛祖降临·法相：旋转佛光 + 双金环 + 金身「佛」字，脚下法阵，佛光光柱砸在每个敌人头上
     const al = 0.95 * Math.max(0.15, Math.min(fadeIn, fadeOut));
     ctx.save(); ctx.globalAlpha = al * 0.4; ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 2; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -game.time * 22; ctx.beginPath(); ctx.arc(B.x, B.y, 120 * sc, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     for (const bm of B.beams) { const bk = bm.t / 0.34, bl = 190 * sc; ctx.save(); ctx.globalAlpha = al * (1 - bk) * 0.85; const grd = ctx.createLinearGradient(bm.x, bm.y - bl, bm.x, bm.y); grd.addColorStop(0, "rgba(255,210,62,0)"); grd.addColorStop(1, "rgba(255,233,94,.95)"); ctx.fillStyle = grd; ctx.fillRect(bm.x - (7 + bk * 5) * sc, bm.y - bl, (14 + bk * 10) * sc, bl); ctx.fillStyle = "rgba(255,243,176,.9)"; ctx.beginPath(); ctx.ellipse(bm.x, bm.y, (16 + bk * 8) * sc, 5 * sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
