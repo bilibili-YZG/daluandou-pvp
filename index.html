@@ -1493,7 +1493,7 @@ function ensureConnectivity() {   // 连通性兜底：障碍把场地切成互�
 /* ============ 8. 战斗机制 ============ */
 function nearestEnemy(u, maxD = Infinity) {
   let best = null, bd = maxD;
-  if (isFinite(maxD)) { gridNear(u.x, u.y, maxD + 48, (o) => { if (!o.alive || o.team === u.team) return; const d = Math.hypot(o.x - u.x, o.y - u.y); if (d < bd) { bd = d; best = o; } }); return best; }
+  if (isFinite(maxD) && maxD <= Math.hypot(CONFIG.W, CONFIG.H)) { gridNear(u.x, u.y, maxD + 48, (o) => { if (!o.alive || o.team === u.team) return; const d = Math.hypot(o.x - u.x, o.y - u.y); if (d < bd) { bd = d; best = o; } }); return best; }
   for (const o of game.units) {
     if (!o.alive || o.team === u.team) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y);
@@ -1738,6 +1738,7 @@ function buildGrid(us) {
 }
 function gridNear(x, y, rad, cb) {   // 遍历 (x,y) 周围 rad 范围内的候选单位；cb 返回 false 可提前停
   if (!_grid) buildGrid(game.units);
+  rad = Math.min(rad, Math.hypot(CONFIG.W, CONFIG.H) + 96);   // 半径封顶为场地对角线：99999 这种全场请求曾把网格扫出几百万格、单步卡数秒（施工队/红石一造物就卡的真凶）
   const x0 = Math.floor((x - rad) / GRID_CELL), x1 = Math.floor((x + rad) / GRID_CELL), y0 = Math.floor((y - rad) / GRID_CELL), y1 = Math.floor((y + rad) / GRID_CELL);
   for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
     const arr = _grid.get(gx + ":" + gy); if (!arr) continue;
@@ -2194,7 +2195,7 @@ function step(dt) {
         else { u.portalT = R.cd; game.structs.push({ kind: "rift", x: bx, y: by, team: u.team, owner: u, t: R.pullT + 0.05, radius: R.radius, dmg: R.dmg, knock: R.knock, blasted: false }); ring(bx, by, 10, R.radius, "#7a5fd0", 0.5, 3); }
       }
     }
-    if (u.c.trap) {   // 红石工程师·电路网（重做，用户：各种组件联动成体系）：轮流摆压力板 → 活塞 → 发射器 → 中继器，贴着上一个组件朝敌人延伸；组件相距 ≤250 自动连网
+    if (u.c.trap) {   // 红石工程师·电路网（重做，用户：各种组件联动成体系）：轮流摆压力板 → 活塞 → 发射器 → 中继器，摆在自己脚边一圈；组件相距 ≤250 自动连网
       const T = u.c.trap;
       u.trapCdT -= dt;
       const mine = game.structs.filter(st => st.kind === "rc" && st.owner === u);
@@ -2202,9 +2203,8 @@ function step(dt) {
         const e = nearestEnemy(u, 99999);
         if (e) { u.trapCdT = T.cd; u.rcSeq = u.rcSeq || 0;
           const sub = ["plate", "piston", "disp", "rep"][u.rcSeq % 4]; u.rcSeq++;
-          const anchor = mine.length ? mine[mine.length - 1] : u;
-          const d = Math.hypot(e.x - anchor.x, e.y - anchor.y) || 1, nx = (e.x - anchor.x) / d, ny = (e.y - anchor.y) / d, side = (u.rcSeq % 2 ? 1 : -1) * 44;
-          const px = Math.max(20, Math.min(CONFIG.W - 20, anchor.x + nx * 130 - ny * side)), py = Math.max(20, Math.min(CONFIG.H - 20, anchor.y + ny * 130 + nx * side));
+          const k = mine.length, ka = k * 2.4, kr = k === 0 ? 0 : 30;   // 组件摆在他脚边一圈（用户定案：建造物必须落在建造者脚下，才看得出是他放的）；彼此相距几十、仍在 250 连网范围内
+          const px = Math.max(20, Math.min(CONFIG.W - 20, u.x + Math.cos(ka) * kr)), py = Math.max(20, Math.min(CONFIG.H - 20, u.y + Math.sin(ka) * kr));
           game.structs.push({ kind: "rc", sub, x: px, y: py, team: u.team, owner: u, t: T.life, cdT: 0, fireT: -1, dmgMul: 1 });
           sparks(px, py, 5, ["#e5484d", "#ffb3b8"], 40, 0.35, 1.8, "spark", 0);
         }
@@ -2241,14 +2241,14 @@ function step(dt) {
       const CW = u.c.crew;
       u.fenceCdT -= dt; u.towerCdT -= dt;
       if (u.fenceCdT <= 0) { const e = nearestEnemy(u, 99999);
-        if (e) { u.fenceCdT = CW.fenceCd; const dd0 = Math.hypot(e.x - u.x, e.y - u.y) || 1, mx = u.x + (e.x - u.x) / dd0 * 36, my = u.y + (e.y - u.y) / dd0 * 36, horiz = Math.abs(e.x - u.x) >= Math.abs(e.y - u.y);   // 围挡就立在她身前 36 处——她亲手放的，不是半路凭空生成
+        if (e) { u.fenceCdT = CW.fenceCd; const mx = u.x, my = u.y, horiz = Math.abs(e.x - u.x) >= Math.abs(e.y - u.y);   // 围挡以她脚下为中心立起（用户定案：建造物落在建造者脚下，才看得出是她放的）
           const ob = horiz ? { x: mx - 7, y: my - 65, w: 14, h: 130, team: u.team } : { x: mx - 65, y: my - 7, w: 130, h: 14, team: u.team };
           ob.x = Math.max(0, Math.min(CONFIG.W - ob.w, ob.x)); ob.y = Math.max(0, Math.min(CONFIG.H - ob.h, ob.y));
           game.obs.push(ob); game.structs.push({ kind: "fence", x: mx, y: my, team: u.team, owner: u, t: 99999, obsRef: ob, hits: 0, hitMap: new Map() });   // 围挡不按时间消失：敌人撞两次才拆
           sparks(mx, my, 8, ["#4da3ff", "#a8ccff"], 60, 0.4, 2, "spark", 30);
         }
       }
-      if (u.towerCdT <= 0 && !game.structs.some(st => st.kind === "building" && st.owner === u)) { u.towerCdT = CW.towerCd; game.structs.push({ kind: "building", x: Math.min(CONFIG.W - 30, u.x + 34), y: u.y, team: u.team, owner: u, t: 60, floors: 1, growT: 8, warned: false }); ring(u.x + 34, u.y, 8, 30, "#e8c33c", 0.5, 2); }
+      if (u.towerCdT <= 0 && !game.structs.some(st => st.kind === "building" && st.owner === u)) { u.towerCdT = CW.towerCd; game.structs.push({ kind: "building", x: u.x, y: u.y, team: u.team, owner: u, t: 60, floors: 1, growT: 8, warned: false }); ring(u.x, u.y, 8, 30, "#e8c33c", 0.5, 2); }
     }
     if (u.c.fx) {   // 福贺久留美：独立资金账户——行情交易滚雪球，做多 / 支撑线 / 杠杆 / 全仓梭哈，全自动触发
       const FX = u.c.fx;
