@@ -4069,7 +4069,7 @@ function fightMatch() {
 function onCricketEnd() {
   const winner = game.winner;
   const skip = !!ck.cur.skip;
-  const draw = winner === -2;   // 平局（-2）：直接算两边都赢（用户定案）
+  const draw = winner === -2 || winner === -1;   // 平局（-2）与同归于尽（-1）：都没赢家，一律算两边都赢（用户定案，不许双输）
   const win = !skip && (draw || winner === ck.cur.guess);   // 同归于尽（-1）算猜错；平局押哪队都算猜中
   const before = save.coins;
   if (!skip) {
@@ -4089,7 +4089,7 @@ function onCricketEnd() {
   const wName = winner === -2 ? `平局（${(game.coWin || []).map(i => game.teams[i].name).join("、")}）` : winner < 0 ? "同归于尽" : `${game.teams[winner].name}获胜`;
   $("ckMeTitle").textContent = `第 ${ck.round.idx + 1} 局 · ${wName}`;
   $("ckMeBody").replaceChildren(
-    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, draw ? `🤝 平局！两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。` : win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢${winner < 0 ? "（同归于尽算猜错）" : ""}。`),
+    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, draw ? (winner === -1 ? `💥 同归于尽！两边都没赢家，照平局算：两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。` : `🤝 平局！两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。`) : win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢。`),
     skip ? h("div", null, `没下注，金币不变：${save.coins}`) : h("div", null, `${ck.cur.allIn ? "全押" : "押注"} ${ck.cur.stake} 金币 → 金币 ${before} → ${bankruptNow ? CK.startCoins + "（已破产重置）" : save.coins}（${win ? "+" : "−"}${ck.cur.stake}）`),
     h("div", { class: "muted" }, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak} · 本轮进度 ${ck.round.results.length} / ${roundLen()} 局`),
     bankruptNow ? h("div", { class: "muted" }, "💸 金币输光，破产了！本轮提前结束，金币已重置为 100。") : ""
@@ -4604,8 +4604,23 @@ function syncBattleUI() {
 
 /* ============ 15. 主循环（无暂停设计：running 由模式层控制，界面上没有暂停按钮） ============ */
 let last = performance.now();
+let _errShownAt = 0;
+function showGameError(msg) {   // 出错亮在屏幕上（红条，可关）：页面冻住时用户能直接截图给我看真凶
+  try {
+    let b = $("errBar");
+    if (!b) { b = h("div", { id: "errBar", style: "position:fixed;left:8px;right:8px;top:8px;z-index:999;background:#5b1a1a;color:#ffd7d7;border:1px solid #ff6b81;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all" }); b.onclick = () => b.remove(); document.body.append(b); }
+    b.textContent = "⚠ 游戏出错（点我关闭）：\n" + msg;
+  } catch { }
+}
+window.addEventListener("error", e => { if (performance.now() - _errShownAt > 3000) { _errShownAt = performance.now(); showGameError((e.message || "未知错误") + (e.filename ? "\n" + e.filename + ":" + e.lineno : "")); } });
+window.addEventListener("unhandledrejection", e => { if (performance.now() - _errShownAt > 3000) { _errShownAt = performance.now(); showGameError("异步错误：" + (e.reason && e.reason.message ? e.reason.message : String(e.reason))); } });
 function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  requestAnimationFrame(frame);   // 先续上下一帧：本帧任何一步抛错都不断链，页面不再整个冻死
+  const rawDt = (t - last) / 1000, dt = Math.min(0.05, rawDt); last = t;
+  if (view === "battle" && rawDt > 2.5 && game.started) showGameError("检测到主线程卡顿 " + rawDt.toFixed(1) + " 秒（刚缓过来）；如果画面刚才完全冻住，把这条截图给我。");
+  try { frameBody(t, dt); } catch (err) { if (performance.now() - _errShownAt > 3000) { _errShownAt = performance.now(); showGameError((err && err.message ? err.message : String(err)) + (err && err.stack ? "\n" + String(err.stack).split("\n").slice(0, 3).join("\n") : "")); } }
+}
+function frameBody(t, dt) {
   if (_domAudioOn && !game.domain) domainAudioOff();   // 看门狗：领域没了但音频还闷着（任何路径漏收）→ 当帧补恢复
   if (view === "battle") {
     if (game.winner !== null && game.endT !== null && game.endT !== undefined) {
@@ -4622,7 +4637,6 @@ function frame(t) {
     updateFx(dt);
     draw(); hud();
   }
-  requestAnimationFrame(frame);
 }
 
 {   // 自定义地形编辑器：格子数跟场地大小走（50px 一格、绝对坐标）；工具：画笔 / 橡皮 / 矩形
