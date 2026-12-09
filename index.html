@@ -1270,7 +1270,7 @@ function describe(c) {
   if (c.laughCycle) p.push(`捧腹大笑·AI 跑偏：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，范围每次随机畸变 0.6–1.8 倍（平均略大），身材也跟着变；对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退；队友全倒下时「无依无靠」范围翻倍`);
   if (c.sun) { p.push("吼（9 秒）：最近的敌人 22 伤 + 减速 20%"); p.push("狗粉丝（14 秒）：召唤 2 只狗粉丝助战 5 秒"); p.push("司马脸（12 秒）：嘲讽周围敌人 2 秒，自身减伤 10%"); p.push("被动：同队共享抽象值，挨打攒满开梦核领域（10 秒起，每多一只 +1 秒）：敌减速、我方加速、每 2 秒一件随机怪事；领域可被抢"); }
   if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」；附魔可叠加：一层 +30% 伤害 / +15% 速度，最多 10 层，永久不掉，她专挑层数最少的队友附（冷却随层数变慢：3 秒起、最多 10 秒；她每次附魔给自己攒一层薄盾）");
-  if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +35% / 跌 −30%），大起大落——上一笔赚了就进「牛市」：伤害 ×1.7，钱越多越猛（200 / 400 / 800 三档，最高再 ×2.2），赚翻了巨强；上一笔亏了就进「熊市」：伤害只剩 ×0.4，拉到翻盘为止；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈，黑天鹅爆仓清零；资金归零有 100 救济金");
+  if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +35% / 跌 −30%），大起大落——上一笔赚了就进「牛市」：伤害 ×2.0、移速 +25%、攻速 +45%，子弹还变成金色追踪弹（弹速 +50%、自动追人），利润还会变成护盾（资金的 45%，最高 400），钱越多越猛（200 / 400 / 800 三档，最高再 ×2.2）——赚翻了能跟高层掰手腕；上一笔亏了就进「熊市」：伤害 ×0.7、护盾清零，勉强能打中层，拉到翻盘为止；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
   if (c.rift) p.push("虚空裂隙：每 12 秒在最密的敌群头上撕开裂隙——先把范围内敌人吸成一团（1 秒），再塌缩炸开（36 伤 + 向外弹飞）；自身防爆，爆炸只吃 45% 伤害");
   if (c.gate) p.push("虚空双门：每 16 秒开一对传送门——入口在她脚下、出口在敌群边缘，队友（包括她自己）走进入口直达出口；一对门活 8 秒，最多传 3 人，每人只过一次");
@@ -1396,7 +1396,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     age: 0, stillAcc: 0, passT: 0, lifeT: 0, summon: false, armorT: 0, markT: 0, markBy: null, markMul: 1,   // 存活计时 / 卡死检测 / 召唤物 / 霸体 / 华强标记
     vulnT: 0, vulnMul: 1, qT: 0, tauntT: 0, rbUsed: false, px: x, py: y, thornsBoost: 0, boomed: false, rageSpd: 1,   // 易伤 / 周期计时 / 狂暴移速
     chargeT: 0, chargeA: 0, chargeDmg: 0, chargeStun: 0, launchT: 0, launchHit: null, faceA: dir, growT: 0, heatT: 0, overT: 0,   // 三叉戟蓄力 / 射手朝向 / 木鱼功德 / 过热
-    fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, fxState: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
+    fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, fxState: 0, fxSpd: 1, bullShield: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
     longT: 0, longTarget: null, longInvest: 0, longGain: 0, longHits: 0, longCdT: 5, levT: 0, levCdT: 8,   // 做多 / 杠杆
     ultT: 0, ultCdT: 20, ultBuffT: 0, fxGuardT: 0, guardCdT: 10, weakT: 0, mysteryT: 0,   // 梭哈 / 支撑线 / 虚弱 / 获利去哪了
     portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, gateT: 6, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8, laughMul: 1, tripleUsed: false, slamBonus: 1,   // 建筑系冷却 + 梗组：笑范围倍率 / 熊猫三通已用 / 砸击回调加成
@@ -1711,11 +1711,12 @@ function fire(u, t, w) {
   for (let i = 0; i < n; i++) {
     const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * (w.spread || 0.3);
     const a = base + off + (Math.random() - 0.5) * (w.jitter ?? 0.06);
+    const bullShot = u.cid === "kurumi" && u.lastTrade > 0;   // 久留美牛市「追涨」：金色追踪弹，弹速 +50% 且自动修正方向（熊市/平常是普通粉弹）
     game.shots.push({
       x: u.x + Math.cos(a) * u.r, y: u.y + Math.sin(a) * u.r,
-      vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, r: w.size || 5, dmg: w.dmg,
-      team: u.team, src: u, color: u.c.color, pierce: w.pierce || 0, hit: new Set(), life: w.life || 1.6, effect: w.effect || null,
-      kind: u.cid === "longbow" ? "arrow" : null
+      vx: Math.cos(a) * w.speed * (bullShot ? 1.5 : 1), vy: Math.sin(a) * w.speed * (bullShot ? 1.5 : 1), r: w.size || 5, dmg: w.dmg,
+      team: u.team, src: u, color: bullShot ? "#ffd23e" : u.c.color, pierce: w.pierce || 0, hit: new Set(), life: w.life || 1.6, effect: w.effect || null,
+      kind: u.cid === "longbow" ? "arrow" : null, tgt: bullShot ? t : null
     });
   }
   u.lastShotAt = performance.now();
@@ -2008,6 +2009,7 @@ function shotsStep(dt) {
   for (let s = 0; s < SUB; s++) {
     for (const p of game.shots) {
       if (p.life <= 0) continue;
+      if (p.tgt && p.tgt.alive) { const sp2 = Math.hypot(p.vx, p.vy) || 1, wa = Math.atan2(p.tgt.y - p.y, p.tgt.x - p.x), ca = Math.atan2(p.vy, p.vx); let da = wa - ca; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; const na = ca + Math.max(-3.2 * sdt, Math.min(3.2 * sdt, da)); p.vx = Math.cos(na) * sp2; p.vy = Math.sin(na) * sp2; }
       p.x += p.vx * sdt; p.y += p.vy * sdt;
       if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) { p.life = 0; continue; }
       let dead = false;
@@ -2286,8 +2288,14 @@ function step(dt) {
       if (u.levT > 0) mul *= u.fund >= 800 ? 2.2 : u.fund >= 400 ? 1.7 : u.fund >= 200 ? 1.4 : 1.2;   // 杠杆倍率按当前资金档
       if (u.ultBuffT > 0) mul *= 1.3;
       if (u.weakT > 0) mul *= 0.5;
-      if (u.lastTrade > 0) mul *= 1.7; else if (u.lastTrade < 0) mul *= 0.4;   // 盈亏势头（用户定案：亏了拉、赚了巨强）：上一笔赚了=牛市伤害 ×1.7，亏了=熊市只剩 ×0.4，直到下一笔交易翻盘
+      if (u.lastTrade > 0) mul *= 2.0; else if (u.lastTrade < 0) mul *= 0.7;   // 盈亏势头（用户定案）：上一笔赚了=牛市伤害 ×2.0，亏了=熊市 ×0.7（勉强能打中层），直到下一笔交易翻盘
       u.fxMul = mul;
+      u.fxSpd = u.lastTrade > 0 ? 1.25 : u.lastTrade < 0 ? 0.95 : 1;   // 牛市移速 +25%（能风筝、能追杀），熊市略慢
+      if (u.lastTrade > 0 && !(u.atkSpdT > 0 && u.atkSpdMul >= 1.45)) { u.atkSpdT = Math.max(u.atkSpdT || 0, 0.25); u.atkSpdMul = 1.45; }   // 牛市攻速 +45%（持续刷新；对下界合金剑这种有单次伤害上限的，正好靠发数掰手腕）
+      if (u.shield <= 0) u.bullShield = 0;   // 牛市护盾（新机制）：利润变护盾——牛市期间护盾目标 = 资金 ×30%（上限 220），盈利刷新长高，进熊市立刻清零
+      { const want = u.lastTrade > 0 ? Math.min(400, Math.round(u.fund * 0.45)) : 0, cur = u.bullShield || 0;
+        if (want > cur) { u.shield = (u.shield || 0) + (want - cur); u.bullShield = want; u.shieldT = Math.max(u.shieldT || 0, 6); }
+        else if (want < cur) { u.shield = Math.max(0, (u.shield || 0) - (cur - want)); u.bullShield = want; } }
       if (u.tradePauseT <= 0 && u.ultT <= 0) {   // 行情交易：每 5 秒一笔，50% 涨 20% / 50% 跌 15%
         u.tradeT -= dt;
         if (u.tradeT <= 0) {
@@ -2531,7 +2539,7 @@ function step(dt) {
     // 直线弹跳（v0.5.2：去掉随机转向游走）——方向只在撞墙 / 撞障碍 / 撞单位 / 技能位移时改变；速度大小回到基础值
     const s = Math.hypot(u.vx, u.vy) || 1;
     const stopped = u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.crashT > 0;   // 眩晕 / 捧腹大笑 / 钓鱼中 / 现实崩溃：停在原地
-    const target = u.launchT > 0 ? s : stopped ? 0 : u.c.spd * u.slowMul * u.dashMul * (u.enchT > 0 ? u.enchSpd : 1) * (u.rageT > 0 ? u.rageSpd : 1) * (u.chargeT > 0 ? 0.2 : 1) * (u.boostT > 0 ? u.boostMul : 1) * (u.poT > 0 ? 0.8 : 1);   // 蓄力时几乎停住；飞叉时保持高速
+    const target = u.launchT > 0 ? s : stopped ? 0 : u.c.spd * u.slowMul * u.dashMul * (u.fxSpd || 1) * (u.enchT > 0 ? u.enchSpd : 1) * (u.rageT > 0 ? u.rageSpd : 1) * (u.chargeT > 0 ? 0.2 : 1) * (u.boostT > 0 ? u.boostMul : 1) * (u.poT > 0 ? 0.8 : 1);   // 蓄力时几乎停住；飞叉时保持高速
     const ns = s + (target - s) * Math.min(1, CONFIG.speedRelax * dt);
     u.vx *= ns / s; u.vy *= ns / s;
     u.x += u.vx * dt; u.y += u.vy * dt;
