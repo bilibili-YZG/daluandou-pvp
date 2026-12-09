@@ -1142,7 +1142,8 @@ const CHARACTERS = {
     craft: { need: 3, range: 130 } },
   obsidian:       { name: "黑曜石", tag: "曜", color: "#7a5fd0", sprite: "assets/sprites/obsidian.webp", unlock: "coin2",
     hp: 380, atk: 13, def: 3, spd: 48, size: 26, cd: 0.8, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    rift: { cd: 12, range: 430, radius: 115, pullT: 1.0, dmg: 36, knock: 380 } },
+    rift: { cd: 12, range: 430, radius: 115, pullT: 1.0, dmg: 36, knock: 380 },
+    gate: { cd: 16, life: 8, maxUse: 3, minDist: 260, range: 560 } },
   redstone:       { name: "红石工程师", tag: "红", color: "#e5484d", sprite: "assets/sprites/redstone.webp", unlock: "free",
     hp: 170, atk: 9, def: 0, spd: 82, size: 22, cd: 0.6, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
     trap: { cd: 5, max: 6, life: 45, linkR: 250, dmg: 16, radius: 80, knock: 460, shotDmg: 9 } },
@@ -1272,6 +1273,7 @@ function describe(c) {
   if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +20% / 跌 −15%），钱越多伤害越高（200 / 400 / 800 三档成长）；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈——牛市翻倍、金币雨，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
   if (c.rift) p.push("虚空裂隙：每 12 秒在最密的敌群头上撕开裂隙——先把范围内敌人吸成一团（1 秒），再塌缩炸开（36 伤 + 向外弹飞）；自身防爆，爆炸只吃 45% 伤害");
+  if (c.gate) p.push("虚空双门：每 16 秒开一对传送门——入口在她脚下、出口在敌群边缘，队友（包括她自己）走进入口直达出口；一对门活 8 秒，最多传 3 人，每人只过一次");
   if (c.trap) p.push("电路网：轮流摆压力板 / 活塞 / 发射器 / 中继器（最多 6 个，存 45 秒），相距 250 内自动连成一张网（地上有红线相连）；敌人踩中任一压力板，整张网的活塞和发射器按信号先后一起开火——网越大伤害越高（最高 +50%）；中继器能把网拉得更远；压力板踩完 4 秒后能再触发");
   if (c.carry) p.push("搬运：每 9 秒瞬移到一个敌方建筑旁把它偷成自家的；没建筑就瞬移到远处敌人背后捅一刀（160% 伤害）；挨打有 22% 概率瞬移到攻击者背后脱身");
   if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场整整 1 分钟");
@@ -1397,7 +1399,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
     longT: 0, longTarget: null, longInvest: 0, longGain: 0, longHits: 0, longCdT: 5, levT: 0, levCdT: 8,   // 做多 / 杠杆
     ultT: 0, ultCdT: 20, ultBuffT: 0, fxGuardT: 0, guardCdT: 10, weakT: 0, mysteryT: 0,   // 梭哈 / 支撑线 / 虚弱 / 获利去哪了
-    portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8, laughMul: 1, tripleUsed: false, slamBonus: 1,   // 建筑系冷却 + 梗组：笑范围倍率 / 熊猫三通已用 / 砸击回调加成
+    portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, gateT: 6, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8, laughMul: 1, tripleUsed: false, slamBonus: 1,   // 建筑系冷却 + 梗组：笑范围倍率 / 熊猫三通已用 / 砸击回调加成
     dmg: 0, kills: 0          // 战绩：造成的伤害 / 击杀数（战报用）
   };
 }
@@ -2195,6 +2197,24 @@ function step(dt) {
         else { u.portalT = R.cd; game.structs.push({ kind: "rift", x: bx, y: by, team: u.team, owner: u, t: R.pullT + 0.05, radius: R.radius, dmg: R.dmg, knock: R.knock, blasted: false }); ring(bx, by, 10, R.radius, "#7a5fd0", 0.5, 3); }
       }
     }
+    if (u.c.gate) {   // 黑曜石·虚空双门（与虚空裂隙共存，用户定案）：入口开在她脚下、出口开在敌群边缘，队友走进入口直达出口；一对门活 8 秒、最多传 3 人、每人每门只过一次
+      const G = u.c.gate;
+      u.gateT -= dt;
+      if (u.gateT <= 0) {
+        const ne = nearestEnemy(u, 99999), hasGate = game.structs.some(st => st.kind === "gatepair" && st.owner === u);
+        if (!ne || hasGate || Math.hypot(ne.x - u.x, ne.y - u.y) < G.minDist) u.gateT = 1;   // 没敌人 / 已有门 / 敌人已贴脸：攒着，1 秒后重试
+        else {
+          let bx = ne.x, by = ne.y, bn = 0;   // 出口目标：够得着的最密敌群中心，再往她这一侧退 150，停在敌群边缘（不直接落在敌人脸上）
+          for (const e of game.units) { if (!e.alive || e.team === u.team) continue; if (Math.hypot(e.x - u.x, e.y - u.y) > G.range + 115) continue; let n = 0; for (const t of game.units) if (t.alive && t.team !== u.team && Math.hypot(t.x - e.x, t.y - e.y) < 115) n++; if (n > bn) { bn = n; bx = e.x; by = e.y; } }
+          const d = Math.hypot(bx - u.x, by - u.y) || 1;
+          const ex = Math.max(30, Math.min(CONFIG.W - 30, bx - (bx - u.x) / d * 150)), ey = Math.max(30, Math.min(CONFIG.H - 30, by - (by - u.y) / d * 150));
+          u.gateT = G.cd;
+          game.structs.push({ kind: "gatepair", x: u.x, y: u.y, x2: ex, y2: ey, team: u.team, owner: u, t: G.life, uses: 0, maxUse: G.maxUse, usedBy: new Set() });
+          ring(u.x, u.y, 8, 34, "#7a5fd0", 0.5, 3); ring(ex, ey, 8, 34, "#b388ff", 0.5, 3);
+          floatText(u.x, u.y - u.r - 16, "虚空双门", "skill", { color: "#b388ff" });
+        }
+      }
+    }
     if (u.c.trap) {   // 红石工程师·电路网（重做，用户：各种组件联动成体系）：轮流摆压力板 → 活塞 → 发射器 → 中继器，摆在自己脚边一圈；组件相距 ≤250 自动连网
       const T = u.c.trap;
       u.trapCdT -= dt;
@@ -2609,6 +2629,18 @@ function structStep(dt) {   // 战场建筑推进：虚空裂隙 / 红石电路�
       if (!dead && st.sub === "plate" && st.cdT <= 0 && st.fireT < 0) for (const u of game.units) {   // 敌人踩板：点亮整张网（板子不消失，4 秒后能再踩）
         if (!u.alive || u.team === st.team) continue;
         if (Math.hypot(u.x - st.x, u.y - st.y) < 22 + u.r * 0.4) { triggerNet(st); st.cdT = 4; SFX.hit(); break; }
+      }
+    } else if (st.kind === "gatepair") {   // 虚空双门：队友走进入口 → 从出口现身；每人只过一次，总人次用完门碎
+      for (const a of game.units) {
+        if (!a.alive || a.team !== st.team || st.usedBy.has(a)) continue;
+        if (Math.hypot(a.x - st.x, a.y - st.y) < a.r + 16) {
+          st.usedBy.add(a); st.uses++;
+          game.ghosts.push({ x: a.x, y: a.y, r: a.r, c: a.c, t: 0, dur: 0.25 });
+          a.x = st.x2; a.y = st.y2; a.vx *= 0.3; a.vy *= 0.3;
+          ring(st.x2, st.y2, 6, a.r + 16, "#b388ff", 0.35, 2); sparks(st.x2, st.y2, 6, ["#7a5fd0", "#b388ff"], 60, 0.35, 2, "spark", 0); SFX.shield();
+          if (st.uses >= st.maxUse) { dead = true; ring(st.x, st.y, 8, 30, "#7a5fd0", 0.4, 2); }
+          break;
+        }
       }
     } else if (st.kind === "outpost") {
       st.healAcc = (st.healAcc || 0) + dt;
@@ -3097,6 +3129,17 @@ function draw() {
       else if (st.sub === "piston") { ctx.fillStyle = "#8d9299"; ctx.fillRect(st.x - 10, st.y - 10, 20, 20); ctx.fillStyle = "#c9a86a"; ctx.fillRect(st.x - 10, st.y - 16 - (hot2 ? 4 : 0), 20, 7); ctx.strokeStyle = hot2 ? "#ff5252" : "#565b61"; ctx.lineWidth = 1.4; ctx.strokeRect(st.x - 10, st.y - 10, 20, 20); }
       else if (st.sub === "disp") { ctx.fillStyle = "#3a3f45"; ctx.fillRect(st.x - 10, st.y - 10, 20, 20); ctx.strokeStyle = hot2 ? "#ff5252" : "#22252a"; ctx.lineWidth = 1.6; ctx.strokeRect(st.x - 10, st.y - 10, 20, 20); ctx.fillStyle = "#0c0d10"; ctx.beginPath(); ctx.arc(st.x, st.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#e5484d"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(st.x, st.y, 5, 0, Math.PI * 2); ctx.stroke(); }
       else { ctx.fillStyle = "#7a5c38"; ctx.fillRect(st.x - 3, st.y - 4, 6, 12); ctx.fillStyle = hot2 ? "#ff6b6b" : "#e5484d"; ctx.beginPath(); ctx.arc(st.x, st.y - 8, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "rgba(229,72,77,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(st.x, st.y - 8, 6.5, 0, Math.PI * 2); ctx.stroke(); }   // 中继器：小柱 + 红石火把头
+    } else if (st.kind === "gatepair") {   // 虚空双门：一对紫色漩涡（深紫入口 / 浅紫出口），入口上方小点 = 剩余人次
+      for (const gp of [[st.x, st.y, "#7a5fd0", 0], [st.x2, st.y2, "#b388ff", 2]]) {
+        const pu = 1 + 0.07 * Math.sin(game.time * 5 + gp[3]);
+        ctx.strokeStyle = gp[2]; ctx.lineWidth = 3; ctx.globalAlpha = 0.92;
+        ctx.beginPath(); ctx.ellipse(gp[0], gp[1], 17 * pu, 22 * pu, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(227,208,255,.6)"; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.ellipse(gp[0], gp[1], 10 * pu, 14 * pu, game.time * 2.2, 0, Math.PI * 1.5); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = "#d9c6ff";
+      for (let k = 0; k < st.maxUse - st.uses; k++) { ctx.beginPath(); ctx.arc(st.x - (st.maxUse - 1) * 7 + k * 14, st.y - 34, 2.8, 0, Math.PI * 2); ctx.fill(); }
     } else if (st.kind === "outpost") {
       ctx.globalAlpha = 0.06; ctx.fillStyle = game.teams[st.team] ? game.teams[st.team].color : "#ffffff"; ctx.beginPath(); ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       ctx.fillStyle = "#7a5c38"; ctx.fillRect(st.x - 17, st.y - 6, 34, 18);
