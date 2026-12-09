@@ -1146,7 +1146,7 @@ const CHARACTERS = {
     gate: { cd: 16, life: 8, maxUse: 3, minDist: 260, range: 560 } },
   redstone:       { name: "红石工程师", tag: "红", color: "#e5484d", sprite: "assets/sprites/redstone.webp", unlock: "free",
     hp: 170, atk: 9, def: 0, spd: 82, size: 22, cd: 0.6, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    trap: { cd: 5, max: 6, life: 45, linkR: 250, dmg: 16, radius: 80, knock: 460, shotDmg: 9 } },
+    trap: { cd: 5, max: 6, life: 90, linkR: 250, dmg: 16, radius: 80, knock: 460, shotDmg: 9 } },
   enderman:       { name: "末影人", tag: "影", color: "#8a7bd8", sprite: "assets/sprites/enderman.webp", unlock: "sanlian",
     hp: 185, atk: 15, def: 0, spd: 108, size: 23, cd: 0.55, lifesteal: 0, draw: 1.4, weapon: null, skills: [],
     carry: { cd: 9 } },
@@ -1274,7 +1274,7 @@ function describe(c) {
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
   if (c.rift) p.push("虚空裂隙：每 12 秒在最密的敌群头上撕开裂隙——先把范围内敌人吸成一团（1 秒），再塌缩炸开（36 伤 + 向外弹飞）；自身防爆，爆炸只吃 45% 伤害");
   if (c.gate) p.push("虚空双门：每 16 秒开一对传送门——入口在她脚下、出口在敌群边缘，队友（包括她自己）走进入口直达出口；一对门活 8 秒，最多传 3 人，每人只过一次");
-  if (c.trap) p.push("电路网：轮流摆压力板 / 活塞 / 发射器 / 中继器（最多 6 个，存 45 秒），相距 250 内自动连成一张网（地上有红线相连）；敌人踩中任一压力板，整张网的活塞和发射器按信号先后一起开火——网越大伤害越高（最高 +50%）；中继器能把网拉得更远；压力板踩完 4 秒后能再触发");
+  if (c.trap) p.push("电路网：轮流摆压力板 / 活塞 / 发射器 / 中继器（最多 6 个，存 90 秒），相距 250 内自动连成一张网（地上有红线相连）；敌人踩中任一压力板，整张网的活塞和发射器按信号先后一起开火——网越大伤害越高（最高 +50%）；中继器能把网拉得更远；压力板踩完 4 秒后能再触发");
   if (c.carry) p.push("搬运：每 9 秒瞬移到一个敌方建筑旁把它偷成自家的；没建筑就瞬移到远处敌人背后捅一刀（160% 伤害）；挨打有 22% 概率瞬移到攻击者背后脱身");
   if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场整整 1 分钟");
   if (c.crew) p.push("蓝色围挡：在自己身前立一面围挡挡路分割战场——只挡敌人，自己人随便穿；不会自己消失，敌人撞上两次才拆（撞过一次会开裂）；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
