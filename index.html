@@ -941,7 +941,7 @@ const SFX = (() => {
                   char_hajimi: "char_hajimi", char_spincat: "char_spincat", char_gugugaga: "char_gugugaga",
                   char_muyu: "char_muyu", char_watermelon: "char_watermelon",
                   char_pandahead: "char_pandahead", char_huaji: "char_huaji", char_maodie: "char_maodie",
-                  bonk: "bonk", clang: "clang", whir: "whir", whoosh: "whoosh",
+                  bonk: "bonk", clang: "clang", whir: "whir", whoosh: "whoosh", buddha: "buddha",
                   char_hajimi_atk: "char_hajimi_atk", char_hajimi_rage: "char_hajimi_rage", char_hajimi_idle: "char_hajimi_idle",
                   char_spincat_atk: "char_spincat_atk", char_spincat_rage: "char_spincat_rage", char_spincat_idle: "char_spincat_idle",
                   char_gugugaga_atk: "char_gugugaga_atk", char_gugugaga_rage: "char_gugugaga_rage", char_gugugaga_idle: "char_gugugaga_idle",
@@ -991,6 +991,7 @@ const SFX = (() => {
     boom()   { play("boom", 120); },
     heal()   { play("heal", 120); },
     shield() { play("shield", 120); },
+    buddha() { play("buddha", 0); },
     coin()   { play("coin", 90); },
     win()    { play("win", 200); },
     lose()   { play("lose", 200); },
@@ -1027,9 +1028,9 @@ const CHARACTERS = {
     skills: [{ type: "dash", cd: 5, dur: 0.35, mul: 2.2 }] },
   woodsword:      { name: "木剑", tag: "木", color: "#c9a86a", sprite: "assets/sprites/woodsword.webp",
     hp: 120, atk: 12, def: 0, spd: 110, size: 22, cd: 0.5, lifesteal: 0, reach: 32, draw: 1.2, weapon: null,
-    skills: [{ type: "dash", cd: 5.5, dur: 0.35, mul: 2.2 }, { type: "burst", name: "回旋斩", cd: 6.5, radius: 95, dmg: 24, knock: 380 }] },
+    skills: [{ type: "dash", cd: 5.5, dur: 0.35, mul: 2.2 }] },
   stonesword:     { name: "石剑", tag: "石", color: "#9aa0a8", sprite: "assets/sprites/stonesword.webp",
-    hp: 144, atk: 13, def: 1, spd: 100, size: 24, cd: 0.55, lifesteal: 0, reach: 32, draw: 1.2, thorns: 0.25, weapon: null,
+    hp: 144, atk: 14, def: 1, spd: 100, size: 24, cd: 0.55, lifesteal: 0, reach: 32, draw: 1.2, thorns: 0.25, weapon: null,
     skills: [{ type: "rage", cd: 7, dur: 5, mul: 1.88 }] },
   pan:            { name: "平底锅", tag: "锅", color: "#5a5f6b", sprite: "assets/sprites/pan.webp",
     hp: 276, atk: 12, def: 3, spd: 70, size: 32, cd: 0.8, lifesteal: 0, draw: 1.15, stunHit: { p: 0.25, t: 0.6 }, weapon: null,
@@ -1047,13 +1048,13 @@ const CHARACTERS = {
     skills: [{ type: "dash", cd: 5.5, dur: 0.35, mul: 2.2 }, { type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   longbow:        { name: "弓", tag: "弓", color: "#a9805a", sprite: "assets/sprites/longbow.webp",
     hp: 78, atk: 0, def: 0, spd: 95, size: 24, cd: 0.5, lifesteal: 0,
-    draw: 1.3, weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 19, size: 5, count: 1, pierce: 1 },
-    skills: [{ type: "volley", name: "箭雨", cd: 6, count: 5, dmg: 12 }] },
+    draw: 1.3, weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 26, size: 5, count: 1, pierce: 1 },
+    skills: [{ type: "volley", name: "箭雨", cd: 6, count: 5, dmg: 13 }] },
   shield:         { name: "盾牌", tag: "盾", color: "#8a97a8", sprite: "assets/sprites/shield.webp",
     hp: 216, atk: 6, def: 2, spd: 95, size: 28, cd: 0.7, lifesteal: 0, draw: 1.15, weapon: null,
     skills: [{ type: "heal", cd: 6, amount: 22, radius: 130, self: true }, { type: "shield", name: "守护", cd: 8, amount: 120, dur: 5, ally: true, radius: 150 }] },
   goldsword:      { name: "黄金剑", tag: "金", color: "#f2c14e", sprite: "assets/sprites/goldsword.webp",
-    hp: 90, atk: 19, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.2, recoil: 0.1, killHeal: 18, weapon: null,
+    hp: 90, atk: 25, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.2, recoil: 0.15, killHeal: 18, weapon: null,
     skills: [{ type: "rage", cd: 6, dur: 4.4, mul: 2.13 }] },
   boomerang:      { name: "回旋镖", tag: "镖", color: "#d8a05a", sprite: "assets/sprites/boomerang.webp",
     hp: 108, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
@@ -1068,7 +1069,7 @@ const CHARACTERS = {
     skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 60, knock: 620 }] },
   netheritesword: { name: "下界合金剑", tag: "合金", color: "#8a6fd8", sprite: "assets/sprites/netheritesword.webp",
     hp: 320, atk: 20, def: 3, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1, alloy: true,
-    draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 40, thick: 6, spin: 6.2, dmg: 19, hitCd: 0.28, knock: 90 },
+    draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 48, thick: 8, spin: 6.2, dmg: 120, hitCd: 0.28, knock: 90 },
     skills: [{ type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   tnt:            { name: "TNT", tag: "T", color: "#e0584a", sprite: "assets/sprites/tnt.webp",
     hp: 108, atk: 0, def: 0, spd: 85, size: 26, cd: 0.5, lifesteal: 0, draw: 1.1, deathBoom: { radius: 150, dmg: 70 },
@@ -1076,7 +1077,7 @@ const CHARACTERS = {
     skills: [{ type: "burst", cd: 7, radius: 150, dmg: 83, knock: 700 }] },
   enchbook:       { name: "附魔书", tag: "书", color: "#b06fd8", sprite: "assets/sprites/enchbook.webp",
     hp: 132, atk: 7, def: 0, spd: 100, size: 22, cd: 0.6, lifesteal: 0, draw: 1.15, weapon: null,
-    skills: [{ type: "enchant", name: "附魔·锋利", cd: 6, dur: 9999, dmgMul: 1.3, spdMul: 1.15, radius: 320 }, { type: "shield", name: "附魔·保护", cd: 10, amount: 42, dur: 4, ally: true }] },
+    skills: [{ type: "enchant", name: "附魔·锋利", cd: 10, dur: 9999, dmgMul: 1.3, spdMul: 1.15, radius: 320 }, { type: "shield", name: "附魔·保护", cd: 10, amount: 42, dur: 4, ally: true }] },
   fishingrod:     { name: "钓鱼竿", tag: "竿", color: "#7ec8f7", sprite: "assets/sprites/fishingrod.webp",
     hp: 120, atk: 6, def: 0, spd: 95, size: 22, cd: 0.7, lifesteal: 0, draw: 1.2, weapon: null,
     fish: { castT: 3.2, biteMin: 2.8, biteMax: 6.0, cd: 12, hpMul: 0.5, atkMul: 0.5, max: 2 }, skills: [] },
@@ -1087,11 +1088,11 @@ const CHARACTERS = {
     hp: 300, atk: 9, def: 1, spd: 55, size: 24, cd: 0.8, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
     craft: { need: 3, range: 130 } },
   obsidian:       { name: "黑曜石", tag: "曜", color: "#7a5fd0", sprite: "assets/sprites/obsidian.webp",
-    hp: 380, atk: 11, def: 3, spd: 48, size: 26, cd: 0.8, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    portal: { cd: 11, life: 12 } },
+    hp: 380, atk: 13, def: 3, spd: 48, size: 26, cd: 0.8, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
+    rift: { cd: 12, range: 430, radius: 115, pullT: 1.0, dmg: 36, knock: 380 } },
   redstone:       { name: "红石工程师", tag: "红", color: "#e5484d", sprite: "assets/sprites/redstone.webp",
     hp: 170, atk: 9, def: 0, spd: 82, size: 22, cd: 0.6, lifesteal: 0, draw: 1.15, weapon: null, skills: [],
-    trap: { cd: 8, max: 2, life: 24, dmg: 16, radius: 80, knock: 460 } },
+    trap: { cd: 5, max: 6, life: 45, linkR: 250, dmg: 16, radius: 80, knock: 460, shotDmg: 9 } },
   enderman:       { name: "末影人", tag: "影", color: "#8a7bd8", sprite: "assets/sprites/enderman.webp",
     hp: 185, atk: 15, def: 0, spd: 108, size: 23, cd: 0.55, lifesteal: 0, draw: 1.4, weapon: null, skills: [],
     carry: { cd: 9 } },
@@ -1104,7 +1105,7 @@ const CHARACTERS = {
   dummy:          { name: "训练人偶", tag: "偶", color: "#e8e0cc", sprite: "assets/sprites/dummy.webp",
     hp: 600, atk: 0, def: 0, spd: 30, size: 27, cd: 0.5, lifesteal: 0, draw: 1.1, regen: 2, weapon: null, skills: [] },
   hajimi:         { name: "哈基米", tag: "哈", color: "#e8a34c", sprite: "assets/sprites/hajimi.webp",
-    hp: 84, atk: 11, def: 0, spd: 145, size: 22, cd: 0.45, lifesteal: 0, draw: 1.15, weapon: null,
+    hp: 100, atk: 13, def: 0, spd: 145, size: 22, cd: 0.45, lifesteal: 0.5, draw: 1.15, weapon: null,
     skills: [{ type: "dash", name: "曼波冲刺", cd: 4.5, dur: 0.35, mul: 2.2 }, { type: "rage", name: "哈基米之舞", cd: 8, dur: 4, mul: 1.8, spdMul: 1.25 }] },
   pandahead:      { name: "火影熊猫", tag: "影", color: "#dfe3ea", sprite: "assets/sprites/pandahead.webp",
     hp: 132, atk: 11, def: 0, spd: 105, size: 24, cd: 0.55, lifesteal: 0, draw: 1.3, weapon: null,
@@ -1164,7 +1165,7 @@ const INTROS = {
   fishingrod: "愿者上钩——钓上来的都是小一号的。",
   kurumi: "FX，简单！……诶，我的钱呢？",
   craftingtable: "材料管够，现合成现用。",
-  obsidian: "门开好了，对面请进。",
+  obsidian: "都聚过来，我送你们一程。",
   redstone: "线我埋好了，就等谁踩一脚。",
   enderman: "你建的？现在是我的了。",
   foreman: "嗯嗯嗯——开工！",
@@ -1185,9 +1186,10 @@ const INTROS = {
 function describe(c) {
   const p = [c.weapon ? (c.wname || WEAPON_NAMES[c.weapon.type]) : ((c.atk > 0 || (c.skills || []).length) ? "近战碰撞" : "无攻击 · 展示道具")];
   (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
-  if (c.recoil) p.push("卷刃：砍中敌人，自己也掉 10% 生命（金剑太软）");
+  if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
+  if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
-  if (c.grow) p.push("赛博功德：敌方放群嘲 / 控制技能时自动敲一下攒功德，满 10 点「敲完不生气」净化全队负面（破防 / 易伤 / 减速 / 灼烧）；倒下时剩余功德变成全队治疗");
+  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——敌方放群嘲 / 控制时每只木鱼各 +1 进池，自己敲木鱼 / 开佛光也 +1；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
@@ -1199,11 +1201,11 @@ function describe(c) {
   if (c.latch) p.push(`咬住不撒口：每 ${c.latch.cd} 秒扑向最近的敌人咬住 ${c.latch.dur} 秒，贴着每秒吸走 ${c.latch.dps} 点血回给自己，被咬的人会被拖慢；她被眩晕就松口`);
   if (c.hiss) p.push(`哈气：攻击时对面前敌人哈气，击退并眩晕 ${c.hiss.stun} 秒（每 ${c.hiss.cd} 秒一次）`);
   if (c.laughCycle) p.push(`捧腹大笑·AI 跑偏：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，范围每次随机畸变 0.6–1.8 倍（平均略大），身材也跟着变；对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退；队友全倒下时「无依无靠」范围翻倍`);
-  if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」");
+  if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」；附魔可叠加：一层 +30% 伤害 / +15% 速度，最多 10 层，永久不掉，她专挑层数最少的队友附（冷却 10 秒）");
   if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +20% / 跌 −15%），钱越多伤害越高（200 / 400 / 800 三档成长）；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈——牛市翻倍、金币雨，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
-  if (c.portal) p.push("传送门：每 11 秒开一对门（同时只有一对，重开先关旧门）：入口在自己脚下，出口落在最近的敌人前方 120 的集结点；只有队友能钻、她自己不钻，门开稳 0.8 秒才生效，钻一次冷却 1.6 秒；自身防爆，爆炸只吃 45% 伤害");
-  if (c.trap) p.push("布线：朝敌人方向铺一整条红石电路——压力板 + 地上红石线 + 活塞（最多同时 2 条，存 24 秒）；敌人踩中压力板，信号沿线跑约 0.3 秒，活塞那头猛地推出：周围敌人受伤并被弹飞（一次性，推完她再铺）");
+  if (c.rift) p.push("虚空裂隙：每 12 秒在最密的敌群头上撕开裂隙——先把范围内敌人吸成一团（1 秒），再塌缩炸开（36 伤 + 向外弹飞）；自身防爆，爆炸只吃 45% 伤害");
+  if (c.trap) p.push("电路网：轮流摆压力板 / 活塞 / 发射器 / 中继器（最多 6 个，存 45 秒），相距 250 内自动连成一张网（地上有红线相连）；敌人踩中任一压力板，整张网的活塞和发射器按信号先后一起开火——网越大伤害越高（最高 +50%）；中继器能把网拉得更远；压力板踩完 4 秒后能再触发");
   if (c.carry) p.push("搬运：每 9 秒瞬移到一个敌方建筑旁把它偷成自家的；没建筑就瞬移到远处敌人背后捅一刀（160% 伤害）；挨打有 22% 概率瞬移到攻击者背后脱身");
   if (c.build) p.push("嗯嗯嗯：盖前哨站（135 范围队友每秒回 5 血，站有 160 血、存 26 秒）；站没了（到期或被炸坏）铁傀儡出来护场整整 1 分钟");
   if (c.crew) p.push("蓝色围挡：在自己身前立一面围挡挡路分割战场——只挡敌人，自己人随便穿；不会自己消失，敌人撞上两次才拆（撞过一次会开裂）；烂尾楼：越盖越高（最高 5 层），盖满或自己倒下就塌——层数越高砸得越狠");
@@ -1314,7 +1316,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     hp: c.hp, maxHp: c.hp, cd: Math.random() * c.cd, hit: 0, alive: true, dead: 0,
     ang: Math.random() * 6.28, wcd: 0.3 + Math.random() * 0.5, auraT: Math.random() * 0.5, bh: new Map(),
     sk: (c.skills || []).map(s => s.cd * (0.3 + Math.random() * 0.5)),
-    shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1, enchT: 0, enchMul: 1, enchSpd: 1, enchName: "", fishPhase: 0, fishT: 0, fishCdT: 2, fishX: 0, fishY: 0, fished: false, fishOwner: null,
+    shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1, enchT: 0, enchMul: 1, enchSpd: 1, enchName: "", enchStacks: 0, fishPhase: 0, fishT: 0, fishCdT: 2, fishX: 0, fishY: 0, fished: false, fishOwner: null,
     burnT: 0, burnDps: 0, burnAcc: 0, burnSrc: null, lastSrc: null, dashT: 0, dashMul: 1,
     swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0, laughT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
     fuseT: 0, fuseSkill: -1, ghostT: 0, phase: Math.random() * 6.28, // 苦力怕引线 / dash 残影计时 / 浮动相位
@@ -1332,7 +1334,7 @@ function makeUnit(team, cid, c, x, y, dir) {
 
 function spawn() {
   const { W, H } = CONFIG;
-  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
+  Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddha: null, dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset();
   bgmPlay();   // 开战：背景音乐起
   const mid = setup.map === "random" ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : setup.map;
@@ -1434,12 +1436,28 @@ function drop(kind, x, y, team) { game.drops.push({ kind, x: x + (Math.random() 
 function cleanseTeam(team) {   // 净化：清全队可清除负面（减速 / 易伤 / 破防 / 质问标记 / 灼烧）
   for (const a of game.units) { if (!a.alive || a.team !== team) continue; a.slowT = 0; a.slowMul = 1; a.vulnT = 0; a.poT = 0; a.poName = ""; a.markT = 0; a.burnT = 0; a.burnDps = 0; }
 }
-function gainMerit(m) {   // 电子木鱼·赛博功德：攒满 10 点「敲完不生气」净化全队
-  m.merit = Math.min(10, (m.merit || 0) + 1);
-  if (m.merit >= 10) { m.merit = 0; cleanseTeam(m.team); ring(m.x, m.y, m.r, 240, "#ffd23e", 0.6, 4); floatText(m.x, m.y - m.r - 16, "敲完不生气", "skill", { color: "#ffd23e", big: true }); SFX.char("muyu"); }
-  else floatText(m.x, m.y - m.r - 22, "功德+1", "heal", { color: "#ffd23e" });
+function meritPool(team) { let v = 0; for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) v = Math.max(v, a.merit || 0); return v; }   // 功德共享池：同队木鱼共用一个数（取最大值防漂移）
+function setMeritPool(team, v) { for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) a.merit = v; }
+function addMerit(team, n, anchor) {   // 功德进共享池：所有同队木鱼的数字同步跳动；每跨过 25 的整数倍净化全队一次；攒满 100 → 佛祖降临，池子清空
+  anchor = anchor || game.units.find(a => a.alive && a.cid === "muyu" && a.team === team);
+  const old = meritPool(team), nv = old + n;
+  if (nv >= 100) { setMeritPool(team, 0); summonBuddha(team); return; }
+  setMeritPool(team, nv);
+  if (Math.floor(nv / 25) > Math.floor(old / 25) && anchor) { cleanseTeam(team); ring(anchor.x, anchor.y, anchor.r, 240, "#ffd23e", 0.6, 4); floatText(anchor.x, anchor.y - anchor.r - 16, "敲完不生气", "skill", { color: "#ffd23e", big: true }); SFX.char("muyu"); }
+  else if (anchor) floatText(anchor.x, anchor.y - anchor.r - 22, `功德+${n}`, "heal", { color: "#ffd23e" });
 }
-function onControlCast(caster) { for (const m of game.units) if (m.alive && m.cid === "muyu" && m.team !== caster.team) gainMerit(m); }   // 敌方放群嘲/控制技能：对面的木鱼自动敲一下攒功德
+function summonBuddha(team) {   // 佛祖降临：12 秒——全场敌队每秒吃一道佛光（8 点），金光法阵罩住战场
+  const ms = game.units.filter(a => a.alive && a.team === team);
+  let x = CONFIG.W / 2, y = CONFIG.H / 2; if (ms.length) { x = ms.reduce((q, a) => q + a.x, 0) / ms.length; y = ms.reduce((q, a) => q + a.y, 0) / ms.length; }
+  game.buddha = { team, t: 12, tick: 0, x, y, beams: [] };
+  for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) floatText(a.x, a.y - a.r - 26, "佛祖降临！", "skill", { color: "#ffd23e", big: true });
+  ring(x, y, 20, 430, "#ffd23e", 0.9, 6); ring(x, y, 10, 260, "#fff3b0", 0.7, 4); SFX.buddha();
+}
+function gainMerit(m) { addMerit(m.team, 1, m); }   // 旧入口保留，实际走共享池
+function onControlCast(caster) {   // 敌方放群嘲/控制：对面每只木鱼各敲一下进共享池——木鱼越多攒得越快
+  const teams = new Set(); for (const m of game.units) if (m.alive && m.cid === "muyu" && m.team !== caster.team) teams.add(m.team);
+  for (const tm of teams) addMerit(tm, game.units.filter(a => a.alive && a.cid === "muyu" && a.team === tm).length);
+}
 function applyDrop(u, d) {   // 拾取掉落物（弹弓走弹药逻辑，在拾取循环里单独处理）
   if (d.kind === "gold") { u.shield = Math.max(u.shield, 35); u.shieldT = Math.max(u.shieldT, 4); floatText(u.x, u.y - u.r - 14, "金锭护盾", "heal", { color: "#f2c14e" }); }
   else if (d.kind === "melon") healUnit(u, 30);
@@ -1472,7 +1490,7 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
   }
   if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);
   if (src && src !== u && src.cid === "netheritesword" && src.alive) { healUnit(src, Math.round(src.maxHp * 0.25)); src.invulnT = Math.max(src.invulnT || 0, 1.2); ring(src.x, src.y, src.r, src.r + 30, "#8a6fd8", 0.5, 3); }   // 下界合金·饮血：击杀回 25% 血 + 1.2 秒无敌，越杀越勇   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
-  if (u.cid === "muyu" && u.merit > 0) { for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, u.merit * 3); u.merit = 0; }   // 木鱼·回向：倒下时剩余功德变成全队治疗
+  if (u.cid === "muyu") { const pv = Math.max(meritPool(u.team), u.merit || 0); if (pv > 0) for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, Math.min(60, pv)); }   // 木鱼·回向：倒下时共享功德池变全队治疗（上限 60；池子不清空，其他木鱼还同步着）
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
   if (src && src !== u) SFX.char(src.cid);
 }
@@ -1711,7 +1729,7 @@ function canCast(u, s) {
     case "burst":  return !!nearestEnemy(u, s.radius * 0.9);
     case "rage":   return u.rageT <= 0 && !!nearestEnemy(u, 240);
     case "launch": return !!nearestEnemy(u, 430);
-    case "enchant": return game.units.some(a => a.alive && a.team === u.team && a !== u && a.enchT <= 0 && Math.hypot(a.x - u.x, a.y - u.y) < (s.radius || 320) + a.r);
+    case "enchant": return game.units.some(a => a.alive && a.team === u.team && a !== u && (a.enchStacks || 0) < 10);   // 叠加版：只要还有没叠满的队友就能出手（cast 里专挑层数最少的）
     case "volley": return !!nearestEnemy(u, (u.c.weapon && u.c.weapon.range) || 380);
     case "summon": return u.hp < u.maxHp * (s.needHpBelow || 1) && game.units.filter(a => a.alive && a.summon && a.cid === u.cid && a.team === u.team).length < (s.max || 1) && !!nearestEnemy(u, 320);   // 又通又通：残血且分身没满才召唤
     case "slam":   return !!nearestEnemy(u, 300);
@@ -1728,6 +1746,7 @@ function applyDash(u, s) {   // 冲刺本体（从 cast 拆出：skillStep 的�
 }
 
 function cast(u, s) {
+  if (u.cid === "muyu" && (s.type === "heal" || s.type === "shield")) addMerit(u.team, 1, u);   // 木鱼敲一次/开一次佛光：功德 +1 进共享池
   SFX.char(u.cid);
   floatText(u.x, u.y - u.r - 16, s.name || SKILL_NAMES[s.type], "skill");
   if (s.type === "dash") {
@@ -1772,10 +1791,10 @@ function cast(u, s) {
     for (let i = 0; i < 8; i++) out.push({ x: u.x + (Math.random() - 0.5) * u.r * 1.5, y: u.y + u.r * 0.6, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 45, t: 0, life: 0.45, size: 3 + Math.random() * 2.5, color: ["#ff5a3c", "#ff8a3c", "#ffd23e"][i % 3], type: "flame", grav: -60 });
     addParts(out);
   } else if (s.type === "enchant") {
-    // 附魔：给最近的未附魔队友上附魔（伤害 + 速度提升，紫光缠身）
-    let best = null, bd = 1e9;
-    for (const a of game.units) { if (!a.alive || a.team !== u.team || a === u || a.enchT > 0) continue; const d = Math.hypot(a.x - u.x, a.y - u.y); if (d < bd) { bd = d; best = a; } }
-    if (best) { best.enchT = s.dur; best.enchMul = s.dmgMul || 1.3; best.enchSpd = s.spdMul || 1.15; best.enchName = ENCH_AFFINITY[best.cid] || (s.name || "附魔").replace(/^附魔·/, "");   floatText(best.x, best.y - best.r - 16, "附魔！", "skill"); ring(best.x, best.y, best.r, best.r + 26, "#c77dff", 0.5, 3); SFX.shield(); }
+    // 附魔·叠加（用户定案）：能对同一个人一直叠——专挑层数最少的队友（同层取最近），一层 +30% 伤害 / +15% 速度，最多 10 层，永久不掉；代价是出手变慢（冷却 10 秒）
+    let best = null, bd = 1e9, bs = 1e9;
+    for (const a of game.units) { if (!a.alive || a.team !== u.team || a === u) continue; const st2 = a.enchStacks || 0; if (st2 >= 10) continue; const d = Math.hypot(a.x - u.x, a.y - u.y); if (st2 < bs || (st2 === bs && d < bd)) { bs = st2; bd = d; best = a; } }
+    if (best) { best.enchStacks = bs + 1; best.enchT = s.dur; best.enchMul = 1 + ((s.dmgMul || 1.3) - 1) * best.enchStacks; best.enchSpd = 1 + ((s.spdMul || 1.15) - 1) * best.enchStacks; best.enchName = ENCH_AFFINITY[best.cid] || (s.name || "附魔").replace(/^附魔·/, "");   floatText(best.x, best.y - best.r - 16, best.enchStacks > 1 ? `附魔 ×${best.enchStacks}` : "附魔！", "skill"); ring(best.x, best.y, best.r, best.r + 26, "#c77dff", 0.5, 3); SFX.shield(); }
   } else if (s.type === "volley") {   // 箭雨（弓）：朝最近的敌人扇形射出一排箭
     const t = nearestEnemy(u, (u.c.weapon && u.c.weapon.range) || 380);
     if (t && u.c.weapon) fire(u, t, { ...u.c.weapon, count: s.count || 5, spread: 0.5, dmg: s.dmg });
@@ -2056,36 +2075,29 @@ function step(dt) {
         if (best) { u.craftCount -= C.need; u.craftCdT = 4; best.enchT = 12; best.enchMul = 1.35; best.enchSpd = 1.1; best.enchName = "合成"; ring(best.x, best.y, best.r, best.r + 26, "#f2c14e", 0.5, 3); SFX.shield(); }
       }
     }
-    if (u.c.portal) {   // 黑曜石·传送门：同时只留一对（重开先关旧门）；入口在自己脚下，出口落在最近的敌人朝自己方向 120 的集结点——队友钻过去是集结突袭，不是贴脸送人头
-      const P = u.c.portal;
+    if (u.c.rift) {   // 黑曜石·虚空裂隙（重做，用户：旧传送门太弱）：在最密的敌群头上撕开裂隙——先吸成一团，再塌缩炸开
+      const R = u.c.rift;
       u.portalT -= dt;
       if (u.portalT <= 0) {
-        const e = nearestEnemy(u, 99999);
-        if (!e) { u.portalT = 1; }
-        else {
-          u.portalT = P.cd;
-          for (let i = game.structs.length - 1; i >= 0; i--) if (game.structs[i].kind === "portal" && game.structs[i].owner === u) game.structs.splice(i, 1);   // 关掉自己上一对门
-          const d = Math.hypot(u.x - e.x, u.y - e.y) || 1;
-          const bx = Math.max(24, Math.min(CONFIG.W - 24, e.x + (u.x - e.x) / d * 120)), by = Math.max(24, Math.min(CONFIG.H - 24, e.y + (u.y - e.y) / d * 120));
-          const pa = { kind: "portal", x: u.x, y: u.y, team: u.team, owner: u, t: P.life, armT: 0.8 }, pb = { kind: "portal", x: bx, y: by, team: u.team, owner: u, t: P.life, armT: 0.8 };
-          pa.pair = pb; pb.pair = pa; game.structs.push(pa, pb);
-          ring(u.x, u.y, 8, 34, "#b388ff", 0.5, 3); ring(bx, by, 8, 34, "#b388ff", 0.5, 3);
-        }
+        let bx = 0, by = 0, bn = 0;
+        for (const e of game.units) { if (!e.alive || e.team === u.team) continue; if (Math.hypot(e.x - u.x, e.y - u.y) > R.range + R.radius) continue; let n = 0; for (const t of game.units) if (t.alive && t.team !== u.team && Math.hypot(t.x - e.x, t.y - e.y) < R.radius) n++; if (n > bn) { bn = n; bx = e.x; by = e.y; } }
+        if (!bn) { u.portalT = 1; }
+        else { u.portalT = R.cd; game.structs.push({ kind: "rift", x: bx, y: by, team: u.team, owner: u, t: R.pullT + 0.05, radius: R.radius, dmg: R.dmg, knock: R.knock, blasted: false }); ring(bx, by, 10, R.radius, "#7a5fd0", 0.5, 3); }
       }
     }
-    if (u.c.trap) {   // 红石工程师·布线：朝敌人方向铺一整条电路——压力板（输入）—红石线—活塞（输出），板和活塞隔约 110
+    if (u.c.trap) {   // 红石工程师·电路网（重做，用户：各种组件联动成体系）：轮流摆压力板 → 活塞 → 发射器 → 中继器，贴着上一个组件朝敌人延伸；组件相距 ≤250 自动连网
       const T = u.c.trap;
       u.trapCdT -= dt;
-      const mineT = game.structs.filter(st => st.kind === "circuit" && st.owner === u).length;
-      if (u.trapCdT <= 0 && mineT < T.max) {
+      const mine = game.structs.filter(st => st.kind === "rc" && st.owner === u);
+      if (u.trapCdT <= 0 && mine.length < T.max) {
         const e = nearestEnemy(u, 99999);
-        if (e) { u.trapCdT = T.cd; const d = Math.hypot(e.x - u.x, e.y - u.y) || 1, nx = (e.x - u.x) / d, ny = (e.y - u.y) / d, dist = Math.min(d * 0.4, 170);
-          const px = Math.max(20, Math.min(CONFIG.W - 20, u.x + nx * dist)), py = Math.max(20, Math.min(CONFIG.H - 20, u.y + ny * dist));
-          let qx = px - ny * 58, qy = py + nx * 58;   // 活塞摆在压力板侧面 58：踩板的人就在活塞跟前，一推一个准
-          if (qx < 20 || qx > CONFIG.W - 20 || qy < 20 || qy > CONFIG.H - 20) { qx = px + ny * 58; qy = py - nx * 58; }
-          qx = Math.max(20, Math.min(CONFIG.W - 20, qx)); qy = Math.max(20, Math.min(CONFIG.H - 20, qy));
-          game.structs.push({ kind: "circuit", x: px, y: py, px2: qx, py2: qy, team: u.team, owner: u, t: T.life, dmg: T.dmg, radius: T.radius, knock: T.knock, fireT: -1 });
-          sparks(px, py, 5, ["#e5484d", "#ffb3b8"], 40, 0.35, 1.8, "spark", 0); sparks(qx, qy, 5, ["#b08954", "#e8c33c"], 40, 0.35, 1.8, "spark", 0);
+        if (e) { u.trapCdT = T.cd; u.rcSeq = u.rcSeq || 0;
+          const sub = ["plate", "piston", "disp", "rep"][u.rcSeq % 4]; u.rcSeq++;
+          const anchor = mine.length ? mine[mine.length - 1] : u;
+          const d = Math.hypot(e.x - anchor.x, e.y - anchor.y) || 1, nx = (e.x - anchor.x) / d, ny = (e.y - anchor.y) / d, side = (u.rcSeq % 2 ? 1 : -1) * 44;
+          const px = Math.max(20, Math.min(CONFIG.W - 20, anchor.x + nx * 130 - ny * side)), py = Math.max(20, Math.min(CONFIG.H - 20, anchor.y + ny * 130 + nx * side));
+          game.structs.push({ kind: "rc", sub, x: px, y: py, team: u.team, owner: u, t: T.life, cdT: 0, fireT: -1, dmgMul: 1 });
+          sparks(px, py, 5, ["#e5484d", "#ffb3b8"], 40, 0.35, 1.8, "spark", 0);
         }
       }
     }
@@ -2093,7 +2105,7 @@ function step(dt) {
       const CY = u.c.carry;
       u.carryCdT -= dt;
       if (u.carryCdT <= 0) {
-        const targets = game.structs.filter(st => st.team !== u.team && st.kind !== "portal");
+        const targets = game.structs.filter(st => st.team !== u.team && st.kind !== "rift");
         if (targets.length) { const st = targets[Math.floor(Math.random() * targets.length)]; u.carryCdT = CY.cd;
           sparks(u.x, u.y, 10, ["#8a7bd8", "#b388ff"], 90, 0.4, 2, "spark", 0);
           u.x = Math.max(u.r, Math.min(CONFIG.W - u.r, st.x + (Math.random() - 0.5) * 30)); u.y = Math.max(u.r, Math.min(CONFIG.H - u.r, st.y + (Math.random() - 0.5) * 30));
@@ -2412,6 +2424,11 @@ function step(dt) {
     }
   }
   structStep(dt);
+  if (game.buddha) { const B = game.buddha; B.t -= dt; B.tick += dt; B.beams = B.beams.filter(b => (b.t += dt) < 0.34);   // 佛祖降临推进：花瓣金尘飘落，每秒给每个敌人落一道佛光
+    if (Math.random() < dt * 9) sparks(B.x + (Math.random() - 0.5) * 320, B.y - 130 + Math.random() * 70, 1, ["#ffd23e", "#ffb3d9", "#fff3b0"], 24, 1.7, 3, "spark", 55);
+    if (B.tick >= 1) { B.tick -= 1; const srcM = game.units.find(a => a.alive && a.cid === "muyu" && a.team === B.team) || null;
+      for (const e of game.units) { if (!e.alive || e.team === B.team) continue; B.beams.push({ x: e.x, y: e.y, t: 0 }); dealDamage(srcM, e, 8, { noCrit: true, noHook: true }); } }
+    if (B.t <= 0) game.buddha = null; }
   if (aliveTeams.size <= 1 && game.winner === null) {
     game.winner = aliveTeams.size ? [...aliveTeams][0] : -1;
     game.endT = 2.2;   // 终局先停 2.2 秒：看清最后一击和获胜横幅，再由 frame 倒计时触发结算
@@ -2419,34 +2436,40 @@ function step(dt) {
 }
 
 
-function structStep(dt) {   // 战场建筑推进：传送门 / 压力板陷阱 / 前哨站 / 蓝围挡 / 烂尾楼
+function triggerNet(plate) {   // 红石联动：从被踩的压力板出发，沿 250 连通范围一跳跳点亮整张网；执行端（活塞 / 发射器）按跳数延迟依次开火，网越大伤害越高（+10%/多余组件，最高 +50%）
+  const seen = new Map([[plate, 0]]), q = [plate];
+  while (q.length) { const cur = q.shift(), hop = seen.get(cur); for (const o of game.structs) { if (o.kind !== "rc" || o.team !== plate.team || seen.has(o)) continue; if (Math.hypot(o.x - cur.x, o.y - cur.y) <= 250) { seen.set(o, hop + 1); q.push(o); } } }
+  const mul = Math.min(1.5, 1 + 0.1 * Math.max(0, seen.size - 2));
+  for (const [o, hop] of seen) if ((o.sub === "piston" || o.sub === "disp") && o.fireT < 0) { o.fireT = 0.12 + hop * 0.15; o.dmgMul = mul; }
+  return seen.size;
+}
+
+function structStep(dt) {   // 战场建筑推进：虚空裂隙 / 红石电路网 / 前哨站 / 蓝围挡 / 烂尾楼
   for (let i = game.structs.length - 1; i >= 0; i--) {
     const st = game.structs[i];
     st.t -= dt;
     let dead = st.t <= 0;
-    if (st.kind === "portal") {
-      if (dead && st.pair) st.pair.t = Math.min(st.pair.t, 0.1);
-      if (st.armT > 0) st.armT -= dt;   // 刚开的门先稳 0.8 秒，免得脚下有人被莫名其妙吸走
-      if (!dead && !(st.armT > 0)) for (const u of game.units) {
-        if (!u.alive || u.portalCdT > 0 || !st.pair || u.team !== st.team || u === st.owner) continue;   // 只有本队能钻，门主自己不钻（她是锚点）
-        if (Math.hypot(u.x - st.x, u.y - st.y) < 24 + u.r * 0.4) {
-          u.x = st.pair.x + (Math.random() - 0.5) * 10; u.y = st.pair.y + (Math.random() - 0.5) * 10; u.portalCdT = 1.6;
-          sparks(u.x, u.y, 10, ["#b388ff", "#7a5fd0"], 120, 0.4, 2.2, "spark", 0); SFX.shield();
-          break;
-        }
+    if (st.kind === "rift") {
+      if (!st.blasted) {   // 吸入阶段：范围内的敌人被拖向裂隙中心（越靠边吸得越狠）
+        for (const u of game.units) { if (!u.alive || u.team === st.team) continue; const dx = st.x - u.x, dy = st.y - u.y, d = Math.hypot(dx, dy) || 1; if (d < st.radius + u.r) { const pull = 680 * (1 - d / (st.radius + u.r) * 0.45); u.vx += dx / d * pull * dt; u.vy += dy / d * pull * dt; if (Math.random() < dt * 5) sparks(u.x, u.y, 1, ["#7a5fd0", "#b388ff"], 30, 0.4, 2, "spark", 0); } }
+        if (st.t <= 0.06) { st.blasted = true; dead = true; boomFx(st.x, st.y, st.radius, false); SFX.boom(); ring(st.x, st.y, 12, st.radius, "#b388ff", 0.4, 4);   // 塌缩：炸开 + 向外弹飞
+          for (const u of game.units) { if (!u.alive || u.team === st.team) continue; const dx = u.x - st.x, dy = u.y - st.y, d = Math.hypot(dx, dy) || 1; if (d < st.radius + u.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, u, st.dmg, { noCrit: true, knock: { nx: dx / d, ny: dy / d, f: st.knock } }); } }
       }
-    } else if (st.kind === "circuit") {
-      if (!dead && st.fireT < 0) for (const u of game.units) {   // 敌人踩板：电路通电，信号开始沿红石线跑
-        if (!u.alive || u.team === st.team) continue;
-        if (Math.hypot(u.x - st.x, u.y - st.y) < 22 + u.r * 0.4) { st.fireT = 0.32; SFX.hit(); break; }
-      }
-      if (!dead && st.fireT >= 0) {   // 信号到头：活塞猛地推出——活塞周围的敌人受伤 + 被弹飞（一次性电路，推完就拆）
+    } else if (st.kind === "rc") {
+      if (st.cdT > 0) st.cdT -= dt;
+      if (!dead && st.fireT >= 0) {   // 信号到达：执行端开火（伤害已按网络规模放大）
         st.fireT -= dt;
-        if (st.fireT < 0) {
-          ring(st.px2, st.py2, 10, st.radius, "#e5484d", 0.35, 3); SFX.boom();
-          for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.px2, t.y - st.py2) || 1; if (d < st.radius + t.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, t, st.dmg, { noCrit: true, knock: { nx: (t.x - st.px2) / d, ny: (t.y - st.py2) / d, f: st.knock } }); }
-          dead = true;
+        if (st.fireT < 0) { const T2 = (st.owner && st.owner.c && st.owner.c.trap) || { dmg: 16, radius: 80, knock: 460, shotDmg: 9 };
+          if (st.sub === "piston") { ring(st.x, st.y, 10, T2.radius, "#e5484d", 0.35, 3); SFX.boom();
+            for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.x, t.y - st.y) || 1; if (d < T2.radius + t.r) dealDamage(st.owner && st.owner.alive ? st.owner : null, t, Math.round(T2.dmg * st.dmgMul), { noCrit: true, knock: { nx: (t.x - st.x) / d, ny: (t.y - st.y) / d, f: T2.knock } }); }
+          } else if (st.sub === "disp") { let e = null, ed = 1e9; for (const t of game.units) { if (!t.alive || t.team === st.team) continue; const d = Math.hypot(t.x - st.x, t.y - st.y); if (d < ed) { ed = d; e = t; } }
+            if (e) { for (let k = 0; k < 3; k++) { const a = Math.atan2(e.y - st.y, e.x - st.x) + (k - 1) * 0.14; game.shots.push({ x: st.x, y: st.y, vx: Math.cos(a) * 540, vy: Math.sin(a) * 540, r: 5, dmg: Math.round(T2.shotDmg * st.dmgMul), team: st.team, src: st.owner && st.owner.alive ? st.owner : null, color: "#e5484d", pierce: 0, hit: new Set(), life: 1.3, effect: null, kind: null }); } SFX.shoot(); }
+          }
         }
+      }
+      if (!dead && st.sub === "plate" && st.cdT <= 0 && st.fireT < 0) for (const u of game.units) {   // 敌人踩板：点亮整张网（板子不消失，4 秒后能再踩）
+        if (!u.alive || u.team === st.team) continue;
+        if (Math.hypot(u.x - st.x, u.y - st.y) < 22 + u.r * 0.4) { triggerNet(st); st.cdT = 4; SFX.hit(); break; }
       }
     } else if (st.kind === "outpost") {
       st.healAcc = (st.healAcc || 0) + dt;
@@ -2790,7 +2813,7 @@ function drawUnit(u) {
   }
   if (u.alive && u.enchT > 0 && u.enchName) {   // 附魔标记：MC 物品栏风小框（深紫黑底 + 紫色渐变边），文字带附魔流光扫过，像原版 MC 的附魔光泽
     ctx.save(); ctx.font = "700 10px " + FONT; try { ctx.letterSpacing = "1px"; } catch (e) {}
-    const tw = ctx.measureText(u.enchName).width, bw2 = tw + 13, bh2 = 15, bx = x - bw2 / 2, by = y + r + 5;
+    const dispName = u.enchName + (u.enchStacks > 1 ? "×" + u.enchStacks : ""); const tw = ctx.measureText(dispName).width, bw2 = tw + 13, bh2 = 15, bx = x - bw2 / 2, by = y + r + 5;
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw2, bh2, 3); else ctx.rect(bx, by, bw2, bh2);
     ctx.fillStyle = "rgba(16,0,16,.92)"; ctx.fill();
     const bg2 = ctx.createLinearGradient(0, by, 0, by + bh2);
@@ -2799,7 +2822,7 @@ function drawUnit(u) {
     const gp3 = ((game.time * 0.7) % 1.8) - 0.4, cl = v => Math.min(1, Math.max(0, v));
     const tg = ctx.createLinearGradient(x - tw / 2, 0, x + tw / 2, 0);
     tg.addColorStop(0, "#d8b4fe"); tg.addColorStop(cl(gp3 - 0.18), "#d8b4fe"); tg.addColorStop(cl(gp3), "#ffffff"); tg.addColorStop(cl(gp3 + 0.18), "#d8b4fe"); tg.addColorStop(1, "#d8b4fe");
-    ctx.fillStyle = tg; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.enchName, x, by + bh2 / 2 + 0.5);
+    ctx.fillStyle = tg; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(dispName, x, by + bh2 / 2 + 0.5);
     ctx.restore();
   }
   if (u.alive) {   // 状态可视化：攒下的东西都画在身上——碎石 / 爆炸层数 / 经验 / 功德 / 钻石增伤，不靠弹字
@@ -2807,7 +2830,7 @@ function drawUnit(u) {
     if (u.shardCount > 0) for (let i = 0; i < u.shardCount; i++) { const a = game.time * 1.8 + i * (Math.PI * 2 / Math.max(3, u.shardCount)), sx2 = x + Math.cos(a) * (r + 7), sy2 = y + Math.sin(a) * (r + 7) * 0.6 - 2; ctx.fillStyle = "#b9c4ce"; ctx.beginPath(); ctx.moveTo(sx2, sy2 - 4); ctx.lineTo(sx2 + 3, sy2 + 3); ctx.lineTo(sx2 - 3, sy2 + 3); ctx.closePath(); ctx.fill(); }
     if (u.boomStacks > 0) for (let i = 0; i < u.boomStacks; i++) { const a = -game.time * 2.4 + i * (Math.PI * 2 / 5), sx2 = x + Math.cos(a) * (r + 6), sy2 = y + Math.sin(a) * (r + 6) * 0.6 - 2; ctx.fillStyle = i % 2 ? "#ff9f43" : "#ff6b35"; ctx.beginPath(); ctx.arc(sx2, sy2, 2.6, 0, Math.PI * 2); ctx.fill(); }
     if (u.cid === "enchbook" && u.xp > 0) { const n = Math.min(8, u.xp); for (let i = 0; i < n; i++) { ctx.fillStyle = "#7ee83d"; ctx.beginPath(); ctx.arc(x - (n - 1) * 4 + i * 8, y - r - 12 + Math.sin(game.time * 3 + i) * 1.5, 2.4, 0, Math.PI * 2); ctx.fill(); } }
-    if (u.cid === "muyu" && u.merit > 0) for (let i = 0; i < u.merit; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 9)); ctx.fillStyle = "#ffd23e"; ctx.beginPath(); ctx.arc(x - Math.cos(a) * (r + 8), y - Math.sin(a) * (r + 8) - 2, 2.3, 0, Math.PI * 2); ctx.fill(); }
+    if (u.cid === "muyu" && u.merit > 0) { const dn = Math.min(10, Math.ceil(u.merit / 10)); for (let i = 0; i < dn; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 9)); ctx.fillStyle = "#ffd23e"; ctx.beginPath(); ctx.arc(x - Math.cos(a) * (r + 8), y - Math.sin(a) * (r + 8) - 2, 2.3, 0, Math.PI * 2); ctx.fill(); } }
     if (u.poName && u.poT > 0) { ctx.save(); ctx.font = "bold 10px " + FONT; ctx.textAlign = "center"; ctx.fillStyle = "#ffb3b8"; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 3; const nm = u.poName; ctx.strokeText(nm, x, y - r - 24); ctx.fillText(nm, x, y - r - 24); ctx.restore(); }   // 被扒了账号：头顶顶着土味名
     if (u.cid === "hajimi" && u.humStacks > 0) for (let i = 0; i < u.humStacks; i++) { ctx.fillStyle = "#ffd94d"; ctx.beginPath(); ctx.arc(x + (i - 1) * 9, y - r - 13, 2.6, 0, Math.PI * 2); ctx.fill(); }   // 哼唱层数：金点攒满 3 颗爆发
     if (u.diaT > 0) for (let i = 0; i < 4; i++) { const a = game.time * 3 + i * 1.7, sx2 = x + Math.cos(a) * (r + 3), sy2 = y + Math.sin(a) * (r + 3); ctx.fillStyle = "rgba(94,234,255,.9)"; ctx.fillRect(sx2 - 1.6, sy2 - 1.6, 3.2, 3.2); }
@@ -2911,25 +2934,21 @@ function draw() {
   // 战场建筑：传送门 / 压力板 / 前哨站 / 围挡 / 烂尾楼
   for (const st of game.structs) {
     ctx.save();
-    if (st.kind === "portal") {
-      const pu = 1 + 0.12 * Math.sin(game.time * 5 + st.x);
-      ctx.globalAlpha = st.armT > 0 ? 0.35 : 0.85; ctx.fillStyle = "#2a1650"; ctx.beginPath(); ctx.ellipse(st.x, st.y, 15 * pu, 19 * pu, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = "#b388ff"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(st.x, st.y, 15 * pu, 19 * pu, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(220,190,255,.8)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(st.x, st.y, 8 * pu, 11 * pu, game.time * 2 % 6.28, 0, Math.PI * 1.4); ctx.stroke();
-    } else if (st.kind === "circuit") {
-      const dxl = st.px2 - st.x, dyl = st.py2 - st.y, len = Math.hypot(dxl, dyl) || 1, ux = dxl / len, uy = dyl / len;
-      const powered = st.fireT >= 0;
-      ctx.strokeStyle = powered ? "rgba(255,70,70,.95)" : "rgba(190,40,45,.55)"; ctx.lineWidth = 2.4; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -game.time * 14;
-      ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(st.px2, st.py2); ctx.stroke(); ctx.setLineDash([]);
-      if (powered) { const pr = 1 - Math.max(0, st.fireT) / 0.32, sxp = st.x + dxl * pr, syp = st.y + dyl * pr; ctx.fillStyle = "#ffe95e"; ctx.beginPath(); ctx.arc(sxp, syp, 4.4, 0, Math.PI * 2); ctx.fill(); }   // 信号光点沿线跑向活塞
-      ctx.fillStyle = "#6a7078"; ctx.fillRect(st.x - 9, st.y - 9, 18, 18);   // 压力板
-      ctx.fillStyle = Math.floor(game.time * 2) % 2 ? "#e5484d" : "#ff8a8e"; ctx.beginPath(); ctx.arc(st.x, st.y, 3.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(229,72,77,.35)"; ctx.lineWidth = 1; ctx.strokeRect(st.x - 9, st.y - 9, 18, 18);
-      ctx.save(); ctx.translate(st.px2, st.py2); ctx.rotate(Math.atan2(uy, ux));   // 活塞：头朝压力板方向，通电瞬间伸出
-      ctx.fillStyle = "#8d9299"; ctx.fillRect(-10, -10, 20, 20);
-      ctx.fillStyle = "#c9a86a"; ctx.fillRect(-16 - (powered ? 5 : 0), -7, 7, 14);
-      ctx.strokeStyle = "#565b61"; ctx.lineWidth = 1.4; ctx.strokeRect(-10, -10, 20, 20);
-      ctx.restore();
+    if (st.kind === "rift") {   // 虚空裂隙：紫色范围圈 + 旋转的裂口 + 黑心
+      const pu = 1 + 0.1 * Math.sin(game.time * 6);
+      ctx.globalAlpha = 0.13; ctx.fillStyle = "#7a5fd0"; ctx.beginPath(); ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(179,136,255,.7)"; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.lineDashOffset = game.time * 34; ctx.beginPath(); ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      for (let k = 0; k < 3; k++) { const a0 = game.time * 2.8 + k * 2.1; ctx.strokeStyle = "#b388ff"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(st.x, st.y, 24 * pu, a0, a0 + 4.2); ctx.stroke(); }
+      ctx.fillStyle = "#1c0b38"; ctx.beginPath(); ctx.arc(st.x, st.y, 10 * pu, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#e3d0ff"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(st.x, st.y, 10 * pu, 0, Math.PI * 2); ctx.stroke();
+    } else if (st.kind === "rc") {   // 红石组件：先画网线（只往序号更大的组件连，避免重复画），再画组件本体
+      const idx = game.structs.indexOf(st);
+      for (let j = idx + 1; j < game.structs.length; j++) { const o = game.structs[j]; if (o.kind !== "rc" || o.team !== st.team) continue; if (Math.hypot(o.x - st.x, o.y - st.y) <= 250) { const hot = st.fireT >= 0 || o.fireT >= 0; ctx.strokeStyle = hot ? "rgba(255,70,70,.95)" : "rgba(190,40,45,.45)"; ctx.lineWidth = hot ? 2.6 : 2; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -game.time * 16; ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(o.x, o.y); ctx.stroke(); ctx.setLineDash([]); } }
+      const hot2 = st.fireT >= 0;
+      if (st.sub === "plate") { ctx.fillStyle = "#6a7078"; ctx.fillRect(st.x - 9, st.y - 9, 18, 18); ctx.fillStyle = st.cdT > 0 ? "#8a4b4e" : (Math.floor(game.time * 2) % 2 ? "#e5484d" : "#ff8a8e"); ctx.beginPath(); ctx.arc(st.x, st.y, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "rgba(229,72,77,.35)"; ctx.lineWidth = 1; ctx.strokeRect(st.x - 9, st.y - 9, 18, 18); }
+      else if (st.sub === "piston") { ctx.fillStyle = "#8d9299"; ctx.fillRect(st.x - 10, st.y - 10, 20, 20); ctx.fillStyle = "#c9a86a"; ctx.fillRect(st.x - 10, st.y - 16 - (hot2 ? 4 : 0), 20, 7); ctx.strokeStyle = hot2 ? "#ff5252" : "#565b61"; ctx.lineWidth = 1.4; ctx.strokeRect(st.x - 10, st.y - 10, 20, 20); }
+      else if (st.sub === "disp") { ctx.fillStyle = "#3a3f45"; ctx.fillRect(st.x - 10, st.y - 10, 20, 20); ctx.strokeStyle = hot2 ? "#ff5252" : "#22252a"; ctx.lineWidth = 1.6; ctx.strokeRect(st.x - 10, st.y - 10, 20, 20); ctx.fillStyle = "#0c0d10"; ctx.beginPath(); ctx.arc(st.x, st.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#e5484d"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(st.x, st.y, 5, 0, Math.PI * 2); ctx.stroke(); }
+      else { ctx.fillStyle = "#7a5c38"; ctx.fillRect(st.x - 3, st.y - 4, 6, 12); ctx.fillStyle = hot2 ? "#ff6b6b" : "#e5484d"; ctx.beginPath(); ctx.arc(st.x, st.y - 8, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "rgba(229,72,77,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(st.x, st.y - 8, 6.5, 0, Math.PI * 2); ctx.stroke(); }   // 中继器：小柱 + 红石火把头
     } else if (st.kind === "outpost") {
       ctx.globalAlpha = 0.06; ctx.fillStyle = game.teams[st.team] ? game.teams[st.team].color : "#ffffff"; ctx.beginPath(); ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       ctx.fillStyle = "#7a5c38"; ctx.fillRect(st.x - 17, st.y - 6, 34, 18);
@@ -3066,6 +3085,18 @@ function draw() {
     } else {
       ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.5, p.size * (1 - k * 0.5)), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
+  }
+  if (game.buddha) { const B = game.buddha, bx = B.x, by = B.y - 150, fadeIn = Math.min(1, (12 - B.t) / 0.7), fadeOut = Math.min(1, B.t / 1.2);   // 佛祖降临·法相：旋转佛光 + 双金环 + 金身「佛」字，脚下法阵，佛光光柱砸在每个敌人头上
+    const al = 0.95 * Math.max(0.15, Math.min(fadeIn, fadeOut));
+    ctx.save(); ctx.globalAlpha = al * 0.4; ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 2; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -game.time * 22; ctx.beginPath(); ctx.arc(B.x, B.y, 120, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    for (const bm of B.beams) { const bk = bm.t / 0.34; ctx.save(); ctx.globalAlpha = al * (1 - bk) * 0.85; const grd = ctx.createLinearGradient(bm.x, bm.y - 190, bm.x, bm.y); grd.addColorStop(0, "rgba(255,210,62,0)"); grd.addColorStop(1, "rgba(255,233,94,.95)"); ctx.fillStyle = grd; ctx.fillRect(bm.x - 7 - bk * 5, bm.y - 190, 14 + bk * 10, 190); ctx.fillStyle = "rgba(255,243,176,.9)"; ctx.beginPath(); ctx.ellipse(bm.x, bm.y, 16 + bk * 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(bx, by); ctx.globalAlpha = al;
+    for (let k = 0; k < 12; k++) { const a = game.time * 0.35 + k * Math.PI / 6; ctx.strokeStyle = "rgba(255,210,62,.55)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.lineTo(Math.cos(a) * 76, Math.sin(a) * 76); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,190,40,.16)"; ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 57, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 26; ctx.fillStyle = "#ffe95e"; ctx.font = "900 50px 'STKaiti','KaiTi',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("佛", 0, 3);
     ctx.restore();
   }
   // 技能圈
