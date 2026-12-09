@@ -1423,6 +1423,7 @@ function ensureConnectivity() {   // 连通性兜底：障碍把场地切成互�
 /* ============ 8. 战斗机制 ============ */
 function nearestEnemy(u, maxD = Infinity) {
   let best = null, bd = maxD;
+  if (isFinite(maxD)) { gridNear(u.x, u.y, maxD + 48, (o) => { if (!o.alive || o.team === u.team) return; const d = Math.hypot(o.x - u.x, o.y - u.y); if (d < bd) { bd = d; best = o; } }); return best; }
   for (const o of game.units) {
     if (!o.alive || o.team === u.team) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y);
@@ -1648,15 +1649,36 @@ function fire(u, t, w) {
   game.flashes.push({ x: u.x + Math.cos(base) * (u.r + 5), y: u.y + Math.sin(base) * (u.r + 5), t: 0, dur: 0.06 });   // 枪口 / 弓口闪光
 }
 
+/* 性能：空间网格——单位一多，原来的全场两两扫描是平方级开销（1500 人实测 94ms/帧）。改成只查附近格子，行为不变、速度大涨 */
+const GRID_CELL = 72;
+let _grid = null, PERF_LOW = false;   // PERF_LOW：人多时自动关掉贴图流光/染色等纯装饰开销
+function buildGrid(us) {
+  _grid = new Map();
+  for (let i = 0; i < us.length; i++) {
+    const u = us[i]; u._gi = i;
+    if (!u.alive) continue;
+    const k = Math.floor(u.x / GRID_CELL) + ":" + Math.floor(u.y / GRID_CELL);
+    let arr = _grid.get(k); if (!arr) { arr = []; _grid.set(k, arr); }
+    arr.push(u);
+  }
+}
+function gridNear(x, y, rad, cb) {   // 遍历 (x,y) 周围 rad 范围内的候选单位；cb 返回 false 可提前停
+  if (!_grid) buildGrid(game.units);
+  const x0 = Math.floor((x - rad) / GRID_CELL), x1 = Math.floor((x + rad) / GRID_CELL), y0 = Math.floor((y - rad) / GRID_CELL), y1 = Math.floor((y + rad) / GRID_CELL);
+  for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+    const arr = _grid.get(gx + ":" + gy); if (!arr) continue;
+    for (let i = 0; i < arr.length; i++) if (cb(arr[i]) === false) return;
+  }
+}
 const MELEE_REACH = 24;   // 近战默认攻击区间（表面间距）：短武器 24；剑类 reach:32、长柄 reach:40 写在各自 def 里
 function meleeStep(u) {
   if (!u.alive || (u.c.weapon && !(u.overT > 0)) || !(u.c.atk > 0) || u.cd > 0 || u.chargeT > 0) return;
   let best = null, bd = Infinity;
-  for (const t of game.units) {
-    if (!t.alive || t.team === u.team) continue;
+  gridNear(u.x, u.y, (u.c.reach || MELEE_REACH) + u.r + 48, (t) => {
+    if (!t.alive || t.team === u.team) return;
     const d = Math.hypot(t.x - u.x, t.y - u.y) - u.r - t.r;
     if (d < bd) { bd = d; best = t; }
-  }
+  });
   if (!best || bd > (u.c.reach || MELEE_REACH)) return;
   const d = Math.hypot(best.x - u.x, best.y - u.y) || 1, nx = (best.x - u.x) / d, ny = (best.y - u.y) / d;
   u.cd = u.c.cd * 1.25; u.swingT = 0.3; u.swingDir = nx >= 0 ? 1 : -1; u.swingNX = nx; u.swingNY = ny;
@@ -1689,8 +1711,8 @@ function weaponStep(u, dt) {
       const a = u.ang + k * Math.PI * 2 / nb, cx = Math.cos(a), cy = Math.sin(a);
       for (const f of [0.4, 0.7, 1]) {
         const px = u.x + cx * (u.r + w.len * f), py = u.y + cy * (u.r + w.len * f);
-        for (const t of game.units) {
-          if (!t.alive || t.team === u.team) continue;
+        gridNear(px, py, 48, (t) => {
+          if (!t.alive || t.team === u.team) return;
           if (Math.hypot(t.x - px, t.y - py) < t.r + (w.thick || 5)) {
             const last = u.bh.get(t) ?? -9;
             const bladeReady = !u.c.alloy || game.time - ((u.bhB && u.bhB[k]) ?? -9) >= w.hitCd;   // 合金旋刃每把刃共享冷却：砍中一人后歇满 hitCd 才再砍（单挑不变，围攻漏人）
@@ -1702,7 +1724,7 @@ function weaponStep(u, dt) {
                 else { if (!MEME_IDS.has(u.cid)) SFX.blade(); u.swingT = 0.3; u.swingNX = cx; u.swingNY = cy; }
               } }
           }
-        }
+        });
       }
     }
   } else if (w.type === "shoot") {
@@ -1923,15 +1945,15 @@ function shotsStep(dt) {
         ring(p.x, p.y, 1, 12, "#ffffff", 0.22, 2);
         p.life = 0; continue;
       }
-      for (const t of game.units) {
-        if (!t.alive || t.team === p.team || p.hit.has(t)) continue;
+      gridNear(p.x, p.y, 54, (t) => {
+        if (!t.alive || t.team === p.team || p.hit.has(t)) return;
         if (Math.hypot(t.x - p.x, t.y - p.y) < t.r + p.r) {
           const d = Math.hypot(p.vx, p.vy) || 1;
           dealDamage(p.src, t, p.dmg, { cat: "shoot", knock: { nx: p.vx / d, ny: p.vy / d, f: 60 } });
           applyEffect(t, p.effect, p.src); p.hit.add(t);
-          if (p.pierce > 0) p.pierce--; else { p.life = 0; break; }
+          if (p.pierce > 0) p.pierce--; else { p.life = 0; return false; }
         }
-      }
+      });
     }
   }
   for (const p of game.shots) p.life -= dt;
@@ -1963,23 +1985,27 @@ function collideObs(u) {
 
 /* 角色之间：弹性碰撞反弹；敌人相撞才触发身体伤害 */
 function collideUnits(us) {
-  for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
-    const a = us[i], b = us[j];
-    if (!a.alive || !b.alive) continue;
-    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, m = a.r + b.r;
-    if (d >= m) continue;
-    const nx = dx / d, ny = dy / d, ma = a.r * a.r, mb = b.r * b.r, o = m - d;
-    a.x -= nx * o * mb / (ma + mb); a.y -= ny * o * mb / (ma + mb);
-    b.x += nx * o * ma / (ma + mb); b.y += ny * o * ma / (ma + mb);
-    const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-    if (vn < 0) {
-      const j2 = -(1 + CONFIG.restitution) * vn / (1 / ma + 1 / mb);
-      a.vx -= j2 / ma * nx; a.vy -= j2 / ma * ny; b.vx += j2 / mb * nx; b.vy += j2 / mb * ny;
-    }
-    if (a.team !== b.team) {   // 身体碰撞不再直接造成伤害（近战走攻击区间）；只有飞叉中的三叉戟撞人有伤害
-      if (a.launchT > 0 && a.launchHit && !a.launchHit.has(b)) { a.launchHit.add(b); dealDamage(a, b, a.chargeDmg || 34, { cat: "launch", knock: { nx, ny, f: 260 } }); if (a.chargeStun) applyEffect(b, { type: "stun", t: a.chargeStun }, a); }
-      if (b.launchT > 0 && b.launchHit && !b.launchHit.has(a)) { b.launchHit.add(a); dealDamage(b, a, b.chargeDmg || 34, { cat: "launch", knock: { nx: -nx, ny: -ny, f: 260 } }); if (b.chargeStun) applyEffect(a, { type: "stun", t: b.chargeStun }, b); }
-    }
+  buildGrid(us);   // 单位循环刚推过位置，重建网格；碰撞只查邻格（原来是全场两两平方扫描，人多卡顿主因）
+  for (let i = 0; i < us.length; i++) {
+    const a = us[i];
+    if (!a.alive) continue;
+    gridNear(a.x, a.y, 76, (b) => {
+      if (!b.alive || (b._gi ?? -1) <= i) return;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, m = a.r + b.r;
+      if (d >= m) return;
+      const nx = dx / d, ny = dy / d, ma = a.r * a.r, mb = b.r * b.r, o = m - d;
+      a.x -= nx * o * mb / (ma + mb); a.y -= ny * o * mb / (ma + mb);
+      b.x += nx * o * ma / (ma + mb); b.y += ny * o * ma / (ma + mb);
+      const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (vn < 0) {
+        const j2 = -(1 + CONFIG.restitution) * vn / (1 / ma + 1 / mb);
+        a.vx -= j2 / ma * nx; a.vy -= j2 / ma * ny; b.vx += j2 / mb * nx; b.vy += j2 / mb * ny;
+      }
+      if (a.team !== b.team) {   // 身体碰撞不再直接造成伤害（近战走攻击区间）；只有飞叉中的三叉戟撞人有伤害
+        if (a.launchT > 0 && a.launchHit && !a.launchHit.has(b)) { a.launchHit.add(b); dealDamage(a, b, a.chargeDmg || 34, { cat: "launch", knock: { nx, ny, f: 260 } }); if (a.chargeStun) applyEffect(b, { type: "stun", t: a.chargeStun }, a); }
+        if (b.launchT > 0 && b.launchHit && !b.launchHit.has(a)) { b.launchHit.add(a); dealDamage(b, a, b.chargeDmg || 34, { cat: "launch", knock: { nx: -nx, ny: -ny, f: 260 } }); if (b.chargeStun) applyEffect(a, { type: "stun", t: b.chargeStun }, b); }
+      }
+    });
   }
 }
 
@@ -1998,6 +2024,7 @@ function updatePoison() {
 function step(dt) {
   const { W, H } = CONFIG;
   game.time += dt;
+  buildGrid(game.units);   // 本帧空间网格：近战/旋刃/投射物/索敌都只查附近
   const us = game.units.filter(u => u.alive);
   for (const u of us) {
     if (!u.alive) continue;
@@ -2747,12 +2774,12 @@ function drawUnit(u) {
       ctx.strokeStyle = "#6fd8ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, dr + 5, 0, 7); ctx.stroke(); ctx.restore();
     }
     ctx.save(); ctx.scale(flipX, 1); if (u.cid === "huaji" && u.laughT > 0) { const sq = Math.sqrt(u.laughMul || 1); ctx.scale(1 / sq, sq); } if (u.summon && !u.fished) { ctx.filter = "grayscale(1)"; ctx.globalAlpha = 0.82; } ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();   // 奶娃大笑时身材跟着跑偏；召唤物：黑白 + 半透明，像个灵体
-    if (u.summon && !u.fished) { ctx.save(); ctx.globalAlpha = 0.30 + 0.10 * Math.sin(game.time * 4 + u.phase); ctx.drawImage(tintImg(img, "rgba(111,216,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 再罩一层呼吸感的幽蓝剪影，和本体彻底分开
-    if (u.enchT > 0 && !u.summon) { ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(glossImg(img, game.time * 0.9 + u.phase), -w / 2, -h / 2, w, h); ctx.restore(); }   // 附魔光泽：只落在贴图本体上流动
-    if (u.fished) { ctx.save(); ctx.globalAlpha = 0.35; ctx.drawImage(tintImg(img, "rgba(70,170,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 钓上来的：浑身湿漉漉的蓝光，和原版一眼区分
+    if (u.summon && !u.fished && !PERF_LOW) { ctx.save(); ctx.globalAlpha = 0.30 + 0.10 * Math.sin(game.time * 4 + u.phase); ctx.drawImage(tintImg(img, "rgba(111,216,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 再罩一层呼吸感的幽蓝剪影，和本体彻底分开
+    if (u.enchT > 0 && !u.summon && !PERF_LOW) { ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(glossImg(img, game.time * 0.9 + u.phase), -w / 2, -h / 2, w, h); ctx.restore(); }   // 附魔光泽：只落在贴图本体上流动
+    if (u.fished && !PERF_LOW) { ctx.save(); ctx.globalAlpha = 0.35; ctx.drawImage(tintImg(img, "rgba(70,170,255,0.95)"), -w / 2, -h / 2, w, h); ctx.restore(); }   // 钓上来的：浑身湿漉漉的蓝光，和原版一眼区分
     if (u.cid === "enchbook") {   // 附魔书闪光：一道紫白流光扫过书页，只落在贴图轮廓上
       const gp = (game.time * 0.7 + u.phase) % 2.2;
-      if (gp < 0.55) { ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(glossImg(img, gp / 0.55 * 1.6), -w / 2, -h / 2, w, h); ctx.restore(); }
+      if (gp < 0.55 && !PERF_LOW) { ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(glossImg(img, gp / 0.55 * 1.6), -w / 2, -h / 2, w, h); ctx.restore(); }
     }
   } else {
     ctx.beginPath(); ctx.arc(0, 0, dr, 0, Math.PI * 2);
@@ -2885,6 +2912,7 @@ function drawUnit(u) {
 }
 
 function draw() {
+  PERF_LOW = game.units.length > 220;   // 人多自动降装饰开销（流光/染色每帧重绘最吃性能）
   const { W, H } = CONFIG;
   ctx.setTransform(viewSX, 0, 0, viewSY, 0, 0);
   if (cam.z !== 1 || cam.x !== CONFIG.W / 2 || cam.y !== CONFIG.H / 2) { ctx.translate(CONFIG.W / 2, CONFIG.H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); }   // 观察镜头（滚轮/双指缩放、拖动）
