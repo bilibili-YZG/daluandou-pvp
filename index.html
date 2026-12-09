@@ -1694,7 +1694,7 @@ function dealDamage(src, t, base, o = {}) {
     if (src.enchT > 0 && src.enchName === "引雷" && Math.random() < 0.25) { if (t.cid === "creeper") t.charged = true; dealDamage(src, t, 15, { noCrit: true, noHook: true }); floatText(t.x, t.y - t.r - 20, "⚡", "skill", { color: "#ffe95e" }); }
     if (t.cid === "watermelon" && src.markBy === t && src.markT > 0 && t.rebutCdT <= 0) { t.rebutCdT = 4; t.invulnT = 1; dealDamage(t, src, 18, { noCrit: true, noHook: true }); floatText(t.x, t.y - t.r - 20, "反驳！", "skill", { color: "#ffd23e" }); }
   }
-  if (t.cid === "sunxiao" && src && src !== t && dmg > 0) sunPoolSet(t.team, Math.min(100, sunPool(t.team) + Math.max(1, Math.round(dmg / 1.2))));   // 孙笑川被动：同队共享抽象池，按挨打伤害攒（约挨 120 总伤害攒满）
+  if (t.cid === "sunxiao" && src && src !== t && dmg > 0 && !o.noHook) sunPoolSet(t.team, Math.min(100, sunPool(t.team) + Math.max(1, Math.round(dmg / 1.2))));   // 孙笑川被动：同队共享抽象池，按挨打伤害攒（约挨 120 总伤害攒满）；环境跳伤（佛光/领域磨血）不喂池，不然孙笑川军团里领域永远抢来抢去、音频被反复打断
   if (t.cid === "sunxiao" && t.hp > 0 && sunPool(t.team) >= 100) tryTeamDomain(t.team);   // 池满：本队血最多的孙笑川当场展开领域
   if (t.hp <= 0) { kill(t); if (src && src !== t && src.alive) { src.kills++; if (src.c.killHeal) healUnit(src, src.c.killHeal); if (src.c.execute && preHp < t.maxHp * 0.25) src.execCount = (src.execCount || 0) + 1; } }   // 击杀回血（黄金剑 killHeal）；铁剑处决计数（攒满 3 次召铁傀儡）
   return dmg;
@@ -2494,7 +2494,7 @@ function step(dt) {
       if (game.domain && game.domain.owner === u) tickDomain(u, dt);
     }
     if (game.domain && (!game.domain.owner || !game.domain.owner.alive)) {   // 领域主人死了：同队还有活着的孙笑川就传位接梦（血最多的接），全队孙笑川死光才收起领域、慢慢消散（用户定案）
-      const D = game.domain, heir = game.units.filter(x => x.alive && x.sun && x.team === D.team).sort((a, b) => b.hp - a.hp)[0];
+      const D = game.domain, heir = game.units.filter(x => x.alive && x.cid === "sunxiao" && x.team === D.team).sort((a, b) => b.hp - a.hp)[0];   // 单位身上没有 .sun 字段（配置在 c.sun 里）——之前过滤条件永远为空，传位从来没真正生效过，领域是靠满池秒重开装的
       if (heir) { if (D.owner) D.owner.domainT = 0; D.owner = heir; heir.domainT = D.t; floatText(heir.x, heir.y - heir.r - 24, "梦，由我来做", "#e8d8ff"); }
       else endDomain();
     }
@@ -3532,9 +3532,11 @@ function bgmSync() { if (!BGM.el) return; BGM.el.volume = 0.30 * (save.set.bgmVo
 /* ===== 孙笑川 · 梦核领域（演出层 + 随机事件） ===== */
 function steerTo(e, x, y, dt) { const sp = Math.hypot(e.vx, e.vy); if (sp < 1) return; const want = Math.atan2(y - e.y, x - e.x), cur = Math.atan2(e.vy, e.vx); let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-3.4 * dt, Math.min(3.4 * dt, d)), na = cur + turn; e.vx = Math.cos(na) * sp; e.vy = Math.sin(na) * sp; }
 function sunSummonDogs(u, n, life) { for (let i = 0; i < n; i++) { const d = makeUnit(u.team, "dogfan", AUX_DEFS.dogfan, u.x + (i === 0 ? -34 : 34), u.y + 14, Math.random() * 6.28); d.summon = true; d.lifeT = life; game.units.push(d); ring(d.x, d.y, d.r, d.r + 22, "#c9a86a", 0.4, 2); } }
-const SUNPIANO = { el: null, ctx: null, lp: null, g: null,
+const SUNPIANO = { el: null, ctx: null, lp: null, g: null, _pt: null,
   play() { try {
+    if (this._pt) { clearTimeout(this._pt); this._pt = null; }   // 取消上一次 stop 排的延迟 pause，不然新领域钢琴放 1 秒就被旧计时器掐死
     if (!this.el) { this.el = new Audio("assets/bgm/piano5.mp3"); this.el.loop = true; }
+    if (this.el && !this.el.paused && this.g && this.g.gain.value > 0.05) { if (this.ctx && this.ctx.state === "suspended") this.ctx.resume(); return; }   // 抢领域：钢琴正放着，无缝续播，不重置音量/滤波
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) { const pr = this.el.play(); if (pr && pr.catch) pr.catch(() => {}); return; }
     if (!this.ctx) { this.ctx = new AC(); const src = this.ctx.createMediaElementSource(this.el); this.lp = this.ctx.createBiquadFilter(); this.lp.type = "lowpass"; this.g = this.ctx.createGain(); src.connect(this.lp); this.lp.connect(this.g); this.g.connect(this.ctx.destination); }
@@ -3544,17 +3546,17 @@ const SUNPIANO = { el: null, ctx: null, lp: null, g: null,
     this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); this.g.gain.linearRampToValueAtTime(0.35 + 0.45 * (save.set.bgmVol ?? 0.8), t + 1.2);
     const pr = this.el.play(); if (pr && pr.catch) pr.catch(() => {});   // 不回零：第二次开领域接着上次停下的地方放
   } catch { } },
-  stop() { try { if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 1.1); const el = this.el; setTimeout(() => { try { el.pause(); } catch { } }, 1200); } else this.el.pause(); } catch { } },
-  kill() { try { if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); } this.el.pause(); } catch { } }
+  stop() { try { if (!this.el) return; if (this._pt) clearTimeout(this._pt); if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 1.1); const el = this.el; this._pt = setTimeout(() => { this._pt = null; try { el.pause(); } catch { } }, 1200); } else this.el.pause(); } catch { } },
+  kill() { try { if (this._pt) { clearTimeout(this._pt); this._pt = null; } if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); } this.el.pause(); } catch { } }
 };
 /* 领域音频状态机（用户严格定案）：
    开领域：音效渐闷 + 战歌渐弱消失 + 钢琴响起（由闷转清）；
    关领域：音效恢复清亮 + 钢琴渐渐消失，钢琴没了之后战歌才渐回来；
    对局结束 / 离开战斗：所有效果立即全清，不留尾巴。 */
-let _bgmResumeTimer = null;
-function domainAudioOn() { if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(true); SUNPIANO.play(); bgmFade(false); }
-function domainAudioOff() { SFX.domainMuffle(false); SUNPIANO.stop(); if (_bgmResumeTimer) clearTimeout(_bgmResumeTimer); _bgmResumeTimer = setTimeout(() => { _bgmResumeTimer = null; if (!game.domain) bgmFade(true); }, 1250); }
-function domainAudioKill() { if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(false); SUNPIANO.kill(); }
+let _bgmResumeTimer = null, _domAudioOn = false;
+function domainAudioOn() { _domAudioOn = true; if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(true); SUNPIANO.play(); bgmFade(false); }
+function domainAudioOff() { _domAudioOn = false; SFX.domainMuffle(false); SUNPIANO.stop(); if (_bgmResumeTimer) clearTimeout(_bgmResumeTimer); _bgmResumeTimer = setTimeout(() => { _bgmResumeTimer = null; if (!game.domain) { SFX.domainMuffle(false); bgmFade(true); } }, 1250); }
+function domainAudioKill() { _domAudioOn = false; if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(false); SUNPIANO.kill(); }
 let _bgmFadeTimer = null;
 function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐回
   if (!BGM.el) return;
@@ -3588,6 +3590,7 @@ function sunPool(team) { game.sunPool = game.sunPool || {}; return game.sunPool[
 function sunPoolSet(team, v) { game.sunPool = game.sunPool || {}; game.sunPool[team] = v; for (const x of game.units) if (x.cid === "sunxiao" && x.team === team) x.absVal = v; }   // 同队孙笑川共享抽象池（甲），absVal 只是每只的镜像显示
 function tryTeamDomain(team) {   // 甲：同队共享池，满池由本队血最多的孙笑川开；丙：敌方领域开满 3 秒后可抢，抢成对方保留 50 池
   if (sunPool(team) < 100) return;
+  if (!game.domain && game.domainGapT > 0) return;   // 上一个领域刚散 2 秒内不重开（防特效/钢琴闪断、音频恢复被打断）；抢领域时场上有领域，不受这条限制
   if (game.domain) {
     if (game.domain.team === team) return;
     const D = game.domain;
@@ -3617,13 +3620,15 @@ function endDomain() {
   if (!game.domain) return;
   if (game.domain.owner) game.domain.owner.domainT = 0;
   game.domain = null;
+  game.domainGapT = 2;
   domainVisual(false); domainAudioOff();
 }
 function domainTeardown() { domainVisual(false); domainAudioKill(); }   // 离开战斗/开新局兜底：演出与音频效果立即全清，不动 game 状态
 function tickDomain(u, dt) {
   const D = game.domain; if (!D) return;
   D.t -= dt;
-  if (!u.alive || D.t <= 0) { endDomain(); return; }
+  if (D.t <= 0) { endDomain(); return; }
+  if (!u.alive) return;   // 主人刚死的那一帧：传位检查紧接着接手（同队有活孙笑川就接梦），这里不许抢先把领域收掉
   for (const e of game.units) { if (!e.alive) continue;
     if (e.team !== D.team) { if (!(e.slowMul < 0.9)) applyEffect(e, { type: "slow", t: 0.45, mul: 0.9 }, u); }
     else { e.boostMul = 1.08; if (e.boostT < 0.4) e.boostT = 0.4; e.dmgMul = 1.15; if (e.dmgMulT < 0.4) e.dmgMulT = 0.4; if (!(e.atkSpdT > 0 && e.atkSpdMul >= 1.12)) { e.atkSpdT = 0.45; e.atkSpdMul = 1.12; } }   // 领域给队友的加成：移速 +8% / 伤害 +15% / 攻速 +12%（领域期间持续刷新，用户定案「给队友加整点加成」）
@@ -4588,6 +4593,7 @@ function syncBattleUI() {
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (_domAudioOn && !game.domain) domainAudioOff();   // 看门狗：领域没了但音频还闷着（任何路径漏收）→ 当帧补恢复
   if (view === "battle") {
     if (game.winner !== null && game.endT !== null && game.endT !== undefined) {
       game.endT -= dt;
