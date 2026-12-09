@@ -1108,6 +1108,7 @@ const CHARACTERS = {
     skills: [{ type: "heal", cd: 6, amount: 22, radius: 130, self: true }, { type: "shield", name: "守护", cd: 8, amount: 120, dur: 5, ally: true, radius: 150 }] },
   goldsword:      { name: "黄金剑", tag: "金", color: "#f2c14e", sprite: "assets/sprites/goldsword.webp", unlock: "coin2",
     hp: 90, atk: 25, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.2, recoil: 0.15, killHeal: 18, weapon: null,
+    assassin: { cd: 4.8, range: 460, mul: 2.6, dur: 0.32, dmgMul: 1.6 },
     skills: [{ type: "rage", cd: 6, dur: 4.4, mul: 2.13 }] },
   boomerang:      { name: "回旋镖", tag: "镖", color: "#d8a05a", sprite: "assets/sprites/boomerang.webp", unlock: "free",
     hp: 108, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
@@ -1254,6 +1255,7 @@ function describe(c) {
   const p = [c.weapon ? (c.wname || WEAPON_NAMES[c.weapon.type]) : ((c.atk > 0 || (c.skills || []).length) ? "近战碰撞" : "无攻击 · 展示道具")];
   (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
   if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
+  if (c.assassin) p.push("金影刺杀：每 4.8 秒扑向最残的敌人（460 内），落点第一刀必定暴击且 +60% 伤害；击杀后立刻刷新——刺客本色：一刀高于钻石剑，但每一刀都在卷刃掉自己的血");
   if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
   if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼随机 +1~2 进池，自己敲木鱼 / 开佛光随机 +1~2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒：全场敌人每秒吃 8 点佛光伤害；功德一直攒、满 100 就再请一尊，可多尊同场叠加，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
@@ -1390,7 +1392,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     shield: 0, shieldT: 0, rageT: 0, rageMul: 1, slowT: 0, slowMul: 1, enchT: 0, enchMul: 1, enchSpd: 1, enchName: "", enchStacks: 0, fishPhase: 0, fishT: 0, fishCdT: 2, fishX: 0, fishY: 0, fished: false, fishOwner: null,
     absVal: 0, sunShoutT: 2.5, sunDogsT: 5, sunFaceT: 7, sunDomainCdT: 0, domainT: 0, atkSpdT: 0, atkSpdMul: 1, dmgMulT: 0, dmgMul: 1, cdRecT: 0, critDmgT: 0, drT: 0, drMul: 0, tauntLockT: 0, tauntSrc: null, watchT: 0, watchA: 0,
     burnT: 0, burnDps: 0, burnAcc: 0, burnSrc: null, lastSrc: null, dashT: 0, dashMul: 1,
-    swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, shieldPopT: 0, laughT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
+    swingT: 0, swingDir: 1, swingNX: 1, swingNY: 0, recoilT: 0, recoilA: 0, assasCdT: 3, assasBuffT: 0, shieldPopT: 0, laughT: 0,   // 动画状态：近战摆动 / 射击后坐 / 护盾弹出
     fuseT: 0, fuseSkill: -1, ghostT: 0, phase: Math.random() * 6.28, // 苦力怕引线 / dash 残影计时 / 浮动相位
     stunT: 0, windT: 0, windSkill: -1, hissCd: 0, hissShowT: 0, laughCdT: 2 + Math.random() * 3, laughStopT: 0, latchT: 0, latchUnit: null, latchCdT: 3 + Math.random() * 3, latchAcc: 0, poT: 0, poName: "", noAtkT: 0, merit: 0, humStacks: 0, humT: 0, updT: 4, form: "armor", rebutCdT: 0, invulnT: 0, execCount: 0, shardCount: 0, dura: -1, airT: 0, panHits: 0, panHitT: 0, charge2: 0, boomT: 0, charged: false, fuseT: 0, fuseCdT: 0, boomStacks: 0, boomStackT: 0, xp: 0, missNext: false, boostT: 0, boostMul: 1, diaT: 0, ammo: null, crashT: 0,   // 耄耋咬住不撒口：吸住计时 / 目标 / 冷却 / 吸血累加   // v0.6 新机制：眩晕 / 冲刺前摇 / 耄耋哈气 / 奶娃大笑周期
     age: 0, stillAcc: 0, passT: 0, lifeT: 0, summon: false, armorT: 0, markT: 0, markBy: null, markMul: 1,   // 存活计时 / 卡死检测 / 召唤物 / 霸体 / 华强标记
@@ -1618,11 +1620,14 @@ function dealDamage(src, t, base, o = {}) {
   if (src && src !== t) t.lastSrc = src;   // 记最后攻击者（击杀飘字 / 归属用）
   const preHp = t.hp;
   if (o.boom && t.cid === "netheritesword") { t.boomStacks = Math.min(5, (t.boomStacks || 0) + 1); t.boomStackT = 6; }   // 下界合金剑·防爆：吃爆炸攒狂暴层
-  const crit = !o.noCrit && Math.random() < CONFIG.critChance + (src && src.c.critUp ? src.c.critUp : 0);   // 钻石剑 critUp：暴击率额外提升
+  const assas = src && src !== t && src.assasBuffT > 0 && o.cat === "melee";   // 黄金剑刺杀：突进后第一刀必暴击（命中才消耗增益）
+  const crit = !o.noCrit && (assas || Math.random() < CONFIG.critChance + (src && src.c.critUp ? src.c.critUp : 0));   // 钻石剑 critUp：暴击率额外提升
+  if (assas) src.assasBuffT = 0;
   let dmg = base * (o.cat ? (CONFIG.dmgMul[o.cat] || 1) : 1) * (0.9 + Math.random() * 0.2) * (crit ? CONFIG.critMul + (src && src.critDmgT > 0 ? 0.1 : 0) : 1);
   if (src && src.alive && src.rageT > 0) dmg *= src.rageMul;
   if (src && src.enchT > 0) dmg *= src.enchMul;   // 附魔：伤害提升
   if (src && src.fxMul && src.fxMul !== 1) dmg *= src.fxMul;   // 久留美：资金成长 / 杠杆 / 虚弱统一倍率
+  if (assas) dmg *= src.c.assassin ? src.c.assassin.dmgMul : 1.5;   // 刺杀增伤
   if (src && src.dmgMulT > 0 && src.dmgMul && src.dmgMul !== 1) dmg *= src.dmgMul;   // 通用限时伤害倍率（领域队友加成用）
   if (src && src.cid === "netheritesword" && src.boomStacks > 0) dmg *= 1 + 0.08 * src.boomStacks;   // 防爆层数：每层 +8% 伤害
   if (src && src.diaT > 0) dmg *= 1.3;   // 钻石碎片拾取增伤
@@ -1698,7 +1703,7 @@ function dealDamage(src, t, base, o = {}) {
   }
   if (t.cid === "sunxiao" && src && src !== t && dmg > 0 && !o.noHook) sunPoolSet(t.team, Math.min(100, sunPool(t.team) + Math.max(1, Math.round(dmg / 1.2))));   // 孙笑川被动：同队共享抽象池，按挨打伤害攒（约挨 120 总伤害攒满）；环境跳伤（佛光/领域磨血）不喂池，不然孙笑川军团里领域永远抢来抢去、音频被反复打断
   if (t.cid === "sunxiao" && t.hp > 0 && sunPool(t.team) >= 100) tryTeamDomain(t.team);   // 池满：本队血最多的孙笑川当场展开领域
-  if (t.hp <= 0) { kill(t); if (src && src !== t && src.alive) { src.kills++; if (src.c.killHeal) healUnit(src, src.c.killHeal); if (src.c.execute && preHp < t.maxHp * 0.25) src.execCount = (src.execCount || 0) + 1; } }   // 击杀回血（黄金剑 killHeal）；铁剑处决计数（攒满 3 次召铁傀儡）
+  if (t.hp <= 0) { kill(t); if (src && src !== t && src.alive) { src.kills++; if (src.c.killHeal) healUnit(src, src.c.killHeal); if (src.cid === "goldsword") src.assasCdT = 0; if (src.c.execute && preHp < t.maxHp * 0.25) src.execCount = (src.execCount || 0) + 1; } }   // 击杀回血（黄金剑 killHeal）；铁剑处决计数（攒满 3 次召铁傀儡）
   return dmg;
 }
 
@@ -2434,6 +2439,22 @@ function step(dt) {
         u.updT = 9;
         if (u.form === "armor") { u.form = "block"; floatText(u.x, u.y - u.r - 18, "版本更新：惨遭削弱…", "skill", { color: "#aee9ff" }); }
         else { u.form = "armor"; u.slamBonus = 1.35; floatText(u.x, u.y - u.r - 18, "回调了！", "skill", { color: "#ffd23e" }); ring(u.x, u.y, u.r, u.r + 24, "#ffd23e", 0.5, 3); }
+      }
+    }
+    if (u.c.assassin) {   // 黄金剑·金影刺杀（刺客定位，用户定案）：扑向最残的敌人，落点第一刀必暴击 +50%；杀人刷新——伤害高于钻石剑，但打一下代价很大（卷刃 15%），自己也脆
+      const A = u.c.assassin;
+      if (u.assasBuffT > 0) u.assasBuffT -= dt;
+      u.assasCdT -= dt;
+      if (u.assasCdT <= 0 && u.dashT <= 0) {
+        let best = null, bp = 2;
+        for (const e of game.units) { if (!e.alive || e.team === u.team) continue; const d = Math.hypot(e.x - u.x, e.y - u.y); if (d > A.range || d < 100) continue; const pp = e.hp / e.maxHp; if (pp < bp) { bp = pp; best = e; } }
+        if (best) {
+          const d = Math.hypot(best.x - u.x, best.y - u.y) || 1;
+          u.vx = (best.x - u.x) / d * u.c.spd * A.mul; u.vy = (best.y - u.y) / d * u.c.spd * A.mul;
+          u.dashT = A.dur; u.dashMul = A.mul; u.assasBuffT = 1.2; u.assasCdT = A.cd;
+          game.ghosts.push({ x: u.x, y: u.y, r: u.r, c: u.c, t: 0, dur: 0.25 });
+          floatText(u.x, u.y - u.r - 16, "刺杀！", "skill", { color: "#f2c14e" });
+        } else u.assasCdT = 0.5;
       }
     }
     if (u.cid === "hajimi") {   // 哈基米·蜂蜜之歌：身边没敌人时哼唱叠层，满 3 层狂暴 + 周围队友回血；挨打清零（在 dealDamage 里清）
