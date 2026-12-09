@@ -1452,9 +1452,10 @@ function addMerit(team, n, anchor) {   // 功德进共享池：所有同队木�
 function summonBuddha(team) {   // 佛祖降临：12 秒——全场敌队每秒吃一道佛光（8 点），金光法阵罩住战场
   const ms = game.units.filter(a => a.alive && a.team === team);
   let x = CONFIG.W / 2, y = CONFIG.H / 2; if (ms.length) { x = ms.reduce((q, a) => q + a.x, 0) / ms.length; y = ms.reduce((q, a) => q + a.y, 0) / ms.length; }
-  game.buddha = { team, t: 12, tick: 0, x, y, beams: [] };
+  const sc = Math.max(0.7, Math.min(2.4, Math.hypot(CONFIG.W, CONFIG.H) / 940));   // 佛祖随场地大小缩放：场地越大佛越大（800×500 时 ≈1，最大场地封顶 2.4 倍）
+  game.buddha = { team, t: 12, tick: 0, x, y, beams: [], sc };
   for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) floatText(a.x, a.y - a.r - 26, "佛祖降临！", "skill", { color: "#ffd23e", big: true });
-  ring(x, y, 20, 430, "#ffd23e", 0.9, 6); ring(x, y, 10, 260, "#fff3b0", 0.7, 4); SFX.buddha();
+  ring(x, y, 20, 430 * sc, "#ffd23e", 0.9, 6); ring(x, y, 10, 260 * sc, "#fff3b0", 0.7, 4); SFX.buddha();
 }
 function gainMerit(m) { addMerit(m.team, 1, m); }   // 旧入口保留，实际走共享池
 function onControlCast(caster) {   // 敌方放群嘲/控制：对面每只木鱼各敲一下进共享池——木鱼越多攒得越快
@@ -3122,16 +3123,16 @@ function draw() {
     }
     ctx.restore();
   }
-  if (game.buddha) { const B = game.buddha, bx = B.x, by = B.y - 150, fadeIn = Math.min(1, (12 - B.t) / 0.7), fadeOut = Math.min(1, B.t / 1.2);   // 佛祖降临·法相：旋转佛光 + 双金环 + 金身「佛」字，脚下法阵，佛光光柱砸在每个敌人头上
+  if (game.buddha) { const B = game.buddha, sc = B.sc || 1, bx = B.x, by = Math.max(72 * sc, B.y - 150 * sc), fadeIn = Math.min(1, (12 - B.t) / 0.7), fadeOut = Math.min(1, B.t / 1.2);   // 佛祖降临·法相：旋转佛光 + 双金环 + 金身「佛」字，脚下法阵，佛光光柱砸在每个敌人头上
     const al = 0.95 * Math.max(0.15, Math.min(fadeIn, fadeOut));
-    ctx.save(); ctx.globalAlpha = al * 0.4; ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 2; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -game.time * 22; ctx.beginPath(); ctx.arc(B.x, B.y, 120, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-    for (const bm of B.beams) { const bk = bm.t / 0.34; ctx.save(); ctx.globalAlpha = al * (1 - bk) * 0.85; const grd = ctx.createLinearGradient(bm.x, bm.y - 190, bm.x, bm.y); grd.addColorStop(0, "rgba(255,210,62,0)"); grd.addColorStop(1, "rgba(255,233,94,.95)"); ctx.fillStyle = grd; ctx.fillRect(bm.x - 7 - bk * 5, bm.y - 190, 14 + bk * 10, 190); ctx.fillStyle = "rgba(255,243,176,.9)"; ctx.beginPath(); ctx.ellipse(bm.x, bm.y, 16 + bk * 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = al * 0.4; ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 2; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -game.time * 22; ctx.beginPath(); ctx.arc(B.x, B.y, 120 * sc, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    for (const bm of B.beams) { const bk = bm.t / 0.34, bl = 190 * sc; ctx.save(); ctx.globalAlpha = al * (1 - bk) * 0.85; const grd = ctx.createLinearGradient(bm.x, bm.y - bl, bm.x, bm.y); grd.addColorStop(0, "rgba(255,210,62,0)"); grd.addColorStop(1, "rgba(255,233,94,.95)"); ctx.fillStyle = grd; ctx.fillRect(bm.x - (7 + bk * 5) * sc, bm.y - bl, (14 + bk * 10) * sc, bl); ctx.fillStyle = "rgba(255,243,176,.9)"; ctx.beginPath(); ctx.ellipse(bm.x, bm.y, (16 + bk * 8) * sc, 5 * sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     ctx.save(); ctx.translate(bx, by); ctx.globalAlpha = al;
-    for (let k = 0; k < 12; k++) { const a = game.time * 0.35 + k * Math.PI / 6; ctx.strokeStyle = "rgba(255,210,62,.55)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.lineTo(Math.cos(a) * 76, Math.sin(a) * 76); ctx.stroke(); }
-    ctx.fillStyle = "rgba(255,190,40,.16)"; ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 57, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
-    if (FXIMG.buddha) { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 22; ctx.drawImage(FXIMG.buddha, -48, -46, 96, 96); ctx.shadowBlur = 0; } else { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 26; ctx.fillStyle = "#ffe95e"; ctx.font = "900 50px 'STKaiti','KaiTi',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("佛", 0, 3); }   // 有贴图画金身坐佛，没加载好先用「佛」字顶着
+    for (let k = 0; k < 12; k++) { const a = game.time * 0.35 + k * Math.PI / 6; ctx.strokeStyle = "rgba(255,210,62,.55)"; ctx.lineWidth = 5 * sc; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 46 * sc, Math.sin(a) * 46 * sc); ctx.lineTo(Math.cos(a) * 76 * sc, Math.sin(a) * 76 * sc); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,190,40,.16)"; ctx.beginPath(); ctx.arc(0, 0, 64 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 3.4 * sc; ctx.beginPath(); ctx.arc(0, 0, 57 * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 1.6 * sc; ctx.beginPath(); ctx.arc(0, 0, 48 * sc, 0, Math.PI * 2); ctx.stroke();
+    if (FXIMG.buddha) { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 22 * sc; ctx.drawImage(FXIMG.buddha, -48 * sc, -46 * sc, 96 * sc, 96 * sc); ctx.shadowBlur = 0; } else { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 26; ctx.fillStyle = "#ffe95e"; ctx.font = "900 " + Math.round(50 * sc) + "px 'STKaiti','KaiTi',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("佛", 0, 3); }   // 有贴图画金身坐佛，没加载好先用「佛」字顶着
     ctx.restore();
   }
   // 技能圈
@@ -3156,15 +3157,17 @@ function draw() {
   ctx.globalAlpha = 1;
 
   if (game.winner !== null) {
+    const vsc = Math.max(0.7, Math.min(2.4, Math.hypot(W, H) / 940));   // 胜利画面随场地缩放（和佛祖同一套系数：场地越大字越大）
     ctx.fillStyle = "rgba(10,12,16,.62)"; ctx.fillRect(0, 0, W, H);
-    ctx.font = `900 56px ${FONT}`;
+    ctx.font = `900 ${Math.round(56 * vsc)}px ${FONT}`;
     ctx.fillStyle = game.winner < 0 ? "#fff" : game.teams[game.winner].color;
-    ctx.fillText(game.winner === -2 ? "双赢" : game.winner < 0 ? "同归于尽" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12);
-    ctx.font = `400 18px ${FONT}`; ctx.fillStyle = css("--muted");
-    ctx.fillText(game.mode === "cricket" ? "正在结算本局…" : "对局结束", W / 2, H / 2 + 36);
+    ctx.fillText(game.winner === -2 ? "双赢" : game.winner < 0 ? "同归于尽" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12 * vsc);
+    ctx.font = `400 ${Math.round(18 * vsc)}px ${FONT}`; ctx.fillStyle = css("--muted");
+    ctx.fillText(game.mode === "cricket" ? "正在结算本局…" : "对局结束", W / 2, H / 2 + 36 * vsc);
   } else if (!game.started) {
-    ctx.font = `700 22px ${FONT}`; ctx.fillStyle = "rgba(232,234,240,.7)";
-    ctx.fillText("准备中…", W / 2, H - 36);
+    const vsc = Math.max(0.7, Math.min(2.4, Math.hypot(W, H) / 940));
+    ctx.font = `700 ${Math.round(22 * vsc)}px ${FONT}`; ctx.fillStyle = "rgba(232,234,240,.7)";
+    ctx.fillText("准备中…", W / 2, H - 36 * vsc);
   }
 }
 
@@ -4081,8 +4084,10 @@ function frame(t) {
     }
     if (game.running && game.winner === null && !game.paused) {
       game.acc += dt * game.speed;
+      const h = game.speed > 2 ? CONFIG.fixedDt * 2 : CONFIG.fixedDt;   // 高倍速改用双倍步长：步数直接减半（冷却/计时都是按秒算的，不受影响）
+      const t0 = performance.now();
       let n = 0;
-      while (game.acc >= CONFIG.fixedDt && n < 60) { step(CONFIG.fixedDt); game.acc -= CONFIG.fixedDt; n++; }   // 上限 60 步：8 倍速在低帧率手机上也跑得满
+      while (game.acc >= h && n < 60) { step(h); game.acc -= h; n++; if (game.acc >= h && performance.now() - t0 > 10) { game.acc = Math.min(game.acc, h); break; } }   // 每帧逻辑预算约 10ms：人多+高倍速忙不过来时丢掉积压时间——宁可变慢动作，也不再越卡越死（原来 8 倍速在人多时一帧要补几十步、直接卡成幻灯片）
     }
     updateFx(dt);
     draw(); hud();
