@@ -3567,13 +3567,13 @@ function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐�
 function domainVisual(on, team) {   // 领域 = 全屏梦核：整屏染色 + 梦幻色块缓缓漂移，按队伍颜色染（一眼看出是谁的梦）；不用 canvas 滤镜（手机 WebView 上太贵、会卡死）
   let ov = $("domainFx");
   if (on && !ov) {
-    ov = h("div", { id: "domainFx", style: "position:absolute;inset:0;pointer-events:none;z-index:60;opacity:0;transition:opacity .6s;overflow:hidden" });   // 只盖战斗界面（不是整个手机屏幕）：挂在战斗视图里绝对定位铺满
+    ov = h("div", { id: "domainFx", style: "position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .6s;overflow:hidden" });   // 只盖擂台（.arena）内部：顶栏、血条、按钮都不染（用户定案「只在战斗里有」）
     const blob = (bg, w, left, top, dur) => { const b = h("div", { style: `position:absolute;width:${w}vmax;height:${w}vmax;left:${left}%;top:${top}%;border-radius:50%;background:${bg};animation:dreamDrift ${dur}s ease-in-out infinite alternate` }); ov.append(b); };
     blob("radial-gradient(circle,rgba(255,183,213,.34),transparent 65%)", 55, -12, -18, 13);
     blob("radial-gradient(circle,rgba(178,209,255,.32),transparent 65%)", 62, 52, -22, 17);
     blob("radial-gradient(circle,rgba(255,244,196,.28),transparent 65%)", 48, 18, 58, 15);
     blob("radial-gradient(circle,rgba(216,196,255,.30),transparent 65%)", 58, 68, 52, 19);
-    const host = $("vBattle"); if (host) { host.style.position = "relative"; host.append(ov); } else document.body.append(ov);
+    const cvEl = $("cv"), host = cvEl && cvEl.parentElement ? cvEl.parentElement : null; if (host) { host.style.position = "relative"; host.append(ov); } else document.body.append(ov);
   }
   if (ov) {
     if (on && team && team.color) {
