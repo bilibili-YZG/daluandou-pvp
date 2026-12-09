@@ -1402,7 +1402,7 @@ function makeUnit(team, cid, c, x, y, dir) {
 }
 
 function spawn() {
-  if (game.domain) { domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); }   // 上一局领域没收干净时先拆演出层（滤镜/闷音/钢琴都是 DOM/音频状态，不在 game 里，漏了会继承到下一局——用户报的 bug）
+  if (game.domain) domainTeardown();   // 上一局领域没收干净时先拆演出层，漏了会继承到下一局/下一轮（用户报的 bug）
   const { W, H } = CONFIG;
   Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddhas: [], domain: null, sunPool: {}, domainGapT: 0, dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset();
@@ -3318,7 +3318,7 @@ function show(name) {
   document.body.classList.toggle("inbattle", name === "battle");
   document.body.classList.toggle("fit", name === "home" || name === "cricket" || name === "battle");
   if (name !== "battle") game.running = false;
-  if (name !== "battle") bgmStop();   // 离开战斗画面：背景音乐停
+  if (name !== "battle") { bgmStop(); domainTeardown(); }   // 离开战斗画面：背景音乐停 + 领域演出层（染色/闷音/钢琴）一并拆掉，防止残留到大厅/下一轮
   if (name === "home" && typeof ck !== "undefined" && ck.round) { stopCountdowns(); abandonRound(); }   // 斗蛐蛐中途回主页 = 放弃本轮：本轮分数作废
   window.scrollTo(0, 0);
 }
@@ -3547,9 +3547,7 @@ function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐�
 }
 function domainVisual(on, team) {   // 领域按队伍颜色染色：一眼看出是谁的梦（用户定案：颜色滤镜）
   const cv = $("cv"); if (!cv || !cv.parentElement) return;
-  cv.style.transition = "filter .5s";
-  cv.style.filter = on ? "saturate(2.2) hue-rotate(-10deg) brightness(1.07) contrast(1.03)" : "";
-  let ov = $("domainFx");
+  let ov = $("domainFx");   // 梦核染色只用叠层渐变，不再给整个 canvas 挂 CSS 滤镜：手机 WebView 上全屏滤镜是每帧软件重绘，领域一开（或一泄漏）就把整页拖到卡死
   if (on && !ov) { ov = h("div", { id: "domainFx", style: "position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s" }); cv.parentElement.append(ov); }
   if (ov) {
     if (on && team && team.color) {
@@ -3595,6 +3593,7 @@ function endDomain() {
   game.domain = null;
   domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); bgmFade(true);
 }
+function domainTeardown() { domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); }   // 只拆演出层（染色叠层/闷音/钢琴），不动 game 状态——离开战斗、开新局时兜底调用
 function tickDomain(u, dt) {
   const D = game.domain; if (!D) return;
   D.t -= dt;
