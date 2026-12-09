@@ -1270,7 +1270,7 @@ function describe(c) {
   if (c.laughCycle) p.push(`捧腹大笑·AI 跑偏：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，范围每次随机畸变 0.6–1.8 倍（平均略大），身材也跟着变；对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退；队友全倒下时「无依无靠」范围翻倍`);
   if (c.sun) { p.push("吼（9 秒）：最近的敌人 22 伤 + 减速 20%"); p.push("狗粉丝（14 秒）：召唤 2 只狗粉丝助战 5 秒"); p.push("司马脸（12 秒）：嘲讽周围敌人 2 秒，自身减伤 10%"); p.push("被动：同队共享抽象值，挨打攒满开梦核领域（10 秒起，每多一只 +1 秒）：敌减速、我方加速、每 2 秒一件随机怪事；领域可被抢"); }
   if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」；附魔可叠加：一层 +30% 伤害 / +15% 速度，最多 10 层，永久不掉，她专挑层数最少的队友附（冷却随层数变慢：3 秒起、最多 10 秒；她每次附魔给自己攒一层薄盾）");
-  if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +20% / 跌 −15%），钱越多伤害越高（200 / 400 / 800 三档成长）；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈——牛市翻倍、金币雨，黑天鹅爆仓清零；资金归零有 100 救济金");
+  if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +35% / 跌 −30%），大起大落——上一笔赚了就进「牛市」：伤害 ×1.7，钱越多越猛（200 / 400 / 800 三档，最高再 ×2.2），赚翻了巨强；上一笔亏了就进「熊市」：伤害只剩 ×0.4，拉到翻盘为止；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
   if (c.rift) p.push("虚空裂隙：每 12 秒在最密的敌群头上撕开裂隙——先把范围内敌人吸成一团（1 秒），再塌缩炸开（36 伤 + 向外弹飞）；自身防爆，爆炸只吃 45% 伤害");
   if (c.gate) p.push("虚空双门：每 16 秒开一对传送门——入口在她脚下、出口在敌群边缘，队友（包括她自己）走进入口直达出口；一对门活 8 秒，最多传 3 人，每人只过一次");
@@ -1396,7 +1396,7 @@ function makeUnit(team, cid, c, x, y, dir) {
     age: 0, stillAcc: 0, passT: 0, lifeT: 0, summon: false, armorT: 0, markT: 0, markBy: null, markMul: 1,   // 存活计时 / 卡死检测 / 召唤物 / 霸体 / 华强标记
     vulnT: 0, vulnMul: 1, qT: 0, tauntT: 0, rbUsed: false, px: x, py: y, thornsBoost: 0, boomed: false, rageSpd: 1,   // 易伤 / 周期计时 / 狂暴移速
     chargeT: 0, chargeA: 0, chargeDmg: 0, chargeStun: 0, launchT: 0, launchHit: null, faceA: dir, growT: 0, heatT: 0, overT: 0,   // 三叉戟蓄力 / 射手朝向 / 木鱼功德 / 过热
-    fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
+    fund: c.fx ? c.fx.start : 0, fxMul: 1, tradeT: 3, tradePauseT: 0, winStreak: 0, lastTrade: 0, fxState: 0, candles: [], fundPulse: 0, fxTier: 0,   // 久留美 FX：资金 / 统一倍率 / 交易计时 / 连胜 / 上笔方向
     longT: 0, longTarget: null, longInvest: 0, longGain: 0, longHits: 0, longCdT: 5, levT: 0, levCdT: 8,   // 做多 / 杠杆
     ultT: 0, ultCdT: 20, ultBuffT: 0, fxGuardT: 0, guardCdT: 10, weakT: 0, mysteryT: 0,   // 梭哈 / 支撑线 / 虚弱 / 获利去哪了
     portalCdT: 0, craftCount: 0, craftCdT: 3, portalT: 4, gateT: 6, trapCdT: 4, carryCdT: 5, buildCdT: 6, fenceCdT: 5, towerCdT: 8, laughMul: 1, tripleUsed: false, slamBonus: 1,   // 建筑系冷却 + 梗组：笑范围倍率 / 熊猫三通已用 / 砸击回调加成
@@ -2282,10 +2282,11 @@ function step(dt) {
       if (u.tradePauseT > 0) u.tradePauseT -= dt;
       if (u.guardCdT > 0) u.guardCdT -= dt;
       if (u.longCdT > 0) u.longCdT -= dt;
-      let mul = u.fund >= 800 ? 1.73 : u.fund >= 400 ? 1.38 : u.fund >= 200 ? 1.15 : 1;   // 资金档位成长（+15% / +38% / +73%）
+      let mul = u.fund >= 800 ? 2.2 : u.fund >= 400 ? 1.6 : u.fund >= 200 ? 1.3 : 1;   // 资金档位成长（+30% / +60% / +120%）
       if (u.levT > 0) mul *= u.fund >= 800 ? 2.2 : u.fund >= 400 ? 1.7 : u.fund >= 200 ? 1.4 : 1.2;   // 杠杆倍率按当前资金档
       if (u.ultBuffT > 0) mul *= 1.3;
       if (u.weakT > 0) mul *= 0.5;
+      if (u.lastTrade > 0) mul *= 1.7; else if (u.lastTrade < 0) mul *= 0.4;   // 盈亏势头（用户定案：亏了拉、赚了巨强）：上一笔赚了=牛市伤害 ×1.7，亏了=熊市只剩 ×0.4，直到下一笔交易翻盘
       u.fxMul = mul;
       if (u.tradePauseT <= 0 && u.ultT <= 0) {   // 行情交易：每 5 秒一笔，50% 涨 20% / 50% 跌 15%
         u.tradeT -= dt;
@@ -2293,8 +2294,8 @@ function step(dt) {
           u.tradeT = FX.tradeEvery;
           const fBefore = u.fund;
           if (Math.random() < 0.5) {
-            let gain = Math.round(u.fund * 0.2); if (u.mysteryT > 0) gain = Math.round(gain / 2);
-            u.fund = Math.min(FX.cap, u.fund + gain); u.winStreak++; u.lastTrade = 1;
+            let gain = Math.round(u.fund * 0.35); if (u.mysteryT > 0) gain = Math.round(gain / 2);
+            u.fund = Math.min(FX.cap, u.fund + gain); u.winStreak++; u.lastTrade = 1; if (u.fxState !== 1) { u.fxState = 1; floatText(u.x, u.y - u.r - 30, "牛市！", "skill", { color: "#3ddc84" }); }
             sparks(u.x, u.y - u.r, 6, ["#ffd23e", "#f2c14e", "#fff3b0"], 80, 0.5, 2, "spark", -80);   // 盈利：金币火花往上飘
             if (u.winStreak >= 2 && Math.random() < 0.3) {   // 彩蛋「获利去哪了？」：连赢后盈利不翼而飞
               const lost = Math.round(u.fund * 0.15); u.fund -= lost; u.winStreak = 0; u.mysteryT = 3;
@@ -2302,7 +2303,7 @@ function step(dt) {
               if (u.fund < 100) floatText(u.x, u.y - u.r - 54, "我明明赚过钱的……", "skill", { color: "#ffd23e" });
             }
           } else {
-            const lost = Math.round(u.fund * 0.15); u.fund -= lost; u.winStreak = 0; u.lastTrade = -1;
+            const lost = Math.round(u.fund * 0.30); u.fund -= lost; u.winStreak = 0; u.lastTrade = -1; if (u.fxState !== -1) { u.fxState = -1; floatText(u.x, u.y - u.r - 30, "熊市……", "skill", { color: "#9a9aa5" }); }
             sparks(u.x, u.y - u.r, 4, ["#8a8a96", "#5a5a66"], 45, 0.6, 2.5, "spark", 30);   // 亏损：一股灰烟
           }
           u.candles.push({ o: fBefore, c: u.fund }); if (u.candles.length > 7) u.candles.shift(); u.fundPulse = 1;   // 真实 K 线：记下这笔交易的开盘/收盘资金
@@ -3316,7 +3317,7 @@ function draw() {
     ctx.fillStyle = "rgba(10,12,16,.62)"; ctx.fillRect(0, 0, W, H);
     ctx.font = `900 ${Math.round(56 * vsc)}px ${FONT}`;
     ctx.fillStyle = game.winner < 0 ? "#fff" : game.teams[game.winner].color;
-    ctx.fillText(game.winner === -2 ? "平局" : game.winner < 0 ? "同归于尽" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12 * vsc);
+    ctx.fillText(game.winner < 0 ? "平局" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12 * vsc);
     ctx.font = `400 ${Math.round(18 * vsc)}px ${FONT}`; ctx.fillStyle = css("--muted");
     ctx.fillText(game.mode === "cricket" ? "正在结算本局…" : "对局结束", W / 2, H / 2 + 36 * vsc);
   } else if (!game.started) {
@@ -3484,7 +3485,7 @@ function hideReport() { const r = $("report"); r.hidden = true; r.replaceChildre
 function totalKills() { return game.allUnits.reduce((s, u) => s + u.kills, 0); }
 function showReport(extraKids = []) {
   const r = $("report");
-  const title = game.winner === -2 ? "平局" : game.winner < 0 ? "同归于尽" : `${game.teams[game.winner].name}获胜`;
+  const title = game.winner < 0 ? "平局" : `${game.teams[game.winner].name}获胜`;
   const kids = [h("h3", null, `战报 · ${title} · 用时 ${fmtDur(game.time)}`)];
   let mvp = null;
   for (const u of game.allUnits) if (!mvp || u.dmg > mvp.dmg) mvp = u;
@@ -4129,10 +4130,10 @@ function onCricketEnd() {
   storeSave(); submitRanks();
   ckShowPanel("ckMatchEnd");
   show("cricket");
-  const wName = winner === -2 ? `平局（${(game.coWin || []).map(i => game.teams[i].name).join("、")}）` : winner < 0 ? "同归于尽" : `${game.teams[winner].name}获胜`;
+  const wName = draw ? "平局" : `${game.teams[winner].name}获胜`;
   $("ckMeTitle").textContent = `第 ${ck.round.idx + 1} 局 · ${wName}`;
   $("ckMeBody").replaceChildren(
-    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, draw ? (winner === -1 ? `💥 同归于尽！两边都没赢家，照平局算：两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。` : `🤝 平局！两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。`) : win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢。`),
+    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, draw ? `🤝 平局！两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。` : win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢。`),
     skip ? h("div", null, `没下注，金币不变：${save.coins}`) : h("div", null, `${ck.cur.allIn ? "全押" : "押注"} ${ck.cur.stake} 金币 → 金币 ${before} → ${bankruptNow ? CK.startCoins + "（已破产重置）" : save.coins}（${win ? "+" : "−"}${ck.cur.stake}）`),
     h("div", { class: "muted" }, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak} · 本轮进度 ${ck.round.results.length} / ${roundLen()} 局`),
     bankruptNow ? h("div", { class: "muted" }, "💸 金币输光，破产了！本轮提前结束，金币已重置为 100。") : ""
@@ -4181,7 +4182,7 @@ function drawShareCard() {   // 分享卡：canvas 画 1200×900，保存为 PNG
   const many = r.results.length > 4, rowY0 = many ? 622 : 640, rowStep = many ? 28 : 52;
   g.font = `400 ${many ? 26 : 36}px ` + FONT; g.fillStyle = "#e8eaf0"; g.textAlign = "left";
   r.results.forEach((x, i) => {
-    const wName = x.winner === -2 ? `平局（${(x.coWin || []).join("、")}）` : x.winner < 0 ? "同归于尽" : `${x.teams[x.winner]}胜`;
+    const wName = x.winner < 0 ? "平局" : `${x.teams[x.winner]}胜`;
     g.fillText(x.skip ? `第 ${i + 1} 局：没猜 · ${wName} · ±0` : `第 ${i + 1} 局：猜${x.teams[x.guess]} · ${wName} · ${x.allIn ? "全押" : "押" + x.stake} · ${x.win ? "✔ +" + x.stake : "✘ −" + x.stake}`, 90, rowY0 + i * rowStep);
   });
   g.textAlign = "center"; g.fillStyle = "#8a92a4"; g.font = "400 32px " + FONT;
