@@ -539,6 +539,18 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <button class="switch" id="setVib" role="switch" aria-checked="false" aria-label="击杀震动"></button>
       </div>
     </div>
+    <div class="setgroup">🎁 兑换码</div>
+    <div class="setcard">
+      <div class="srow">
+        <span class="sicon">🎟️</span>
+        <div class="smain"><div class="st">礼包兑换</div><div class="sd">输入兑换码领取金币，每个码限领一次</div></div>
+      </div>
+      <div class="srow">
+        <input type="text" id="redeemInput" placeholder="输入兑换码" autocomplete="off" style="flex:1;min-width:0;background:#12141f;border:1px solid #2c3350;border-radius:8px;color:#eef1ff;padding:9px 10px;font-size:14px">
+        <button class="setbtn" id="redeemBtn" style="flex:none;width:auto;padding:9px 18px">兑换</button>
+      </div>
+      <p class="setnote" id="redeemMsg"></p>
+    </div>
     <div class="setgroup">🗂️ 数据</div>
     <div class="setcard">
       <button class="setbtn" id="setReset">恢复默认设置（只重置上面这些选项）</button>
@@ -874,6 +886,7 @@ const save = {
   coins: CK.startCoins,          // 金币 = 货币：斗蛐蛐押注赢取与消耗
   stats: { matches: 0, hits: 0, streak: 0, bestStreak: 0, bankrupt: 0, maxCoins: CK.startCoins, rounds: 0 },
   customChars: [],        // 自定义角色（沙盒专属）：[{ id, def, sprite, sprite2, sound, anim }]，贴图 / 音效为 data URL
+  redeemed: [],           // 已领取的兑换码（存哈希，每码限领一次）
   scores: { day: 0, dayKey: "", week: 0, weekKey: "", total: 0 },   // 分数 = 本地战绩分：只累计不消费，分日 / 周 / 总三周期
   muted: false,
   set: { sfx: true, vol: 0.8, bgm: true, bgmVol: 0.8, fx: true, shake: true, quality: "high", floaters: true, killVib: false }   // 视听设置：音效开关（与 save.muted 同步）/ 音量 / 粒子特效 / 震屏 / 画面质量 / 伤害飘字 / 击杀震动
@@ -906,6 +919,7 @@ function loadSave() {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
     if (s) {
       if (typeof s.coins === "number") save.coins = s.coins;
+      if (Array.isArray(s.redeemed)) save.redeemed = s.redeemed;
       if (s.stats) Object.assign(save.stats, s.stats);
       if (Array.isArray(s.customChars)) save.customChars = s.customChars;
       if (s.scores) Object.assign(save.scores, s.scores);
@@ -1053,8 +1067,8 @@ const CHARACTERS = {
     hp: 102, atk: 7, def: 0, spd: 100, size: 28, cd: 0.6, lifesteal: 0, draw: 1.1, deathBoom: { radius: 120, dmg: 45 }, weapon: null,
     skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 60, knock: 620 }] },
   netheritesword: { name: "下界合金剑", tag: "合金", color: "#8a6fd8", sprite: "assets/sprites/netheritesword.webp",
-    hp: 190, atk: 20, def: 2, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1,
-    draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 40, thick: 6, spin: 5.6, dmg: 16, hitCd: 0.28, knock: 90 },
+    hp: 320, atk: 20, def: 3, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1, alloy: true,
+    draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 40, thick: 6, spin: 6.2, dmg: 19, hitCd: 0.28, knock: 90 },
     skills: [{ type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   tnt:            { name: "TNT", tag: "T", color: "#e0584a", sprite: "assets/sprites/tnt.webp",
     hp: 108, atk: 0, def: 0, spd: 85, size: 26, cd: 0.5, lifesteal: 0, draw: 1.1, deathBoom: { radius: 150, dmg: 70 },
@@ -1179,6 +1193,7 @@ function describe(c) {
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
   if (c.critUp) p.push(`暴击率 +${Math.round(c.critUp * 100)}%`);
   if (c.regen) p.push(`每秒回复 ${c.regen} 点生命`);
+  if (c.alloy) p.push("合金之躯：不吃击退，谁也推不动她；合金装甲：单次受伤不超过最大生命的 15%——再大的爆发也秒不掉她；饮血：每次击杀回复 25% 生命 + 1.2 秒无敌；狂暴时旋刃变三把；免疫灼烧，挨爆炸攒狂暴层数加伤");
   if (c.killHeal) p.push(`击杀敌人时回复 ${c.killHeal} 点生命`);
   if (c.deathBoom) p.push(`阵亡时爆炸：对周围敌人造成 ${c.deathBoom.dmg} 点伤害`);
   if (c.latch) p.push(`咬住不撒口：每 ${c.latch.cd} 秒扑向最近的敌人咬住 ${c.latch.dur} 秒，贴着每秒吸走 ${c.latch.dps} 点血回给自己，被咬的人会被拖慢；她被眩晕就松口`);
@@ -1455,7 +1470,8 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
     const xTeam = src && src !== u ? src.team : -1;
     if (game.units.some(a => a.alive && a.cid === "enchbook" && (xTeam === -1 || a.team === xTeam))) drop("xp", u.x, u.y, xTeam);
   }
-  if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
+  if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);
+  if (src && src !== u && src.cid === "netheritesword" && src.alive) { healUnit(src, Math.round(src.maxHp * 0.25)); src.invulnT = Math.max(src.invulnT || 0, 1.2); ring(src.x, src.y, src.r, src.r + 30, "#8a6fd8", 0.5, 3); }   // 下界合金·饮血：击杀回 25% 血 + 1.2 秒无敌，越杀越勇   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
   if (u.cid === "muyu" && u.merit > 0) { for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, u.merit * 3); u.merit = 0; }   // 木鱼·回向：倒下时剩余功德变成全队治疗
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
   if (src && src !== u) SFX.char(src.cid);
@@ -1527,6 +1543,7 @@ function dealDamage(src, t, base, o = {}) {
   if (t.latchT > 0) dmg = Math.max(1, Math.round(dmg * 0.5));
   if (o.boom && t.cid === "obsidian") dmg = Math.max(1, Math.round(dmg * 0.45));   // 黑曜石·防爆：爆炸只吃 45%   // 咬住不撒口期间：咬人的那只贴在对方身上，对方打她减伤一半（不然咬 3 秒就被反打死，机制白给）
   let absorbed = 0;
+  if (t.c.alloy) dmg = Math.min(dmg, Math.max(1, Math.round(t.maxHp * 0.15)));   // 下界合金·合金装甲：单次伤害封顶最大生命 15%——再大的爆发也秒不掉她
   const shieldWasUp = t.shield > 0;   // 荆棘判定用：挨打瞬间护盾是否在（瓜皮护盾的反伤加成）
   if (t.shield > 0) {
     absorbed = Math.min(t.shield, dmg); t.shield -= absorbed; dmg -= absorbed;
@@ -1558,7 +1575,7 @@ function dealDamage(src, t, base, o = {}) {
     else SFX.hit();
     if (src && src.alive && src.c.lifesteal) healUnit(src, dmg * src.c.lifesteal);
   } else floatText(t.x, t.y - t.r, "格挡", "block");
-  if (o.knock && !(t.armorT > 0)) { const k = o.knock.f * (1 + Math.min(0.5, dmg * 0.008)) * (20 / t.r); t.vx += o.knock.nx * k; t.vy += o.knock.ny * k; }   // 击退随伤害略增，重击砸飞感；霸体不吃击退
+  if (o.knock && !(t.armorT > 0) && !t.c.alloy) { const k = o.knock.f * (1 + Math.min(0.5, dmg * 0.008)) * (20 / t.r); t.vx += o.knock.nx * k; t.vy += o.knock.ny * k; }   // 击退随伤害略增，重击砸飞感；霸体不吃击退
   if (src && src !== t && src.alive && src.c.recoil && o.cat === "melee") { sparks(src.x, src.y - 4, 3, ["#d8d8e0", "#f2c14e"], 55, 0.3, 1.6, "spark", 0); src.hp -= Math.max(1, Math.round(src.maxHp * src.c.recoil)); if (src.hp <= 0) { src.hp = 0; kill(src); } }   // 金剑卷刃：砍中一刀自己掉 10% 生命（扣掉吸血净损约 3 点/刀）——掉得着，但砍两刀绝不死
   // 荆棘反伤（石剑 / 灭建国常驻，华强开瓜皮护盾期间额外加成）：近战与旋刃命中时按实际伤害反弹，直接扣血不递归
   if (src && src !== t && src.alive && (o.cat === "melee" || o.cat === "orbit")) {
@@ -1647,8 +1664,9 @@ function weaponStep(u, dt) {
   if (w.type === "orbit" && u.overT > 0) return;   // 过热停转：这段时间改走近战劈砍
   if (w.type === "orbit") {
     u.ang += (w.spin + (u.cid === "spincat" ? Math.min(3.5, u.age * 0.12) : 0)) * dt;   // 旋转猫越转越快：转速随存活时间递增
-    for (let k = 0; k < w.blades; k++) {
-      const a = u.ang + k * Math.PI * 2 / w.blades, cx = Math.cos(a), cy = Math.sin(a);
+    const nb = w.blades + (u.c.alloy && u.rageT > 0 ? 1 : 0);   // 下界合金·狂暴三刃：狂暴期间旋刃 +1 把
+    for (let k = 0; k < nb; k++) {
+      const a = u.ang + k * Math.PI * 2 / nb, cx = Math.cos(a), cy = Math.sin(a);
       for (const f of [0.4, 0.7, 1]) {
         const px = u.x + cx * (u.r + w.len * f), py = u.y + cy * (u.r + w.len * f);
         for (const t of game.units) {
@@ -3162,6 +3180,22 @@ $("setFloat").onclick = () => { save.set.floaters = !save.set.floaters; storeSav
 $("setShake").onclick = () => { save.set.shake = !save.set.shake; storeSave(); syncSettings(); };
 $("setVib").onclick = () => { save.set.killVib = !save.set.killVib; storeSave(); syncSettings(); if (save.set.killVib && navigator.vibrate) navigator.vibrate(30); };
 document.querySelectorAll("#setQuality button").forEach(b => b.onclick = () => { save.set.quality = b.dataset.q; storeSave(); syncSettings(); fitCanvas(); });
+/* 兑换码：码表只存哈希，明文不进包；领取记录存 save.redeemed（哈希），每码限领一次 */
+function codeHash(s) { let h = 5381; s = String(s).trim().toUpperCase(); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
+const REDEEM_CODES = { "1cbb2d63": { coins: 1000000 } };
+$("redeemBtn").onclick = () => {
+  const msg = $("redeemMsg"), v = $("redeemInput").value.trim().toUpperCase();
+  if (!v) { msg.textContent = "先输入兑换码"; return; }
+  const h = codeHash(v), r = REDEEM_CODES[h];
+  if (!r) { msg.textContent = "兑换码不对，再检查一下"; return; }
+  save.redeemed = save.redeemed || [];
+  if (save.redeemed.includes(h)) { msg.textContent = "这个码已经领过了"; return; }
+  save.redeemed.push(h);
+  if (r.coins) save.coins += r.coins;
+  storeSave(); syncSettings();
+  msg.textContent = `兑换成功！金币 +${r.coins.toLocaleString()}`;
+  $("redeemInput").value = "";
+};
 $("setReset").onclick = () => {
   Object.assign(save.set, SET_DEFAULTS); save.muted = !save.set.sfx;
   storeSave(); syncSettings(); syncMuteBtns(); fitCanvas();
