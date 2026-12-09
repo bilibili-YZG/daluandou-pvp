@@ -3544,8 +3544,17 @@ const SUNPIANO = { el: null, ctx: null, lp: null, g: null,
     this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); this.g.gain.linearRampToValueAtTime(0.35 + 0.45 * (save.set.bgmVol ?? 0.8), t + 1.2);
     const pr = this.el.play(); if (pr && pr.catch) pr.catch(() => {});   // 不回零：第二次开领域接着上次停下的地方放
   } catch { } },
-  stop() { try { if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 1.1); const el = this.el; setTimeout(() => { try { el.pause(); } catch { } }, 1200); } else this.el.pause(); } catch { } }
+  stop() { try { if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 1.1); const el = this.el; setTimeout(() => { try { el.pause(); } catch { } }, 1200); } else this.el.pause(); } catch { } },
+  kill() { try { if (!this.el) return; if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); } this.el.pause(); } catch { } }
 };
+/* 领域音频状态机（用户严格定案）：
+   开领域：音效渐闷 + 战歌渐弱消失 + 钢琴响起（由闷转清）；
+   关领域：音效恢复清亮 + 钢琴渐渐消失，钢琴没了之后战歌才渐回来；
+   对局结束 / 离开战斗：所有效果立即全清，不留尾巴。 */
+let _bgmResumeTimer = null;
+function domainAudioOn() { if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(true); SUNPIANO.play(); bgmFade(false); }
+function domainAudioOff() { SFX.domainMuffle(false); SUNPIANO.stop(); if (_bgmResumeTimer) clearTimeout(_bgmResumeTimer); _bgmResumeTimer = setTimeout(() => { _bgmResumeTimer = null; if (!game.domain) bgmFade(true); }, 1250); }
+function domainAudioKill() { if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(false); SUNPIANO.kill(); }
 let _bgmFadeTimer = null;
 function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐回
   if (!BGM.el) return;
@@ -3602,15 +3611,15 @@ function startDomain(u) {
   game.domain = { owner: u, team: u.team, t: dur, dur, evT: 1.4, left: Math.min(10, 4 + Math.max(0, cnt - 1)), fxT: 0 };
   game._domainWas = u.team;
   floatText(u.x, u.y - u.r - 26, "梦核领域 · 孙笑川之步", "skill", { color: "#ff9ff3" });
-  domainVisual(true, game.teams[u.team]); SFX.domainMuffle(true); SUNPIANO.play(); bgmFade(false);
+  domainVisual(true, game.teams[u.team]); domainAudioOn();
 }
 function endDomain() {
   if (!game.domain) return;
   if (game.domain.owner) game.domain.owner.domainT = 0;
   game.domain = null;
-  domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); bgmFade(true);
+  domainVisual(false); domainAudioOff();
 }
-function domainTeardown() { domainVisual(false); SFX.domainMuffle(false); SUNPIANO.stop(); }   // 只拆演出层（染色叠层/闷音/钢琴），不动 game 状态——离开战斗、开新局时兜底调用
+function domainTeardown() { domainVisual(false); domainAudioKill(); }   // 离开战斗/开新局兜底：演出与音频效果立即全清，不动 game 状态
 function tickDomain(u, dt) {
   const D = game.domain; if (!D) return;
   D.t -= dt;
@@ -4580,7 +4589,7 @@ function frame(t) {
   if (view === "battle") {
     if (game.winner !== null && game.endT !== null && game.endT !== undefined) {
       game.endT -= dt;
-      if (game.endT <= 0) { game.endT = null; game.running = false; if (game.domain) endDomain(); bgmStop(); if (game.onEnd) game.onEnd(); }   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次；领域开着结束对局先收领域，免得音效/钢琴残留到结算屏
+      if (game.endT <= 0) { game.endT = null; game.running = false; if (game.domain) endDomain(); domainAudioKill(); bgmStop(); if (game.onEnd) game.onEnd(); }   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次；对局结束 = 领域所有效果立即全清（用户严格定案）
     }
     if (game.running && game.winner === null && !game.paused) {
       game.acc += dt * game.speed;
