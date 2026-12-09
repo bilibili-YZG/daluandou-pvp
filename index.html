@@ -2805,9 +2805,6 @@ function drawUnit(u) {
   }
   /* 贴图动画（只作用于贴图本身，不带动队伍环 / 血条）：双帧切换 + 移动浮动 + 近战摆动 + 射击后坐 + TNT 呼吸 + 死亡放大 */
   let img = c.img;
-  if (u.cid === "sunxiao" && c.walkImgs) {   // 孙笑川走路帧：只要在移动就走（他的标志就是走路，不必等领域）
-    if (Math.hypot(u.vx, u.vy) > 14) { const cand = c.walkImgs[Math.floor(performance.now() / 90) % c.walkImgs.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
-  }
   if (game.domain && u.alive) {   // 领域中「人人都是孙笑川」：全场所有单位（敌我不分）都变成走路的孙笑川，队伍靠血条颜色认（用户定案）
     const wf = CHARACTERS.sunxiao && CHARACTERS.sunxiao.walkImgs;
     if (wf) { const cand = wf[Math.floor(performance.now() / 90) % wf.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
@@ -2828,7 +2825,8 @@ function drawUnit(u) {
     else if (frameIdx() === 1) img = c.img2;
   }
   const spdK = u.alive ? Math.min(1, Math.hypot(u.vx, u.vy) / (c.spd || 1)) : 0;
-  const bobY = Math.sin(game.time * 10 + u.phase) * 1.6 * spdK;
+  let bobY = Math.sin(game.time * 10 + u.phase) * 1.6 * spdK;
+  if (u.cid === "sunxiao" && !game.domain) bobY = Math.sin(game.time * 2.1 + u.phase) * 3.6;   // 孙笑川不开领域时飘着：脱离地面的缓慢大浮动（不走路，走路帧只在领域「人人都是孙笑川」时出现）
   let rot = 0, lungX = 0, lungY = 0;
   if (u.cid === "boomerang") {
     rot = (game.time * 7) % (Math.PI * 2);   // 回旋镖：本体持续自转
