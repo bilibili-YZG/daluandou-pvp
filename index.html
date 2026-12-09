@@ -437,6 +437,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 @keyframes wishMeteor { 0% { opacity: 0; transform: rotate(155deg) translateX(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(155deg) translateX(-46vw); } }
 @keyframes wishTwinkle { from { opacity: .15; } to { opacity: .9; } }
 @keyframes wishCardIn { from { opacity: 0; transform: scale(.8) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes dreamDrift { from { transform: translate(0,0) scale(1); } to { transform: translate(4vmax,-3vmax) scale(1.15); } }
 </style>
 </head>
 <body>
@@ -2491,7 +2492,11 @@ function step(dt) {
       }
       if (game.domain && game.domain.owner === u) tickDomain(u, dt);
     }
-    if (game.domain && (!game.domain.owner || !game.domain.owner.alive)) endDomain();   // 领域主人已死：收起领域（防泄漏）
+    if (game.domain && (!game.domain.owner || !game.domain.owner.alive)) {   // 领域主人死了：同队还有活着的孙笑川就传位接梦（血最多的接），全队孙笑川死光才收起领域、慢慢消散（用户定案）
+      const D = game.domain, heir = game.units.filter(x => x.alive && x.sun && x.team === D.team).sort((a, b) => b.hp - a.hp)[0];
+      if (heir) { if (D.owner) D.owner.domainT = 0; D.owner = heir; heir.domainT = D.t; floatText(heir.x, heir.y - heir.r - 24, "梦，由我来做", "#e8d8ff"); }
+      else endDomain();
+    }
     if (game._sunFrame !== game.time) {   // 每帧一次：嘲讽转向 / 注视冻结朝向（索敌冻结）
       game._sunFrame = game.time;
       if (game.domainGapT > 0) game.domainGapT -= dt;
@@ -3545,17 +3550,24 @@ function bgmFade(resume) {   // 领域开：BGM 渐弱暂停；领域关：渐�
   const steps = resume ? 14 : 20, from = BGM.el.volume; let i = 0;
   _bgmFadeTimer = setInterval(() => { i++; BGM.el.volume = Math.max(0, from + ((resume ? target : 0) - from) * (i / steps)); if (i >= steps) { clearInterval(_bgmFadeTimer); _bgmFadeTimer = null; if (!resume) { try { BGM.el.pause(); } catch { } } } }, 120);
 }
-function domainVisual(on, team) {   // 领域按队伍颜色染色：一眼看出是谁的梦（用户定案：颜色滤镜）
-  const cv = $("cv"); if (!cv || !cv.parentElement) return;
-  let ov = $("domainFx");   // 梦核染色只用叠层渐变，不再给整个 canvas 挂 CSS 滤镜：手机 WebView 上全屏滤镜是每帧软件重绘，领域一开（或一泄漏）就把整页拖到卡死
-  if (on && !ov) { ov = h("div", { id: "domainFx", style: "position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s" }); cv.parentElement.append(ov); }
+function domainVisual(on, team) {   // 领域 = 全屏梦核：整屏染色 + 梦幻色块缓缓漂移，按队伍颜色染（一眼看出是谁的梦）；不用 canvas 滤镜（手机 WebView 上太贵、会卡死）
+  let ov = $("domainFx");
+  if (on && !ov) {
+    ov = h("div", { id: "domainFx", style: "position:fixed;inset:0;pointer-events:none;z-index:60;opacity:0;transition:opacity .6s;overflow:hidden" });
+    const blob = (bg, w, left, top, dur) => { const b = h("div", { style: `position:absolute;width:${w}vmax;height:${w}vmax;left:${left}%;top:${top}%;border-radius:50%;background:${bg};animation:dreamDrift ${dur}s ease-in-out infinite alternate` }); ov.append(b); };
+    blob("radial-gradient(circle,rgba(255,183,213,.34),transparent 65%)", 55, -12, -18, 13);
+    blob("radial-gradient(circle,rgba(178,209,255,.32),transparent 65%)", 62, 52, -22, 17);
+    blob("radial-gradient(circle,rgba(255,244,196,.28),transparent 65%)", 48, 18, 58, 15);
+    blob("radial-gradient(circle,rgba(216,196,255,.30),transparent 65%)", 58, 68, 52, 19);
+    document.body.append(ov);
+  }
   if (ov) {
     if (on && team && team.color) {
       const hx = team.color.replace("#", ""), r = parseInt(hx.slice(0, 2), 16), g = parseInt(hx.slice(2, 4), 16), b = parseInt(hx.slice(4, 6), 16), rgba = a => `rgba(${r},${g},${b},${a})`;
-      ov.style.background = `radial-gradient(ellipse 60% 45% at 22% 18%,${rgba(0.42)},transparent 70%),radial-gradient(ellipse 55% 40% at 80% 24%,${rgba(0.36)},transparent 70%),radial-gradient(ellipse 70% 50% at 50% 88%,rgba(196,181,255,.22),transparent 70%),linear-gradient(160deg,${rgba(0.20)},rgba(126,200,247,.08) 55%,${rgba(0.26)})`;
-      ov.style.boxShadow = `inset 0 0 140px ${rgba(0.55)}, inset 0 0 26px ${rgba(0.8)}`;
+      ov.style.background = `radial-gradient(ellipse 60% 45% at 22% 18%,${rgba(0.40)},transparent 70%),radial-gradient(ellipse 55% 40% at 80% 24%,${rgba(0.34)},transparent 70%),radial-gradient(ellipse 70% 50% at 50% 88%,rgba(196,181,255,.20),transparent 70%),linear-gradient(160deg,${rgba(0.18)},rgba(126,200,247,.07) 55%,${rgba(0.24)})`;
+      ov.style.boxShadow = `inset 0 0 180px ${rgba(0.5)}, inset 0 0 30px ${rgba(0.7)}`;
     }
-    ov.style.opacity = on ? "1" : "0"; if (!on) setTimeout(() => { if (ov.parentElement) ov.remove(); }, 650);
+    ov.style.opacity = on ? "1" : "0"; if (!on) setTimeout(() => { if (ov.parentElement) ov.remove(); }, 700);
   }
 }
 function sunPool(team) { game.sunPool = game.sunPool || {}; return game.sunPool[team] || 0; }
@@ -4563,7 +4575,7 @@ function frame(t) {
   if (view === "battle") {
     if (game.winner !== null && game.endT !== null && game.endT !== undefined) {
       game.endT -= dt;
-      if (game.endT <= 0) { game.endT = null; game.running = false; bgmStop(); if (game.onEnd) game.onEnd(); }   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次
+      if (game.endT <= 0) { game.endT = null; game.running = false; if (game.domain) endDomain(); bgmStop(); if (game.onEnd) game.onEnd(); }   // 模式层结算（斗蛐蛐结账 / 沙盒加积分 + 战报），只触发一次；领域开着结束对局先收领域，免得音效/钢琴残留到结算屏
     }
     if (game.running && game.winner === null && !game.paused) {
       game.acc += dt * game.speed;
