@@ -4352,11 +4352,21 @@ function openWish(poolKey, lastRes) {
 }
 $("btnWish").onclick = () => openWish();
 
-/* ============ 祈愿动画（原神式：星空流星 -> 逐张剪影入场 -> 闪光揭晓；卡面金/紫/蓝标稀有度） ============ */
+/* ============ 祈愿动画（原神式：星空流星 -> 逐个剪影"崩"现 -> 全部展示完再列表；全程可跳过） ============ */
 function wishTierStyle(r) {   // 稀有度配色：稀有档=金，中档（点赞/投币2）=紫，其余与填充物=蓝
-  if (!r.item && isRareCid(r.cid)) return { bg: "linear-gradient(180deg,#7a5c14,#3a2c07 72%)", bd: "#ffd23e", glow: "0 0 18px rgba(255,210,62,.5), inset 0 0 24px rgba(255,210,62,.28)" };
-  if (!r.item && (CHARACTERS[r.cid].unlock === "like" || CHARACTERS[r.cid].unlock === "coin2")) return { bg: "linear-gradient(180deg,#5b2a86,#2a1245 72%)", bd: "#c77dff", glow: "0 0 14px rgba(199,125,255,.42), inset 0 0 20px rgba(199,125,255,.22)" };
-  return { bg: "linear-gradient(180deg,#2a4d7a,#12233c 72%)", bd: "#7ec8f7", glow: "0 0 10px rgba(126,200,247,.32), inset 0 0 16px rgba(126,200,247,.16)" };
+  if (!r.item && isRareCid(r.cid)) return { bg: "linear-gradient(180deg,#7a5c14,#3a2c07 72%)", bd: "#ffd23e", glow: "0 0 18px rgba(255,210,62,.5), inset 0 0 24px rgba(255,210,62,.28)", rad: "rgba(255,210,62,.85)" };
+  if (!r.item && (CHARACTERS[r.cid].unlock === "like" || CHARACTERS[r.cid].unlock === "coin2")) return { bg: "linear-gradient(180deg,#5b2a86,#2a1245 72%)", bd: "#c77dff", glow: "0 0 14px rgba(199,125,255,.42), inset 0 0 20px rgba(199,125,255,.22)", rad: "rgba(199,125,255,.8)" };
+  return { bg: "linear-gradient(180deg,#2a4d7a,#12233c 72%)", bd: "#7ec8f7", glow: "0 0 10px rgba(126,200,247,.32), inset 0 0 16px rgba(126,200,247,.16)", rad: "rgba(126,200,247,.75)" };
+}
+function wishSpriteEl(r, px) {   // 贴图（或填充物 emoji），初始全黑剪影
+  if (r.item) return h("div", { class: "wsprite", style: `width:${px}px;height:${px}px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * 0.5)}px;filter:brightness(0);transform:scale(.94);transition:filter .22s,transform .22s` }, r.item === "coins" ? "💰" : "⭐");
+  const c = CHARACTERS[r.cid];
+  return h("div", { class: "wsprite", style: `width:${px}px;height:${px}px;margin:0 auto;background-image:url("${c.sprite}");background-size:contain;background-repeat:no-repeat;background-position:center bottom;filter:brightness(0);transform:scale(.94);transition:filter .22s,transform .22s` });
+}
+function wishName(r, rare) {
+  if (r.item) return r.label;
+  const c = CHARACTERS[r.cid];
+  return r.dup ? `${c.name}（重复 +${r.back}币）` : (rare ? `✨ ${c.name}` : c.name);
 }
 function playWishAnim(poolKey, res, done) {
   closeModal();
@@ -4365,58 +4375,63 @@ function playWishAnim(poolKey, res, done) {
   const ov = h("div", { style: "position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 120%,#2a2350 0%,#0b0a1e 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer" });
   const sky = h("div", { style: "position:absolute;inset:0;pointer-events:none" });
   for (let i = 0; i < 36; i++) { const st = h("div", { style: `position:absolute;top:${Math.random() * 62}%;left:${Math.random() * 100}%;width:${2 + Math.random() * 2}px;height:${2 + Math.random() * 2}px;border-radius:50%;background:#dfe8ff;opacity:.2;animation:wishTwinkle ${1.2 + Math.random() * 1.6}s ${Math.random() * 1.4}s ease-in-out infinite alternate` }); sky.append(st); }
-  for (let i = 0; i < 7; i++) {
-    const m = h("div", { style: `position:absolute;top:${6 + Math.random() * 30}%;left:${55 + Math.random() * 40}%;width:130px;height:3px;border-radius:2px;background:linear-gradient(90deg,${colr},transparent);transform:rotate(155deg);opacity:0;animation:wishMeteor .8s ${0.15 + i * 0.13}s ease-out forwards` });
-    sky.append(m);
-  }
-  const hero = h("div", { style: `position:absolute;top:12%;left:88%;width:300px;height:6px;border-radius:3px;background:linear-gradient(90deg,${colr},transparent);box-shadow:0 0 22px ${colr};transform:rotate(155deg);opacity:0;animation:wishMeteor 1s .8s ease-out forwards` });   // 主星：整队最高稀有度的颜色，压轴划过
-  sky.append(hero);
+  for (let i = 0; i < 7; i++) sky.append(h("div", { style: `position:absolute;top:${6 + Math.random() * 30}%;left:${55 + Math.random() * 40}%;width:130px;height:3px;border-radius:2px;background:linear-gradient(90deg,${colr},transparent);transform:rotate(155deg);opacity:0;animation:wishMeteor .8s ${0.15 + i * 0.13}s ease-out forwards` }));
+  sky.append(h("div", { style: `position:absolute;top:12%;left:88%;width:300px;height:6px;border-radius:3px;background:linear-gradient(90deg,${colr},transparent);box-shadow:0 0 22px ${colr};transform:rotate(155deg);opacity:0;animation:wishMeteor 1s .8s ease-out forwards` }));   // 主星压轴
   ov.append(sky);
   const flashAll = h("div", { style: "position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.95),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .45s;pointer-events:none" });
   ov.append(flashAll);
-  const stage = h("div", { style: "display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-end;max-width:94vw;min-height:196px;position:relative" });
-  ov.append(stage);
-  const hint = h("div", { class: "muted", style: "margin-top:16px" }, "点击任意处跳过 / 关闭");
+  const show = h("div", { style: "position:relative;display:none;flex-direction:column;align-items:center;justify-content:center;min-height:300px;width:100%" });   // 逐个展示台
+  ov.append(show);
+  const grid = h("div", { style: "display:none;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-end;max-width:94vw;position:relative" });   // 最后的总览列表
+  ov.append(grid);
+  const hint = h("div", { class: "muted", style: "margin-top:16px;position:relative" }, "点击任意处跳过动画");
   ov.append(hint);
   document.body.append(ov);
-  let finished = false;
-  const finish = () => { if (finished) return; finished = true; ov.remove(); done(); };
-  ov.onclick = () => { if (stage.dataset.revealed) finish(); else { stage.dataset.revealed = "1"; revealAll(true); } };
-  const revealOne = (cell) => {
-    const img = cell.querySelector(".wsprite"), nm = cell.querySelector(".wname"), fl = cell.querySelector(".wflash"), card = cell.querySelector(".wcard");
-    if (fl) { fl.style.opacity = "1"; setTimeout(() => fl.style.opacity = "0", 150); }
-    if (img) { img.style.filter = "brightness(1)"; img.style.transform = "scale(1)"; }
-    if (nm) nm.style.opacity = "1";
-    if (card) { card.style.transform = "scale(1.06)"; setTimeout(() => card.style.transform = "scale(1)", 180); }
-    if (cell.dataset.rare === "1") SFX.unlock(); else SFX.tick();
-  };
-  const revealAll = (instant) => {
-    [...stage.children].forEach((cell, i) => {
-      cell.style.animation = "none"; cell.style.opacity = "1";
-      if (instant) revealOne(cell);
-      else setTimeout(() => revealOne(cell), 1350 + i * 380 + 180);
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  let phase = "sky", finished = false;
+  const finish = () => { if (finished) return; finished = true; timers.forEach(clearTimeout); ov.remove(); done(); };
+  const showGrid = () => {   // 阶段三：总览列表（全部已揭晓，卡面带稀有度色）
+    if (phase === "grid") return;
+    phase = "grid";
+    timers.forEach(clearTimeout);
+    show.style.display = "none";
+    grid.style.display = "flex";
+    hint.textContent = "点击任意处关闭";
+    if (!grid.children.length) res.forEach((r, i) => {
+      const ts = wishTierStyle(r), rare = !r.item && isRareCid(r.cid);
+      const cell = h("div", { style: `text-align:center;width:100px;opacity:0;animation:wishCardIn .28s ${i * 0.05}s ease-out forwards` });
+      const card = h("div", { style: `border-radius:12px;padding:10px 4px 8px;background:${ts.bg};border:1.5px solid ${ts.bd};box-shadow:${ts.glow}` });
+      const img = wishSpriteEl(r, 84); img.style.filter = "brightness(1)"; img.style.transform = "scale(1)";
+      const nm = h("div", { style: "font-size:12px;margin-top:6px;color:#eef1ff" }, wishName(r, rare));
+      card.append(img, nm); cell.append(card); grid.append(cell);
     });
-    if (instant) stage.dataset.revealed = "1";
-    else setTimeout(() => { stage.dataset.revealed = "1"; }, 1350 + res.length * 380 + 200);
   };
-  res.forEach((r, i) => {
-    const ts = wishTierStyle(r), rare = !r.item && isRareCid(r.cid);
-    const cell = h("div", { style: `text-align:center;width:100px;position:relative;opacity:0;animation:wishCardIn .3s ${1.35 + i * 0.38}s ease-out forwards` });
-    cell.dataset.rare = rare ? "1" : "0";
-    const card = h("div", { class: "wcard", style: `border-radius:12px;padding:10px 4px 8px;background:${ts.bg};border:1.5px solid ${ts.bd};box-shadow:${ts.glow};transition:transform .18s` });
-    const fl = h("div", { class: "wflash", style: `position:absolute;inset:-14px;background:radial-gradient(circle,${rare ? "#ffd23e" : "#9db8ff"} 0%,transparent 70%);opacity:0;transition:opacity .15s;pointer-events:none;z-index:2` });
-    let img;
-    if (r.item) img = h("div", { class: "wsprite", style: "width:84px;height:84px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:42px;filter:brightness(0);transform:scale(.92);transition:filter .25s,transform .25s" }, r.item === "coins" ? "💰" : "⭐");
-    else { const c = CHARACTERS[r.cid]; img = h("div", { class: "wsprite", style: `width:84px;height:84px;margin:0 auto;background-image:url("${c.sprite}");background-size:contain;background-repeat:no-repeat;background-position:center bottom;filter:brightness(0);transform:scale(.92);transition:filter .25s,transform .25s` }); }
-    const nm = h("div", { class: "wname", style: "opacity:0;transition:opacity .25s;font-size:12px;margin-top:6px;color:#eef1ff" },
-      r.item ? r.label : (r.dup ? `${CHARACTERS[r.cid].name} +${r.back}币` : (rare ? `✨ ${CHARACTERS[r.cid].name}` : CHARACTERS[r.cid].name)));
-    card.append(img, nm);
-    cell.append(fl, card);
-    stage.append(cell);
-  });
-  setTimeout(() => { flashAll.style.opacity = "1"; setTimeout(() => flashAll.style.opacity = "0", 200); }, 1280);   // 主星落尽，全屏一闪，进揭晓
-  revealAll(false);
-  setTimeout(finish, 1350 + res.length * 380 + 3000);
+  ov.onclick = () => { if (phase === "grid") finish(); else showGrid(); };   // 任意阶段点击 = 跳到总览；总览再点 = 关闭
+  const showOne = (i) => {   // 阶段二：一张一张来——先黑剪影，停顿，"崩"一下炸开揭晓
+    if (phase === "grid" || finished) return;
+    phase = "show";
+    const r = res[i], ts = wishTierStyle(r), rare = !r.item && isRareCid(r.cid);
+    show.style.display = "flex";
+    show.replaceChildren();
+    const halo = h("div", { style: `position:absolute;left:50%;top:44%;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,${ts.rad} 0%,transparent 65%);opacity:.28;pointer-events:none` });
+    const burst = h("div", { style: `position:absolute;left:50%;top:44%;width:120px;height:120px;transform:translate(-50%,-50%) scale(.4);border-radius:50%;border:3px solid ${ts.bd};opacity:0;pointer-events:none` });
+    const img = wishSpriteEl(r, 190);
+    const nm = h("div", { style: "opacity:0;transition:opacity .25s;font-size:19px;font-weight:700;margin-top:14px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6);position:relative" }, wishName(r, rare));
+    show.append(halo, burst, img, nm);
+    later(() => {   // "崩"：光环炸开 + 贴图弹出 + 名字亮起
+      burst.style.transition = "transform .38s ease-out,opacity .38s"; burst.style.transform = "translate(-50%,-50%) scale(2.6)"; burst.style.opacity = "0.9";
+      later(() => burst.style.opacity = "0", 120);
+      img.style.filter = "brightness(1)"; img.style.transform = "scale(1.1)";
+      later(() => img.style.transform = "scale(1)", 160);
+      halo.style.opacity = ".55";
+      nm.style.opacity = "1";
+      if (rare) SFX.unlock(); else SFX.tick();
+    }, 520);
+    later(() => { if (i + 1 < res.length) showOne(i + 1); else later(showGrid, 650); }, rare ? 1350 : 1080);
+  };
+  later(() => { flashAll.style.opacity = "1"; later(() => flashAll.style.opacity = "0", 200); }, 1280);
+  later(() => showOne(0), 1400);
 }
 
 function renderSetup() {
