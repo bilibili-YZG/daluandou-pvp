@@ -1119,8 +1119,8 @@ const CHARACTERS = {
     laughCycle: { every: 5, dur: 1.5, radius: 160, slowMul: 0.55, slowT: 2.5, dmg: 26 }, weapon: null,
     skills: [] },
   muyu:           { name: "电子木鱼", tag: "鱼", color: "#a9805a", sprite: "assets/sprites/muyu.webp",
-    hp: 108, atk: 0, def: 0, spd: 90, size: 22, cd: 0.5, lifesteal: 0, draw: 1.1, regen: 2, grow: { every: 3, amt: 2 }, weapon: null,
-    skills: [{ type: "heal", name: "敲木鱼 · 功德+1", cd: 4, amount: 60, radius: 230, self: true }, { type: "shield", name: "佛光护体", cd: 9, amount: 48, dur: 4 }] },
+    hp: 100, atk: 4, def: 0, spd: 90, size: 22, cd: 0.5, lifesteal: 0, draw: 1.1, regen: 1, grow: { every: 3, amt: 2 }, weapon: null,
+    skills: [{ type: "heal", name: "敲木鱼 · 功德+1", cd: 4, amount: 45, radius: 230, self: true }, { type: "shield", name: "佛光护体", cd: 9, amount: 36, dur: 4 }] },
   maodie:         { name: "耄耋", tag: "耄", color: "#b8b0a4", sprite: "assets/sprites/maodie.webp",
     hp: 312, atk: 12, def: 3, spd: 60, size: 32, cd: 0.8, lifesteal: 0, draw: 1.05,
     hiss: { cd: 4, radius: 130, stun: 0.5, knock: 520, dmg: 6 }, latch: { cd: 11, range: 260, dur: 3, dps: 13 }, weapon: null,
@@ -1189,7 +1189,7 @@ function describe(c) {
   if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
   if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
-  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——敌方放群嘲 / 控制时每只木鱼各 +1 进池，自己敲木鱼 / 开佛光也 +1；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
+  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼各 +2 进池，自己敲木鱼 / 开佛光 +2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒（降临期间不计数、结束后从 0 重新攒）：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
@@ -1250,7 +1250,7 @@ function loadSprites() {
   }
 }
 /* 特效图预加载：爆炸 12 帧序列 + 挥砍弧光 3 张；缺图静默兜底（退回程序特效），不报错 */
-const FXIMG = { boom: [], slash: [], arrow: null };
+const FXIMG = { boom: [], slash: [], arrow: null, buddha: null };
 function loadFx() {
   for (let i = 1; i <= 12; i++) {
     const im = new Image();
@@ -1265,6 +1265,7 @@ function loadFx() {
     im.src = `assets/fx/slash_${String(i).padStart(2, "0")}.webp`;
   }
   { const im = new Image(); im.onload = () => { FXIMG.arrow = im; }; im.onerror = () => {}; im.src = "assets/fx/arrow.webp"; }   // 长弓箭矢：用户给的原图
+  { const im = new Image(); im.onload = () => { FXIMG.buddha = im; }; im.onerror = () => {}; im.src = "assets/sprites/buddha_statue.webp"; }   // 佛祖法相：金身坐佛贴图（降临特效中心）
 }
 /* DOM 头像（主页 / 图鉴网格与详情 / 设置 / 战前）的帧切换：全局定时器按同一相位换 backgroundImage */
 setInterval(() => {
@@ -1439,6 +1440,7 @@ function cleanseTeam(team) {   // 净化：清全队可清除负面（减速 / �
 function meritPool(team) { let v = 0; for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) v = Math.max(v, a.merit || 0); return v; }   // 功德共享池：同队木鱼共用一个数（取最大值防漂移）
 function setMeritPool(team, v) { for (const a of game.units) if (a.alive && a.cid === "muyu" && a.team === team) a.merit = v; }
 function addMerit(team, n, anchor) {   // 功德进共享池：所有同队木鱼的数字同步跳动；每跨过 25 的整数倍净化全队一次；攒满 100 → 佛祖降临，池子清空
+  if (game.buddha) return;   // 佛祖降临期间不计数：降临后从 0 重新攒（用户定案）
   anchor = anchor || game.units.find(a => a.alive && a.cid === "muyu" && a.team === team);
   const old = meritPool(team), nv = old + n;
   if (nv >= 100) { setMeritPool(team, 0); summonBuddha(team); return; }
@@ -1456,7 +1458,7 @@ function summonBuddha(team) {   // 佛祖降临：12 秒——全场敌队每秒
 function gainMerit(m) { addMerit(m.team, 1, m); }   // 旧入口保留，实际走共享池
 function onControlCast(caster) {   // 敌方放群嘲/控制：对面每只木鱼各敲一下进共享池——木鱼越多攒得越快
   const teams = new Set(); for (const m of game.units) if (m.alive && m.cid === "muyu" && m.team !== caster.team) teams.add(m.team);
-  for (const tm of teams) addMerit(tm, game.units.filter(a => a.alive && a.cid === "muyu" && a.team === tm).length);
+  for (const tm of teams) addMerit(tm, game.units.filter(a => a.alive && a.cid === "muyu" && a.team === tm).length * 2);
 }
 function applyDrop(u, d) {   // 拾取掉落物（弹弓走弹药逻辑，在拾取循环里单独处理）
   if (d.kind === "gold") { u.shield = Math.max(u.shield, 35); u.shieldT = Math.max(u.shieldT, 4); floatText(u.x, u.y - u.r - 14, "金锭护盾", "heal", { color: "#f2c14e" }); }
@@ -1746,7 +1748,7 @@ function applyDash(u, s) {   // 冲刺本体（从 cast 拆出：skillStep 的�
 }
 
 function cast(u, s) {
-  if (u.cid === "muyu" && (s.type === "heal" || s.type === "shield")) addMerit(u.team, 1, u);   // 木鱼敲一次/开一次佛光：功德 +1 进共享池
+  if (u.cid === "muyu" && (s.type === "heal" || s.type === "shield")) addMerit(u.team, 2, u);   // 木鱼敲一次/开一次佛光：功德 +2 进共享池
   SFX.char(u.cid);
   floatText(u.x, u.y - u.r - 16, s.name || SKILL_NAMES[s.type], "skill");
   if (s.type === "dash") {
@@ -2026,6 +2028,10 @@ function step(dt) {
     if (u.summon && !u.fished && Math.random() < dt * 3) sparks(u.x + (Math.random() - 0.5) * u.r, u.y + u.r * 0.5, 1, ["#aee9ff", "#6fd8ff"], 22, 0.7, 2, "spark", -45);   // 通灵体：脚下不时飘起一缕魂火
     if (u.rageT > 0) { u.rageT -= dt; if (u.rageT <= 0) { u.rageMul = 1; u.rageSpd = 1; } }
     if (u.enchT > 0) { u.enchT -= dt; if (u.enchT <= 0) { u.enchMul = 1; u.enchSpd = 1; u.enchName = ""; } }
+    if (u.cid === "muyu") {   // 木鱼自己一直在敲：每 5 秒功德 +1 进共享池（攒佛祖的主力来源）
+      u.meritT = (u.meritT || 0) + dt;
+      if (u.meritT >= 5) { u.meritT -= 5; addMerit(u.team, 1, u); }
+    }
     if (u.c.grow) {   // 电子木鱼「功德」：每 3 秒血量上限 +2（当前血量同步 +2），攒得慢、不夸张
       u.growT = (u.growT || 0) + dt;
       if (u.growT >= u.c.grow.every) { u.growT = 0; u.maxHp += u.c.grow.amt; u.hp += u.c.grow.amt; floatText(u.x, u.y - u.r - 12, "功德+1", "skill", { color: "#ffd23e" }); }
@@ -3096,7 +3102,7 @@ function draw() {
     ctx.fillStyle = "rgba(255,190,40,.16)"; ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#ffd23e"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 57, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 26; ctx.fillStyle = "#ffe95e"; ctx.font = "900 50px 'STKaiti','KaiTi',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("佛", 0, 3);
+    if (FXIMG.buddha) { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 22; ctx.drawImage(FXIMG.buddha, -48, -46, 96, 96); ctx.shadowBlur = 0; } else { ctx.shadowColor = "#ffd23e"; ctx.shadowBlur = 26; ctx.fillStyle = "#ffe95e"; ctx.font = "900 50px 'STKaiti','KaiTi',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("佛", 0, 3); }   // 有贴图画金身坐佛，没加载好先用「佛」字顶着
     ctx.restore();
   }
   // 技能圈
