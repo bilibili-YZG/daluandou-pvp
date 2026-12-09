@@ -1068,7 +1068,7 @@ const CHARACTERS = {
     hp: 102, atk: 7, def: 0, spd: 100, size: 28, cd: 0.6, lifesteal: 0, draw: 1.1, deathBoom: { radius: 120, dmg: 45 }, weapon: null,
     skills: [{ type: "burst", cd: 5.5, radius: 130, dmg: 60, knock: 620 }] },
   netheritesword: { name: "下界合金剑", tag: "合金", color: "#8a6fd8", sprite: "assets/sprites/netheritesword.webp",
-    hp: 320, atk: 20, def: 3, spd: 120, size: 28, cd: 0.45, lifesteal: 0.1, alloy: true,
+    hp: 320, atk: 20, def: 3, spd: 120, size: 28, cd: 0.45, lifesteal: 0, alloy: true,   // 吸血归零：旋刃一刀 264、10% 吸血等于每刀回 26，围攻时回血比掉血还快（2026-12-09 削，续航只留饮血）
     draw: 1.25, reach: 32, weapon: { type: "orbit", blades: 2, len: 48, thick: 8, spin: 6.2, dmg: 120, hitCd: 0.28, knock: 90 },
     skills: [{ type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   tnt:            { name: "TNT", tag: "T", color: "#e0584a", sprite: "assets/sprites/tnt.webp",
@@ -1189,13 +1189,13 @@ function describe(c) {
   if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
   if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
-  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼各 +2 进池，自己敲木鱼 / 开佛光 +2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒（降临期间不计数、结束后从 0 重新攒）：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
+  if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼随机 +1~2 进池，自己敲木鱼 / 开佛光随机 +1~2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒（降临期间不计数、结束后从 0 重新攒）：全场敌人每秒吃 8 点佛光伤害，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
   if (c.stunHit) p.push(`敲晕：普攻 ${Math.round(c.stunHit.p * 100)}% 概率让敌人眩晕 ${c.stunHit.t} 秒`);
   if (c.thorns) p.push(`荆棘反伤：挨近战 / 旋刃时反弹 ${Math.round(c.thorns * 100)}% 伤害`);
   if (c.execute) p.push(`处决：对生命低于 25% 的敌人伤害 +${Math.round(c.execute * 100)}%`);
   if (c.critUp) p.push(`暴击率 +${Math.round(c.critUp * 100)}%`);
   if (c.regen) p.push(`每秒回复 ${c.regen} 点生命`);
-  if (c.alloy) p.push("合金之躯：不吃击退，谁也推不动她；合金装甲：单次受伤不超过最大生命的 15%——再大的爆发也秒不掉她；饮血：每次击杀回复 25% 生命 + 1.2 秒无敌；狂暴时旋刃变三把；免疫灼烧，挨爆炸攒狂暴层数加伤");
+  if (c.alloy) p.push("合金之躯：不吃击退，谁也推不动她；合金装甲：单次受伤不超过最大生命的 15%——再大的爆发也秒不掉她；饮血：每次击杀回复 8% 生命；狂暴时旋刃变三把；免疫灼烧，挨爆炸攒狂暴层数加伤");
   if (c.killHeal) p.push(`击杀敌人时回复 ${c.killHeal} 点生命`);
   if (c.deathBoom) p.push(`阵亡时爆炸：对周围敌人造成 ${c.deathBoom.dmg} 点伤害`);
   if (c.latch) p.push(`咬住不撒口：每 ${c.latch.cd} 秒扑向最近的敌人咬住 ${c.latch.dur} 秒，贴着每秒吸走 ${c.latch.dps} 点血回给自己，被咬的人会被拖慢；她被眩晕就松口`);
@@ -1458,7 +1458,7 @@ function summonBuddha(team) {   // 佛祖降临：12 秒——全场敌队每秒
 function gainMerit(m) { addMerit(m.team, 1, m); }   // 旧入口保留，实际走共享池
 function onControlCast(caster) {   // 敌方放群嘲/控制：对面每只木鱼各敲一下进共享池——木鱼越多攒得越快
   const teams = new Set(); for (const m of game.units) if (m.alive && m.cid === "muyu" && m.team !== caster.team) teams.add(m.team);
-  for (const tm of teams) addMerit(tm, game.units.filter(a => a.alive && a.cid === "muyu" && a.team === tm).length * 2);
+  for (const tm of teams) { const cnt = game.units.filter(a => a.alive && a.cid === "muyu" && a.team === tm).length; let g = 0; for (let i = 0; i < cnt; i++) g += 1 + (Math.random() < 0.5 ? 0 : 1); addMerit(tm, g); }   // 敌方控制喂功德：每只木鱼随机 +1~2
 }
 function applyDrop(u, d) {   // 拾取掉落物（弹弓走弹药逻辑，在拾取循环里单独处理）
   if (d.kind === "gold") { u.shield = Math.max(u.shield, 35); u.shieldT = Math.max(u.shieldT, 4); floatText(u.x, u.y - u.r - 14, "金锭护盾", "heal", { color: "#f2c14e" }); }
@@ -1491,7 +1491,7 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
     if (game.units.some(a => a.alive && a.cid === "enchbook" && (xTeam === -1 || a.team === xTeam))) drop("xp", u.x, u.y, xTeam);
   }
   if (src && src !== u && src.cid === "goldsword") drop("gold", u.x, u.y, src.team);
-  if (src && src !== u && src.cid === "netheritesword" && src.alive) { healUnit(src, Math.round(src.maxHp * 0.25)); src.invulnT = Math.max(src.invulnT || 0, 1.2); ring(src.x, src.y, src.r, src.r + 30, "#8a6fd8", 0.5, 3); }   // 下界合金·饮血：击杀回 25% 血 + 1.2 秒无敌，越杀越勇   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
+  if (src && src !== u && src.cid === "netheritesword" && src.alive) { healUnit(src, Math.round(src.maxHp * 0.08)); ring(src.x, src.y, src.r, src.r + 30, "#8a6fd8", 0.5, 3); }   // 下界合金·饮血：击杀回 8% 血（无无敌——原先 25%+1.2 秒无敌让她 1 个打 50 个钻石剑还满血，2026-12-09 削）   // 黄金剑·点金：击杀掉金锭，队友捡了得护盾
   if (u.cid === "muyu") { const pv = Math.max(meritPool(u.team), u.merit || 0); if (pv > 0) for (const a of game.units) if (a.alive && a.team === u.team) healUnit(a, Math.min(60, pv)); }   // 木鱼·回向：倒下时共享功德池变全队治疗（上限 60；池子不清空，其他木鱼还同步着）
   if (src && src !== u && game.teams[src.team]) floatText(u.x, u.y - u.r - 14, "击杀", "kill", { size: 15, color: game.teams[src.team].color, big: true });
   if (src && src !== u) SFX.char(src.cid);
@@ -1693,7 +1693,8 @@ function weaponStep(u, dt) {
           if (!t.alive || t.team === u.team) continue;
           if (Math.hypot(t.x - px, t.y - py) < t.r + (w.thick || 5)) {
             const last = u.bh.get(t) ?? -9;
-            if (game.time - last >= w.hitCd) { u.bh.set(t, game.time);
+            const bladeReady = !u.c.alloy || game.time - ((u.bhB && u.bhB[k]) ?? -9) >= w.hitCd;   // 合金旋刃每把刃共享冷却：砍中一人后歇满 hitCd 才再砍（单挑不变，围攻漏人）
+            if (game.time - last >= w.hitCd && bladeReady) { u.bh.set(t, game.time); if (u.c.alloy) { u.bhB = u.bhB || []; u.bhB[k] = game.time; }
               const dealt = dealDamage(u, t, w.dmg, { cat: "orbit", knock: { nx: cx, ny: cy, f: w.knock ?? 80 } });
               if (dealt > 0) {   // 真掉血才出声、才摆砍：被护盾全挡时不再有"没攻击却响"的怪声
                 if (u.cid === "boomerang") SFX.whir();   // 回旋镖：破空旋转声，贴图本体持续自转、不摆砍
@@ -1748,7 +1749,7 @@ function applyDash(u, s) {   // 冲刺本体（从 cast 拆出：skillStep 的�
 }
 
 function cast(u, s) {
-  if (u.cid === "muyu" && (s.type === "heal" || s.type === "shield")) addMerit(u.team, 2, u);   // 木鱼敲一次/开一次佛光：功德 +2 进共享池
+  if (u.cid === "muyu" && (s.type === "heal" || s.type === "shield")) addMerit(u.team, 1 + (Math.random() < 0.5 ? 0 : 1), u);   // 木鱼敲一次/开一次佛光：功德随机 +1~2 进共享池（一直 +2 太强，用户定案）
   SFX.char(u.cid);
   floatText(u.x, u.y - u.r - 16, s.name || SKILL_NAMES[s.type], "skill");
   if (s.type === "dash") {
