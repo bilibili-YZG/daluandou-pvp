@@ -1126,9 +1126,9 @@ const CHARACTERS = {
     hiss: { cd: 4, radius: 130, stun: 0.5, knock: 520, dmg: 6 }, latch: { cd: 11, range: 260, dur: 3, dps: 13 }, weapon: null,
     skills: [{ type: "burst", name: "飞机耳冲击", cd: 5.5, radius: 105, dmg: 26, knock: 640 }] },
   gugugaga:       { name: "咕咕嘎嘎", tag: "咕", color: "#7fd4e8", sprite: "assets/sprites/gugugaga.webp",
-    hp: 132, atk: 5, def: 0, spd: 95, size: 24, cd: 0.6, lifesteal: 0,
-    draw: 1.1, weapon: { type: "aura", radius: 90, dmg: 2, tick: 0.5, effect: { type: "slow", mul: 0.6, t: 0.7 } }, wname: "咕咕嘎嘎音波",
-    skills: [{ type: "burst", name: "嘎嘎冲击波", cd: 6.5, radius: 110, dmg: 20, knock: 520 }, { type: "dash", name: "企鹅碎步", cd: 6.5, dur: 0.3, mul: 2.2 }] },
+    hp: 160, atk: 5, def: 0, spd: 95, size: 24, cd: 0.6, lifesteal: 0,
+    draw: 1.1, weapon: { type: "aura", radius: 95, dmg: 3.5, tick: 0.5, effect: { type: "slow", mul: 0.5, t: 0.7 } }, wname: "咕咕嘎嘎音波",
+    skills: [{ type: "burst", name: "嘎嘎冲击波", cd: 6, radius: 120, dmg: 30, knock: 560 }, { type: "dash", name: "企鹅碎步", cd: 6.5, dur: 0.3, mul: 2.2 }] },
   miejianguo:     { name: "灭建国", tag: "灭", color: "#9a6fe0", sprite: "assets/sprites/miejianguo.webp",
     hp: 300, atk: 15, def: 3, spd: 65, size: 30, cd: 0.7, lifesteal: 0, draw: 1.05, thorns: 0.15, regen: 1,
     taunt: { every: 6, radius: 260, dur: 4, vuln: 1.2, text: "灭建国是谁呀？" }, rageBelow: { hp: 0.3, mul: 1.4, spdMul: 1.2, dur: 5 }, weapon: null,
@@ -2439,7 +2439,7 @@ function step(dt) {
   }
   shotsStep(dt);
   collideUnits(us);
-  if (game.winner === null && poisonOn() && game.time >= poisonDelay() + 120) {   // 毒圈出现 120 秒仍未分胜负：还活着的队伍双赢（用户定案）
+  if (game.winner === null && poisonOn() && game.time >= poisonDelay() + 120) {   // 毒圈出现 120 秒仍未分胜负：算平局（用户改案）
     const at = new Set(game.units.filter(u => u.alive).map(u => u.team));
     if (at.size >= 2) { game.coWin = [...at]; game.winner = -2; }
   }
@@ -3160,7 +3160,7 @@ function draw() {
     ctx.fillStyle = "rgba(10,12,16,.62)"; ctx.fillRect(0, 0, W, H);
     ctx.font = `900 ${Math.round(56 * vsc)}px ${FONT}`;
     ctx.fillStyle = game.winner < 0 ? "#fff" : game.teams[game.winner].color;
-    ctx.fillText(game.winner === -2 ? "双赢" : game.winner < 0 ? "同归于尽" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12 * vsc);
+    ctx.fillText(game.winner === -2 ? "平局" : game.winner < 0 ? "同归于尽" : game.teams[game.winner].name + "获胜", W / 2, H / 2 - 12 * vsc);
     ctx.font = `400 ${Math.round(18 * vsc)}px ${FONT}`; ctx.fillStyle = css("--muted");
     ctx.fillText(game.mode === "cricket" ? "正在结算本局…" : "对局结束", W / 2, H / 2 + 36 * vsc);
   } else if (!game.started) {
@@ -3327,7 +3327,7 @@ function hideReport() { const r = $("report"); r.hidden = true; r.replaceChildre
 function totalKills() { return game.allUnits.reduce((s, u) => s + u.kills, 0); }
 function showReport(extraKids = []) {
   const r = $("report");
-  const title = game.winner === -2 ? "双赢" : game.winner < 0 ? "同归于尽" : `${game.teams[game.winner].name}获胜`;
+  const title = game.winner === -2 ? "平局" : game.winner < 0 ? "同归于尽" : `${game.teams[game.winner].name}获胜`;
   const kids = [h("h3", null, `战报 · ${title} · 用时 ${fmtDur(game.time)}`)];
   let mvp = null;
   for (const u of game.allUnits) if (!mvp || u.dmg > mvp.dmg) mvp = u;
@@ -3725,7 +3725,7 @@ $("btnQuitRound").onclick = () => {   // 有分数可失去时先确认一次，
 $("btnFmt4").onclick = () => { save.fmt = 4; storeSave(); renderCricketLobby(); };
 $("btnFmt8").onclick = () => { save.fmt = 8; storeSave(); renderCricketLobby(); };
 $("btnRules").onclick = () => openModal("斗蛐蛐规则", [
-  h("ul", { class: "rules" }, ...["一轮 4 局或 8 局（大厅里可切换），一轮会连贯打完：每局结算约 4 秒后自动进入下一局，只在轮结算页停下。", "普通押注额 = 阶梯（20 / 40 / 60 / 100 / 140 / 200 / 260 / 340）× 金币系数（金币 <50 时 ×0.5、50~149 时 ×1、150~299 时 ×1.25、≥300 时 ×1.5），四舍五入到 5 的倍数、最低 10。普通押注会按你的金币量轻微浮动；也可以全押。", "猜中净赚一个注额（赢回 2 倍），猜错扣掉注额；同归于尽算猜错，庄家通吃。猜中一局 +5 分（分数只记本地战绩）。", "战前有 10 秒倒计时：默认已随机高亮一队，超时按当前选择（默认普通押）自动开局；选了不猜就只看比赛。", "金币不足普通押时，可以把剩下的金币全押，或者选不猜只看比赛；只有金币输光才算破产（破产次数 +1，金币重置 100，本轮结束）。", "每局地图随机且一轮内不重复，120 秒未分胜负会刷毒圈。拿不准可以选不猜，只看比赛。", "中途放弃本轮（点「放弃本轮」或直接回主页）：本轮猜中获得的分数全部作废，已结算局的金币输赢不退。", "毒圈出现 120 秒后仍未分出胜负，活着的队伍算双赢，押中其中任意一队都算猜中。"].map(t => h("li", {}, t)))
+  h("ul", { class: "rules" }, ...["一轮 4 局或 8 局（大厅里可切换），一轮会连贯打完：每局结算约 4 秒后自动进入下一局，只在轮结算页停下。", "普通押注额 = 阶梯（20 / 40 / 60 / 100 / 140 / 200 / 260 / 340）× 金币系数（金币 <50 时 ×0.5、50~149 时 ×1、150~299 时 ×1.25、≥300 时 ×1.5），四舍五入到 5 的倍数、最低 10。普通押注会按你的金币量轻微浮动；也可以全押。", "猜中净赚一个注额（赢回 2 倍），猜错扣掉注额；同归于尽算猜错，庄家通吃。猜中一局 +5 分（分数只记本地战绩）。", "战前有 10 秒倒计时：默认已随机高亮一队，超时按当前选择（默认普通押）自动开局；选了不猜就只看比赛。", "金币不足普通押时，可以把剩下的金币全押，或者选不猜只看比赛；只有金币输光才算破产（破产次数 +1，金币重置 100，本轮结束）。", "每局地图随机且一轮内不重复，120 秒未分胜负会刷毒圈。拿不准可以选不猜，只看比赛。", "中途放弃本轮（点「放弃本轮」或直接回主页）：本轮猜中获得的分数全部作废，已结算局的金币输赢不退。", "毒圈出现 120 秒后仍未分出胜负算平局：直接算两边都赢，押哪队都按猜中结算（赢回注额 +5 分）。"].map(t => h("li", {}, t)))
 ]);
 $("btnStartRound").onclick = () => startRound();
 $("btnAgainRound").onclick = () => { renderCricketLobby(); startRound(); };
@@ -3775,25 +3775,27 @@ function fightMatch() {
 function onCricketEnd() {
   const winner = game.winner;
   const skip = !!ck.cur.skip;
-  const win = !skip && (winner === ck.cur.guess || (winner === -2 && game.coWin && game.coWin.includes(ck.cur.guess)));   // 同归于尽（-1）算猜错；双赢（-2）押中任一存活队算猜中
+  const draw = winner === -2;   // 平局（-2）：直接算两边都赢（用户定案）
+  const win = !skip && (draw || winner === ck.cur.guess);   // 同归于尽（-1）算猜错；平局押哪队都算猜中
   const before = save.coins;
   if (!skip) {
-    if (win) { save.coins += ck.cur.stake; addScore(5); SFX.win(); SFX.coin(); } else { save.coins -= ck.cur.stake; SFX.lose(); }   // 猜中 +5 分
+    if (win) { save.coins += ck.cur.stake; addScore(5); SFX.win(); SFX.coin(); }   // 猜中 +5 分；平局也走这里：两边都赢、照常赢注额
+    else { save.coins -= ck.cur.stake; SFX.lose(); }
   }
   save.stats.matches++;
   if (win) { save.stats.hits++; save.stats.streak++; save.stats.bestStreak = Math.max(save.stats.bestStreak, save.stats.streak); }
   else if (!skip) save.stats.streak = 0;
   save.stats.maxCoins = Math.max(save.stats.maxCoins, save.coins);
-  ck.round.results.push({ guess: ck.cur.guess, winner, stake: ck.cur.stake, allIn: ck.cur.allIn, win, skip, coWin: winner === -2 ? game.coWin.map(i => game.teams[i].name) : null, teams: ck.match.teams.map(t => t.name) });
+  ck.round.results.push({ guess: ck.cur.guess, winner, stake: ck.cur.stake, allIn: ck.cur.allIn, win, draw, skip, coWin: winner === -2 ? game.coWin.map(i => game.teams[i].name) : null, teams: ck.match.teams.map(t => t.name) });
   let bankruptNow = false;
   if (!skip && save.coins <= 0) { applyBankrupt(); ck.round.bankrupt = true; bankruptNow = true; }
   storeSave(); submitRanks();
   ckShowPanel("ckMatchEnd");
   show("cricket");
-  const wName = winner === -2 ? `双赢（${(game.coWin || []).map(i => game.teams[i].name).join("、")}）` : winner < 0 ? "同归于尽" : `${game.teams[winner].name}获胜`;
+  const wName = winner === -2 ? `平局（${(game.coWin || []).map(i => game.teams[i].name).join("、")}）` : winner < 0 ? "同归于尽" : `${game.teams[winner].name}获胜`;
   $("ckMeTitle").textContent = `第 ${ck.round.idx + 1} 局 · ${wName}`;
   $("ckMeBody").replaceChildren(
-    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢${winner < 0 ? "（同归于尽算猜错）" : ""}。`),
+    skip ? h("div", null, `👀 本局没猜，纯看比赛——${wName}。`) : h("div", null, draw ? `🤝 平局！两边都算赢，你猜的${game.teams[ck.cur.guess].name}也算赢了。` : win ? `🎉 猜中了！你猜的${game.teams[ck.cur.guess].name}赢了。` : `😖 猜错了，你猜的${game.teams[ck.cur.guess].name}没赢${winner < 0 ? "（同归于尽算猜错）" : ""}。`),
     skip ? h("div", null, `没下注，金币不变：${save.coins}`) : h("div", null, `${ck.cur.allIn ? "全押" : "押注"} ${ck.cur.stake} 金币 → 金币 ${before} → ${bankruptNow ? CK.startCoins + "（已破产重置）" : save.coins}（${win ? "+" : "−"}${ck.cur.stake}）`),
     h("div", { class: "muted" }, `当前连胜 ${save.stats.streak} · 最高连胜 ${save.stats.bestStreak} · 本轮进度 ${ck.round.results.length} / ${roundLen()} 局`),
     bankruptNow ? h("div", { class: "muted" }, "💸 金币输光，破产了！本轮提前结束，金币已重置为 100。") : ""
@@ -3842,7 +3844,7 @@ function drawShareCard() {   // 分享卡：canvas 画 1200×900，保存为 PNG
   const many = r.results.length > 4, rowY0 = many ? 622 : 640, rowStep = many ? 28 : 52;
   g.font = `400 ${many ? 26 : 36}px ` + FONT; g.fillStyle = "#e8eaf0"; g.textAlign = "left";
   r.results.forEach((x, i) => {
-    const wName = x.winner === -2 ? `双赢（${(x.coWin || []).join("、")}）` : x.winner < 0 ? "同归于尽" : `${x.teams[x.winner]}胜`;
+    const wName = x.winner === -2 ? `平局（${(x.coWin || []).join("、")}）` : x.winner < 0 ? "同归于尽" : `${x.teams[x.winner]}胜`;
     g.fillText(x.skip ? `第 ${i + 1} 局：没猜 · ${wName} · ±0` : `第 ${i + 1} 局：猜${x.teams[x.guess]} · ${wName} · ${x.allIn ? "全押" : "押" + x.stake} · ${x.win ? "✔ +" + x.stake : "✘ −" + x.stake}`, 90, rowY0 + i * rowStep);
   });
   g.textAlign = "center"; g.fillStyle = "#8a92a4"; g.font = "400 32px " + FONT;
@@ -4083,7 +4085,7 @@ function frame(t) {
     }
     if (game.running && game.winner === null && !game.paused) {
       game.acc += dt * game.speed;
-      const h = game.speed > 2 ? CONFIG.fixedDt * 2 : CONFIG.fixedDt;   // 高倍速改用双倍步长：步数直接减半（冷却/计时都是按秒算的，不受影响）
+      const h = game.speed > 2 && game.units.length >= 200 ? CONFIG.fixedDt * 2 : CONFIG.fixedDt;   // 补偿门槛（用户定案）：总人数 <200 永远 1/60 精细模拟（斗蛐蛐天然人少，胜负只取决于阵容和运气、不取决于倍速）；≥200 且高倍速才用双倍步长（步数减半）
       const t0 = performance.now();
       let n = 0;
       while (game.acc >= h && n < 60) { step(h); game.acc -= h; n++; if (game.acc >= h && performance.now() - t0 > 10) { game.acc = Math.min(game.acc, h); break; } }   // 每帧逻辑预算约 10ms：人多+高倍速忙不过来时丢掉积压时间——宁可变慢动作，也不再越卡越死（原来 8 倍速在人多时一帧要补几十步、直接卡成幻灯片）
