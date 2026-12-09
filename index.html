@@ -1266,7 +1266,7 @@ function describe(c) {
   if (c.latch) p.push(`咬住不撒口：每 ${c.latch.cd} 秒扑向最近的敌人咬住 ${c.latch.dur} 秒，贴着每秒吸走 ${c.latch.dps} 点血回给自己，被咬的人会被拖慢；她被眩晕就松口`);
   if (c.hiss) p.push(`哈气：攻击时对面前敌人哈气，击退并眩晕 ${c.hiss.stun} 秒（每 ${c.hiss.cd} 秒一次）`);
   if (c.laughCycle) p.push(`捧腹大笑·AI 跑偏：每 ${c.laughCycle.every} 秒大笑 ${c.laughCycle.dur} 秒，范围每次随机畸变 0.6–1.8 倍（平均略大），身材也跟着变；对周围敌人造成 ${c.laughCycle.dmg} 点伤害并减速、击退；队友全倒下时「无依无靠」范围翻倍`);
-  if (c.sun) { p.push("你吼那么大声干嘛（9 秒）：对最近的敌人吼一嗓子，22 伤 + 减速 20%（1.5 秒）"); p.push("狗粉丝集合（14 秒）：召唤 2 只狗粉丝（25 血 / 5 攻）助战 5 秒"); p.push("司马脸（12 秒）：嘲讽 260 内敌人 2 秒都来打他，自身减伤 10%"); p.push("被动 · 人人都是孙笑川：同队孙笑川共享抽象值，挨打按伤害攒（约 120 点伤害攒满），满 100 由本队血最多的孙笑川展开梦核领域（基础 10 秒，同队每多一只孙笑川 +1 秒、封顶 24 秒，开领域补 30 点护盾）：全屏梦核滤镜、《夜的钢琴曲五》响起、敌方减速、我方加速，每 2 秒触发一件随机怪事；敌方孙笑川攒满可以抢领域（刚开 3 秒内抢不了，被抢的一方保留 50 抽象值）"); }
+  if (c.sun) { p.push("吼（9 秒）：最近的敌人 22 伤 + 减速 20%"); p.push("狗粉丝（14 秒）：召唤 2 只狗粉丝助战 5 秒"); p.push("司马脸（12 秒）：嘲讽周围敌人 2 秒，自身减伤 10%"); p.push("被动：同队共享抽象值，挨打攒满开梦核领域（10 秒起，每多一只 +1 秒）：敌减速、我方加速、每 2 秒一件随机怪事；领域可被抢"); }
   if (c.skills && c.skills.some(sk => sk.type === "enchant")) p.push("专属附魔：钓鱼竿得「幸运」（咬钩快一倍、钓上来更壮），弓得「火矢」（箭带火、能点燃 TNT），三叉戟得「引雷」（命中招雷、能给苦力怕充电）；其他人得「锋利」；附魔可叠加：一层 +30% 伤害 / +15% 速度，最多 10 层，永久不掉，她专挑层数最少的队友附（冷却随层数变慢：3 秒起、最多 10 秒；她每次附魔给自己攒一层薄盾）");
   if (c.fx) p.push("FX 交易：自带 100 资金，每 5 秒自动交易（涨 +20% / 跌 −15%），钱越多伤害越高（200 / 400 / 800 三档成长）；自动做多、开杠杆、残血撑支撑线，攒够 300 全仓梭哈——牛市翻倍、金币雨，黑天鹅爆仓清零；资金归零有 100 救济金");
   if (c.craft) p.push("就地合成：自动收集 130 范围内的掉落物当材料，攒够 3 个给最近的队友合成装备（伤害 +35%、速度 +10%，12 秒）");
@@ -4437,7 +4437,7 @@ function playWishAnim(poolKey, res, done) {
 }
 
 function renderSetup() {
-  showcaseCid = null;   // 正常进设置页 = 退出展示模式
+  if (showcaseCid) exitShowcase();   // 正常进设置页 = 退出展示模式（并还原被展示临时改写的沙盒配置）
   rollScores();
   $("sbPoints").textContent = `分数 今日 ${save.scores.day} · 本周 ${save.scores.week} · 总计 ${save.scores.total}`;
   renderUnlockGrid();
@@ -4484,8 +4484,11 @@ document.querySelectorAll("#teamCountSeg button").forEach(b => b.onclick = () =>
 $("btnGo").onclick = () => startSandboxBattle();   // 无阵容确认：点开始对战直接打，战斗里随时能返回编辑（用户定案 2026-12-08）
 
 let showcaseCid = null;
+let savedSandboxTeams = null;   // 进展示前存档的沙盒队伍配置（展示会临时改写 setup.teams，退出必须还原，不然用户配好的沙盒阵容被冲掉）
+function exitShowcase() { showcaseCid = null; game.showcase = false; if (savedSandboxTeams) { setup.teams = savedSandboxTeams; savedSandboxTeams = null; } }
 function startShowcase(cid) {   // 角色展示：该角色 vs 训练人偶，空场、不计分
   closeModal();   // 先关图鉴详情浮层，不然它会悬在战斗画面上面（用户报的 bug）
+  if (!showcaseCid) savedSandboxTeams = JSON.parse(JSON.stringify(setup.teams));
   showcaseCid = cid;
   if (cid === "enchbook")   // 附魔书是纯辅助：带两个木棍队友演示永久附魔，敌人只放人偶（用户定案）
     setup.teams = [mk(0, [{ char: "enchbook", count: 1 }, { char: "stick", count: 2 }]), mk(1, [{ char: "dummy", count: 1 }])];
@@ -4531,12 +4534,12 @@ function setPaused(p) {
 $("btnPause").onclick = () => { if (game.mode !== "sandbox") return; setPaused(!game.paused); SFX.tick(); };
 $("btnBackEdit").onclick = () => {
   game.running = false; game.paused = false; $("pauseHint").hidden = true;
-  if (game.showcase) { showcaseCid = null; game.showcase = false; renderDex(); show("dex"); }
+  if (game.showcase) { exitShowcase(); renderDex(); show("dex"); }
   else { renderSetup(); show("setup"); }
 };
 $("btnBattleBack").onclick = () => {
   game.paused = false; $("pauseHint").hidden = true;
-  if (game.mode === "sandbox") { if (game.showcase) { showcaseCid = null; game.showcase = false; renderDex(); show("dex"); } else { renderSetup(); show("setup"); } }
+  if (game.mode === "sandbox") { if (game.showcase) { exitShowcase(); renderDex(); show("dex"); } else { renderSetup(); show("setup"); } }
   else { renderCricketLobby(); show("cricket"); }   // 斗蛐蛐中按钮被隐藏，正常点不到
 };
 $("btnReset").onclick = () => { if (game.mode === "sandbox") { setArenaSize(game.showcase ? 800 : setup.arenaW, game.showcase ? 500 : setup.arenaH); spawn(); syncBattleUI(); game.running = true; game.started = true; setPaused(true); } };
