@@ -2806,7 +2806,7 @@ function drawUnit(u) {
   }
   /* 贴图动画（只作用于贴图本身，不带动队伍环 / 血条）：双帧切换 + 移动浮动 + 近战摆动 + 射击后坐 + TNT 呼吸 + 死亡放大 */
   let img = c.img;
-  if (game.domain && u.alive) {   // 领域中「人人都是孙笑川」：全场所有单位（敌我不分）都变成走路的孙笑川，队伍靠血条颜色认（用户定案）
+  if (game.domain && u.cid === "sunxiao" && u.team === game.domain.team) {   // 领域中：只有同队的所有孙笑川一起走路（站着也走），敌方和其他角色不变（用户定案）
     const wf = CHARACTERS.sunxiao && CHARACTERS.sunxiao.walkImgs;
     if (wf) { const cand = wf[Math.floor(performance.now() / 90) % wf.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
   }
