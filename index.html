@@ -2805,8 +2805,12 @@ function drawUnit(u) {
   }
   /* 贴图动画（只作用于贴图本身，不带动队伍环 / 血条）：双帧切换 + 移动浮动 + 近战摆动 + 射击后坐 + TNT 呼吸 + 死亡放大 */
   let img = c.img;
-  if (u.cid === "sunxiao" && c.walkImgs) {   // 孙笑川走路帧：只要在移动就走（他的标志就是走路，不必等领域）；本队领域中全体孙笑川都在走
-    if ((game.domain && game.domain.team === u.team) || Math.hypot(u.vx, u.vy) > 14) { const cand = c.walkImgs[Math.floor(performance.now() / 90) % c.walkImgs.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
+  if (u.cid === "sunxiao" && c.walkImgs) {   // 孙笑川走路帧：只要在移动就走（他的标志就是走路，不必等领域）
+    if (Math.hypot(u.vx, u.vy) > 14) { const cand = c.walkImgs[Math.floor(performance.now() / 90) % c.walkImgs.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
+  }
+  if (game.domain && u.alive) {   // 领域中「人人都是孙笑川」：全场所有单位（敌我不分）都变成走路的孙笑川，队伍靠血条颜色认（用户定案）
+    const wf = CHARACTERS.sunxiao && CHARACTERS.sunxiao.walkImgs;
+    if (wf) { const cand = wf[Math.floor(performance.now() / 90) % wf.length]; if (cand && cand.complete && cand.naturalWidth) img = cand; }
   }
   const AN = ANIM_CHARS[u.cid];
   if (u.cid === "spincat" && AN && c.idleImgs) {   // 旋转猫：oiia 原版动图帧，帧号跟着旋刃角度走（转速递增自动同步），本体不再程序硬转
