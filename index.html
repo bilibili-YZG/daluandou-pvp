@@ -1107,8 +1107,8 @@ const CHARACTERS = {
     hp: 216, atk: 6, def: 2, spd: 95, size: 28, cd: 0.7, lifesteal: 0, draw: 1.15, weapon: null,
     skills: [{ type: "heal", cd: 6, amount: 22, radius: 130, self: true }, { type: "shield", name: "守护", cd: 8, amount: 120, dur: 5, ally: true, radius: 150 }] },
   goldsword:      { name: "黄金剑", tag: "金", color: "#f2c14e", sprite: "assets/sprites/goldsword.webp", unlock: "coin2",
-    hp: 90, atk: 25, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.2, recoil: 0.15, killHeal: 18, weapon: null,
-    assassin: { cd: 4.8, range: 460, mul: 2.6, dur: 0.32, dmgMul: 1.6 },
+    hp: 90, atk: 28, def: 0, spd: 150, size: 22, cd: 0.4, lifesteal: 0.1, reach: 32, draw: 1.2, recoil: 0.15, killHeal: 18, critUp: 0.25, weapon: null,
+    assassin: { cd: 4.8, range: 460, mul: 2.6, dur: 0.32, dmgMul: 2.2 },
     skills: [{ type: "rage", cd: 6, dur: 4.4, mul: 2.13 }] },
   boomerang:      { name: "回旋镖", tag: "镖", color: "#d8a05a", sprite: "assets/sprites/boomerang.webp", unlock: "free",
     hp: 108, atk: 0, def: 0, spd: 115, size: 20, cd: 0.5, lifesteal: 0,
@@ -1255,7 +1255,7 @@ function describe(c) {
   const p = [c.weapon ? (c.wname || WEAPON_NAMES[c.weapon.type]) : ((c.atk > 0 || (c.skills || []).length) ? "近战碰撞" : "无攻击 · 展示道具")];
   (c.skills || []).forEach(s => p.push(s.name || SKILL_NAMES[s.type]));
   if (c.recoil) p.push(`卷刃：砍中敌人，自己也掉 ${Math.round((c.recoil || 0) * 100)}% 生命（金剑太软）`);
-  if (c.assassin) p.push("金影刺杀：每 4.8 秒扑向最残的敌人（460 内），落点第一刀必定暴击且 +60% 伤害；击杀后立刻刷新——刺客本色：一刀高于钻石剑，但每一刀都在卷刃掉自己的血");
+  if (c.assassin) p.push("金影刺杀：每 4.8 秒扑向最残的敌人（460 内），落点第一刀必定暴击且 +120% 伤害（一刀逼近 400）；击杀后立刻刷新——但刺杀落地后她自己也要掉一半血（50%），杀人回血才能连环刺杀下去");
   if (c.lifesteal) p.push(`吸血：造成伤害的 ${Math.round(c.lifesteal * 100)}% 转为回血`);
   if (c.grow) p.push("功德：每 3 秒血量上限 +2");
   if (c.grow) p.push("功德共享池（逆天）：同队所有木鱼共用一个功德池、数字永远同步——每只木鱼每 5 秒自动 +1，敌方放群嘲 / 控制时每只木鱼随机 +1~2 进池，自己敲木鱼 / 开佛光随机 +1~2；池子每跨过 25 点净化全队一次；攒满 100 点「佛祖降临」12 秒：全场敌人每秒吃 8 点佛光伤害；功德一直攒、满 100 就再请一尊，可多尊同场叠加，金光法阵 + 光柱 + 花瓣齐落；木鱼倒下时池中功德变全队治疗（上限 60，池子不清空）");
@@ -1676,7 +1676,7 @@ function dealDamage(src, t, base, o = {}) {
     if (src && src.alive && src.c.lifesteal) healUnit(src, dmg * src.c.lifesteal);
   } else floatText(t.x, t.y - t.r, "格挡", "block");
   if (o.knock && !(t.armorT > 0) && !t.c.alloy) { const k = o.knock.f * (1 + Math.min(0.5, dmg * 0.008)) * (20 / t.r); t.vx += o.knock.nx * k; t.vy += o.knock.ny * k; }   // 击退随伤害略增，重击砸飞感；霸体不吃击退
-  if (src && src !== t && src.alive && src.c.recoil && o.cat === "melee") { sparks(src.x, src.y - 4, 3, ["#d8d8e0", "#f2c14e"], 55, 0.3, 1.6, "spark", 0); src.hp -= Math.max(1, Math.round(src.maxHp * src.c.recoil)); if (src.hp <= 0) { src.hp = 0; kill(src); } }   // 金剑卷刃：砍中一刀自己掉 10% 生命（扣掉吸血净损约 3 点/刀）——掉得着，但砍两刀绝不死
+  if (src && src !== t && src.alive && src.c.recoil && o.cat === "melee") { sparks(src.x, src.y - 4, 3, ["#d8d8e0", "#f2c14e"], 55, 0.3, 1.6, "spark", 0); if (assas) src.hp = Math.max(1, src.hp - Math.round(src.maxHp * 0.5)); else src.hp -= Math.max(1, Math.round(src.maxHp * src.c.recoil)); if (src.hp <= 0) { src.hp = 0; kill(src); } }   // 金剑卷刃：砍中一刀自己掉 10% 生命（扣掉吸血净损约 3 点/刀）——掉得着，但砍两刀绝不死
   // 荆棘反伤（石剑 / 灭建国常驻，华强开瓜皮护盾期间额外加成）：近战与旋刃命中时按实际伤害反弹，直接扣血不递归
   if (src && src !== t && src.alive && (o.cat === "melee" || o.cat === "orbit")) {
     const frac = (t.c.thorns || 0) + (shieldWasUp ? (t.thornsBoost || 0) : 0);
