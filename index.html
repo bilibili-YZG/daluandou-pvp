@@ -5548,6 +5548,22 @@ function pveScaleEnemy() {
     }
   }
   const A = pveArena(); for (const e of pve.enemy) { e.x = e.x * A.w / 800; e.y = e.y * A.h / 500; }
+  for (const e of pve.enemy) {   // 敌人不能生成在障碍/封闭地形里：推出到最近的边
+    const r = (CHARACTERS[e.cid].size || 20) * (1 + 0.03 * (e.lv - 1)) + 4;
+    for (let pass = 0; pass < 4; pass++) {
+      let moved = false;
+      for (const o of A.obs) {
+        if (e.x > o.x - r && e.x < o.x + o.w + r && e.y > o.y - r && e.y < o.y + o.h + r) {
+          const dl = e.x - (o.x - r), dr = (o.x + o.w + r) - e.x, du = e.y - (o.y - r), dd = (o.y + o.h + r) - e.y;
+          const m = Math.min(dl, dr, du, dd);
+          if (m === dl) e.x = o.x - r; else if (m === dr) e.x = o.x + o.w + r; else if (m === du) e.y = o.y - r; else e.y = o.y + o.h + r;
+          moved = true;
+        }
+      }
+      e.x = clamp(e.x, A.w * 0.52, A.w - 30); e.y = clamp(e.y, 30, A.h - 30);
+      if (!moved) break;
+    }
+  }
 }
 function pveEnemyDetail(i) {
   const e = pve.enemy[i]; if (!e) return;
