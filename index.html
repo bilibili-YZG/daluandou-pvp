@@ -878,7 +878,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
   .pveStage { flex-direction:row; gap:12px; align-items:flex-start; }
   .pveBoardCol { display:block; position:relative; flex:1 1 auto; min-width:0; }
   .pveSide { display:block; }
-  .pveSel { position:absolute; left:8px; right:8px; bottom:8px; z-index:7; margin-top:0; background:rgba(29,33,41,.95); }
+  .pveSel { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:max-content; max-width:96%; z-index:7; margin-top:0; background:rgba(29,33,41,.95); flex-direction:row; align-items:center; flex-wrap:wrap; }
   .pveBoard { width:min(100%, calc((100dvh - 158px) * 1.6)); }
   .pveSide { flex:none; width:312px; margin-top:0; max-height:calc(100dvh - 118px); overflow-y:auto; padding-right:2px; }
   .pveShop { grid-template-columns:repeat(6, 1fr); }
