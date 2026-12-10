@@ -898,7 +898,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </div>
       <div class="panel" style="margin-top:12px">
         <h3 style="margin-top:0">玩法</h3>
-        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后回合越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；三张同名同级卡自动合成高一级（最高 5 级）。卡槽最多放 8 张待命卡，拖到左半场地布阵，点已上场的角色可以拖箭头调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；输了远征直接结束。横屏体验更好。</p>
+        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后回合越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；三张同名同级卡自动合成高一级（最高 5 级）。卡槽最多放 8 张待命卡，拖到左半场地布阵，点已上场的角色可以拖箭头调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；打完活着的角色满血归来，战死的卡直接消失；输了远征直接结束。横屏体验更好。</p>
       </div>
     </div>
     <div id="pveMain" hidden>
@@ -5494,7 +5494,7 @@ function pveSpawn() {
   hideReport();
   game.speed = 1; document.querySelectorAll("#speed button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.s === 1)));
   game.teams = [{ name: "远征队", color: TEAM_STYLES[0].color }, { name: "敌军", color: TEAM_STYLES[1].color }];
-  for (const card of pveFieldCards()) { const def = pveDef(card); const u = makeUnit(0, card.cid, def, card.x, card.y, card.face); if (def._shield0) { u.shield = Math.max(u.shield, def._shield0); u.shieldT = Math.max(u.shieldT, 9999); } game.units.push(u); }
+  for (const card of pveFieldCards()) { const def = pveDef(card); const u = makeUnit(0, card.cid, def, card.x, card.y, card.face); u.pveCardId = card.id; if (def._shield0) { u.shield = Math.max(u.shield, def._shield0); u.shieldT = Math.max(u.shieldT, 9999); } game.units.push(u); }
   for (const e of pve.enemy) { const def = pveDef(e); game.units.push(makeUnit(1, e.cid, def, e.x, e.y, e.face)); }
   game.allUnits = game.units.slice();
   buildHud();
@@ -5513,6 +5513,9 @@ function pveCloseOverlay() { $("pveOverlay").hidden = true; }
 function pveAdvance() { pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true; pveGenEnemy(); pveRollShop(); pveCloseOverlay(); pveShow(); }
 function onPveEnd() {
   const w = game.winner; pve.battles++;
+  const aliveIds = new Set(game.allUnits.filter(u => u.team === 0 && u.pveCardId && u.alive).map(u => u.pveCardId));
+  const dead = pveFieldCards().filter(c => !aliveIds.has(c.id));
+  if (dead.length) { dead.forEach(c => c.eq.forEach(e => pve.bag.push(e))); pve.cards = pve.cards.filter(c => !dead.includes(c)); if (pve.sel && dead.some(c => c.id === pve.sel)) pve.sel = null; }   // 用户定案：活着的满血归来，战死的卡直接消失（装备回背包）
   show("pve");
   if (w === 1) { pveSettle(false); return; }
   const isDraw = w < 0;
