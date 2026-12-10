@@ -2388,7 +2388,14 @@ function step(dt) {
           nu.fished = true; nu.summon = true; nu.fishOwner = u;   // summon 标记：不进 allUnits，HUD 分母不受影响
           const nc = { ...cc, atk: Math.round((cc.atk || 0) * (F.atkMul + (u.enchName === "幸运" ? 0.15 : 0))) };
           if (cc.weapon) nc.weapon = { ...cc.weapon, dmg: Math.max(1, Math.round((cc.weapon.dmg || 0) * (F.atkMul + (u.enchName === "幸运" ? 0.15 : 0)))) };
-          nc.size = Math.max(8, Math.round(cc.size * 0.5)); nu.r = nc.size;   // 半号：个头（碰撞 + 贴图）也只有原版一半
+          nc.size = Math.max(8, Math.round(cc.size * 0.5)); nu.r = nc.size;
+          { const rodBase = CHARACTERS.fishingrod;   // 钓上来的继承钓鱼竿的附魔与星级强度（PvE 装备/升星都算）
+            const ratio = Math.max(1, Math.min(8, (u.c.atk || rodBase.atk) / rodBase.atk));
+            if (ratio > 1) { nu.hp = nu.maxHp = Math.round(nu.maxHp * ratio); nc.atk = Math.round(nc.atk * ratio); if (nc.weapon) nc.weapon = { ...nc.weapon, dmg: Math.round(nc.weapon.dmg * ratio) }; }
+            for (const k of ["chain", "chill", "critUp", "dodgeP", "fireAspect", "frost", "knockback", "lastStand", "lifesteal", "looting", "magnet", "sweep", "thorns", "undying"]) if (u.c[k] !== undefined) nc[k] = u.c[k];
+            if (u.c.def) nc.def = (nc.def || 0) + u.c.def;
+            if (u.c._shield0) { nu.shield = Math.max(nu.shield, u.c._shield0); nu.shieldT = Math.max(nu.shieldT, 9999); }
+          }   // 半号：个头（碰撞 + 贴图）也只有原版一半
           nu.c = nc;   // 半号版：血量 50%、攻击 50%、个头一半，和原版明确区分
           game.units.push(nu);
           ring(nu.x, nu.y, nu.r, nu.r + 30, "#57c8ff", 0.5, 3);
