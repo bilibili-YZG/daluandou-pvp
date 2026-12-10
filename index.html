@@ -898,6 +898,10 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .homeNav .hnT { font-size:17px; font-weight:800; }
 .homeNav .hnS { font-size:12px; color:var(--muted); font-weight:400; }
 
+/* PvE 大厅模式卡标题不换行（无尽模式别断成两行） */
+#vPve .modecard .mt { font-size:23px; white-space:nowrap; }
+#vPve .modecard .md { overflow-wrap:anywhere; }
+
 </style>
 
   <!-- PvE 远征 -->
@@ -5445,7 +5449,7 @@ function pveRollEquipChoices() { const tierW = pve.round <= 5 ? [1, 1, 1, 2] : p
 function pveMiniHTML(c) { const ch = CHARACTERS[c.cid]; return `<img src="${ch.sprite}" alt="${ch.name}"><div class="pveMiniName">${ch.name}</div><div class="pveLv">${"★".repeat(c.lv)}</div>${c.eq && c.eq.length ? `<div class="pveEqIcons">${c.eq.map(e => PVE_EQUIP[e].icon).join("")}</div>` : ""}`; }
 function pveRenderRest() {
   $("pveTopInfo").textContent = "🪙" + pve.tokens;
-  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3阶段 · R${pve.round}/18 · 胜${pve.wins}平${pve.draws}` : `无尽 R${pve.round} · 胜${pve.wins}平${pve.draws}`;
+  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3 · R${pve.round}/18 · 胜${pve.wins}平${pve.draws}` : `无尽 R${pve.round} · 胜${pve.wins}平${pve.draws}`;
   $("pveEnemyLine").innerHTML = `<b>下一战敌方（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
   const board = $("pveBoard");
   const chipW = (cid, lv) => (CHARACTERS[cid].size * (1 + 0.03 * ((lv || 1) - 1)) * 2 / 8).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
