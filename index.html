@@ -4524,7 +4524,7 @@ function onCricketEnd() {
   const win = !skip && (draw || winner === ck.cur.guess);   // 同归于尽（-1）算猜错；平局押哪队都算猜中
   const before = save.coins;
   if (!skip) {
-    if (win) { save.coins += ck.cur.stake; ck.cur.pts = 5 + ck.round.results.filter(x => x.win).length + 1 * (() => { let c = 0; for (let i = ck.round.results.length - 1; i >= 0 && ck.round.results[i].win; i--) c++; return c; })();   // 连对额外：2连对+1、3连对+2…… addScore(ck.cur.pts); SFX.win(); SFX.coin(); }   // 本轮第 n 次猜中 +(4+n) 分：第一次 +5、第二次 +6……
+    if (win) { save.coins += ck.cur.stake; ck.cur.pts = 5 + 2 * ck.round.results.filter(x => x.win).length + 1 * (() => { let c = 0; for (let i = ck.round.results.length - 1; i >= 0 && ck.round.results[i].win; i--) c++; return c; })();   // 连对额外：2连对+1、3连对+2…… addScore(ck.cur.pts); SFX.win(); SFX.coin(); }   // 本轮猜中基础分 5/7/9/11……递增
     else { save.coins -= ck.cur.stake; SFX.lose(); }
   }
   save.stats.matches++;
