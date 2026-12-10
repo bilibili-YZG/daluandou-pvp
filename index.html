@@ -635,7 +635,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
           <div class="betrow">
             <input type="range" id="ckStake" min="10" max="100" step="5" value="20">
             <b class="betval" id="ckStakeVal">押 20 金币</b>
-            <button class="btn small" id="ckBetAllBtn">全押</button>
+            <button class="btn small" id="ckBetAllBtn">押满</button>
           </div>
           <p class="muted" id="ckBetNote"></p>
         </div>
@@ -4419,10 +4419,12 @@ function nextMatch() {
   drawMapPreview(m.map);
   // 押注区间：下限 = 本局普通押注额（按局数 + 现有金币算），上限 = 全部金币；金币不够普通押时只能全押剩下的（或不猜）
   const ns = normalStake(), sl = $("ckStake");
-  sl.min = Math.min(ns, save.coins); sl.max = save.coins; sl.step = 5; sl.value = Math.min(ns, save.coins);
+  const stakeCap = Math.min(save.coins, ns * 10);   // 押注上限 = 普通押（按金币浮动）的 10 倍，防全押翻倍通胀
+  ck.stakeCap = stakeCap;
+  sl.min = Math.min(ns, save.coins); sl.max = stakeCap; sl.step = 5; sl.value = Math.min(ns, save.coins);
   ck.stake = +sl.value;
   if (save.coins < ns) $("ckBetNote").innerHTML = `<span class="ph">金币不足普通押 ${ns}：</span><span class="ph">只能全押这 ${save.coins} 金币，</span><span class="ph">或者不猜。</span>`;
-  else $("ckBetNote").innerHTML = `<span class="ph">普通押 ${ns} 金币起，</span><span class="ph">最多全押 ${save.coins}。</span>`;
+  else $("ckBetNote").innerHTML = `<span class="ph">普通押 ${ns} 金币起，</span><span class="ph">最多押 ${stakeCap}（普通押 10 倍）。</span>`;
   syncGuessBtns(); syncStakeUI();
   startCountdown(CK.ckPreSeconds, $("ckCount"), () => {   // 超时：没选就随机猜 + 普通押
     if (ck.guess == null) ck.guess = Math.random() < 0.5 ? 0 : 1;
@@ -4442,7 +4444,7 @@ function syncStakeUI() {
   $("ckStakeVal").textContent = skip ? "不猜 · 不下注" : `押 ${ck.stake} 金币`;
 }
 $("ckStake").addEventListener("input", e => { ck.stake = +e.target.value; syncStakeUI(); });
-$("ckBetAllBtn").onclick = () => { ck.stake = save.coins; $("ckStake").value = save.coins; SFX.coin(); syncStakeUI(); };
+$("ckBetAllBtn").onclick = () => { const cap = ck.stakeCap || save.coins; ck.stake = cap; $("ckStake").value = cap; SFX.coin(); syncStakeUI(); };
 function drawMapPreview(mapId) {
   const cv2 = $("ckMapCv"); if (!cv2) return;
   const g = cv2.getContext("2d"), sx = cv2.width / 800, sy = cv2.height / 500;
