@@ -4575,10 +4575,12 @@ function drawShareCard() {   // 分享卡：canvas 画 1200×900，保存为 PNG
   const g = c2.getContext("2d");
   const r = ck.round, hits = r.results.filter(x => x.win).length;
   g.fillStyle = "#12141a"; g.fillRect(0, 0, 1200, 900);
-  g.strokeStyle = "#f2c14e"; g.lineWidth = 6; g.strokeRect(24, 24, 1152, 852);
+  const _fr = (typeof curFrame === "function") ? curFrame() : null;
+  g.strokeStyle = _fr ? _fr.color : "#f2c14e"; g.lineWidth = _fr ? _fr.w : 6; g.strokeRect(24, 24, 1152, 852);
   g.textAlign = "center";
   g.fillStyle = "#f2c14e"; g.font = "900 84px " + FONT;
   g.fillText("角色大乱斗 · 斗蛐蛐", 600, 140);
+  if (typeof curTitle === "function" && curTitle()) { g.fillStyle = "#ffd23e"; g.font = "700 44px " + FONT; g.fillText("🏷️ " + curTitle(), 600, 205); }
   g.fillStyle = "#e8eaf0"; g.font = "900 120px " + FONT;
   g.fillText(`猜中 ${hits} / ${r.results.filter(x => !x.skip).length} 局`, 600, 300);
   g.font = "700 52px " + FONT;
@@ -4850,7 +4852,46 @@ function openWish(poolKey, lastRes) {
   if (lastRes) kids.push(h("div", { style: "display:flex;flex-wrap:wrap;gap:8px;justify-content:center" }, ...lastRes.map(r =>
     h("div", { style: "text-align:center;width:64px" }, avatar(r.cid, 52, false),
       h("div", { style: "font-size:11px" }, r.dup ? `${CHARACTERS[r.cid].name} +${r.back}币` : `✨${CHARACTERS[r.cid].name}`)))));
+  kids.push(h("div", { class: "mrow" }, h("button", { class: "btn", onclick: () => openRichShop() }, "💎 富哥专区 · 称号/边框")));
   openModal("⭐ 祈愿", kids);
+}
+
+/* ============ 富哥专区：高额金币消耗（称号 / 分享卡边框） ============ */
+const TITLES = [
+  { id: "t1", name: "小有积蓄", price: 10000 },
+  { id: "t2", name: "斗蛐蛐行家", price: 100000 },
+  { id: "t3", name: "赌神", price: 1000000 },
+  { id: "t4", name: "亿万富翁", price: 10000000 },
+  { id: "t5", name: "万亿英镑本镑", price: 100000000 }
+];
+const FRAMES = [
+  { id: "f1", name: "鎏金边框", price: 500000, color: "#ffd23e", w: 14 },
+  { id: "f2", name: "钻石边框", price: 5000000, color: "#5fe3ff", w: 18 },
+  { id: "f3", name: "下界合金边框", price: 50000000, color: "#b18cff", w: 24 }
+];
+function curTitle() { const t = TITLES.find(x => x.id === save.title); return t ? t.name : ""; }
+function curFrame() { return FRAMES.find(x => x.id === save.frame) || null; }
+function openRichShop() {
+  save.titles = save.titles || []; save.frames = save.frames || [];
+  const row = (item, owned, equipped, onBuy, onEquip) => h("div", { class: "mrow" },
+    h("span", { style: "flex:1" }, item.name),
+    h("span", { class: "muted" }, owned ? "已拥有" : `${item.price.toLocaleString()} 金币`),
+    equipped ? h("button", { class: "btn primary", disabled: true }, "使用中")
+      : owned ? h("button", { class: "btn", onclick: onEquip }, "佩戴")
+      : h("button", { class: "btn", disabled: save.coins < item.price, onclick: onBuy }, "购买"));
+  const kids = [
+    h("p", { class: "muted", style: "margin:0" }, `金币 ${save.coins.toLocaleString()}。称号和边框会显示在分享卡上，纯炫耀，无属性。`),
+    h("h4", { style: "margin:6px 0 0" }, "🏷️ 称号"),
+    ...TITLES.map(t => row(t, save.titles.includes(t.id), save.title === t.id,
+      () => { save.coins -= t.price; save.titles.push(t.id); save.title = t.id; storeSave(); SFX.unlock(); renderHome(); openRichShop(); },
+      () => { save.title = t.id; storeSave(); SFX.tick(); openRichShop(); })),
+    h("h4", { style: "margin:6px 0 0" }, "🖼️ 分享卡边框"),
+    ...FRAMES.map(f => row(f, save.frames.includes(f.id), save.frame === f.id,
+      () => { save.coins -= f.price; save.frames.push(f.id); save.frame = f.id; storeSave(); SFX.unlock(); renderHome(); openRichShop(); },
+      () => { save.frame = f.id; storeSave(); SFX.tick(); openRichShop(); })),
+    h("div", { class: "mrow" }, h("button", { class: "btn", onclick: () => openWish() }, "← 回祈愿"))
+  ];
+  openModal("💎 富哥专区", kids);
 }
 $("btnWish").onclick = () => openWish();
 
