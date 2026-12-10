@@ -6022,7 +6022,7 @@ function pveRouteMapSVG() {
     { name: "第2轮 · 山林", bg: "#1c2733", deco: ["🌲", "⛰️", "🌲", "🦌", "🍄"] },
     { name: "第3轮 · 雪原", bg: "#232733", deco: ["❄️", "🏔️", "🌨️", "⛄", "🧊"] }
   ];
-  const land = typeof matchMedia === "function" && matchMedia("(orientation: landscape)").matches;
+  const land = window.innerWidth > window.innerHeight;
   const RH = land ? 25 : 70, RCY = land ? 12.5 : 40, RAMP = land ? 3.5 : 11;
   const pos = i => ({ x: 34 + i * 38.4, y: RCY + Math.sin(i * 1.15) * RAMP });
   let svg = `<svg viewBox="0 0 720 ${RH}" preserveAspectRatio="none" class="pveRouteSvg" aria-label="远征路线图">`;
@@ -6365,6 +6365,9 @@ $("btnPveLock").onclick = () => {
 $("btnPveCmd").onclick = () => { const costs = [0, 5, 8, 12, 18]; if (pve.cmdLv >= 5) { pveFlash("指挥官已满级"); return; } const c = costs[pve.cmdLv]; if (pve.tokens < c) { pveFlash("代币不够升级指挥官"); return; } pve.tokens -= c; pve.cmdLv++; pveFlash("⬆ 指挥官 Lv" + pve.cmdLv + "：商店更容易出强卡和高星"); pveRenderRest(); };
 $("btnPveShopToggle").onclick = () => { pve.shopOpen = !pve.shopOpen; $("pveShopDrawer").classList.toggle("open", pve.shopOpen); };
 $("btnPveShopClose").onclick = () => { pve.shopOpen = false; $("pveShopDrawer").classList.toggle("open", false); };
+
+let _pveResizeT = null;
+window.addEventListener("resize", () => { clearTimeout(_pveResizeT); _pveResizeT = setTimeout(() => { if (pve.active && !$("vPve").hidden && !$("pveMain").hidden) pveRenderRest(); }, 180); });
 
 </script>
 <style id="ux09">
