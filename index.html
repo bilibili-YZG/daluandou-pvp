@@ -484,7 +484,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
     </div>
 
     <div class="dock" id="homeDock">
-    <h2 class="sec">我的最佳</h2>
+    <h2 class="sec">数据</h2>
     <div class="statgrid" id="homeStats"></div>
 
     <div class="mile" id="mileBox">
@@ -4164,7 +4164,7 @@ function renderHome() {
   // 模式入口状态
   $("homeWallet").innerHTML = `<span class="ph">金币 ${save.coins}</span> · <span class="ph">下界之星 ${save.stars}</span> · <span class="ph">总分 ${save.scores.total}（今日 ${save.scores.day}）</span> · <span class="ph">连胜 ${save.stats.streak}</span> · <span class="ph">最高连胜 ${save.stats.bestStreak}</span>`;
   rollScores();
-  $("homeSandboxState").textContent = `总分 ${save.scores.total}（今日 ${save.scores.day}）`;
+  $("homeSandboxState").textContent = "";
   // 我的最佳
   $("homeStats").replaceChildren(...homeStatsKids());
 }
@@ -6864,7 +6864,7 @@ ToyUser.init(); toyCloudLoad();
     const stats = document.getElementById("homeStats"), mile = document.getElementById("mileBox");
     const end = document.createElement("i"); dock.append(end);
     makeTabs(dock, end, [
-      { key: "stats", label: "📊 我的最佳", nodes: [stats] },
+      { key: "stats", label: "📊 数据", nodes: [stats] },
       { key: "mile", label: "🔥 全服人气", nodes: [mile] }
     ], { mini: false });
   }
