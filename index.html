@@ -463,7 +463,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="modecard main" id="btnModePve">
         <span class="mtag">新模式</span>
         <span class="mt">PvE 远征</span>
-        <span class="md"><span class="ph">买卡、合成、布阵，</span><span class="ph">带队打穿 3×6 回合，</span><span class="ph">或者无尽冲层。</span><span class="ph">输一局就结束。</span></span>
+        <span class="md"><span class="ph">买卡合成布阵，</span><span class="ph">打穿 3×6 回合，</span><span class="ph">或者无尽冲层。</span><span class="ph">输一局就结束。</span></span>
       </button>
     </div>
 
@@ -475,7 +475,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </button>
     </div>
 
-    <div class="modebtns" style="grid-template-columns:1fr 1fr">
+    <div class="modebtns" style="grid-template-columns:1fr 1fr 1fr">
       <button class="btn big" id="btnModeDex">📖 <span class="ph">角色图鉴</span> · <span class="ph">34 名角色</span></button>
       <button class="btn big" id="btnWish">⭐ <span class="ph">祈愿</span> · <span class="ph">抽角色</span></button>
       <button class="btn big" id="btnSettings">⚙️ 设置</button>
@@ -812,43 +812,50 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 <style>
 
 /* PvE 远征 */
-.pvebar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-.pvebar .spacer, .pveSelHead .spacer { flex:1; }
+.pvebar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pvebar .spacer, .pveSelHead .spacer, .pveShopHead .spacer { flex:1; }
+.pveStage { display:block; }
 .pveEnemyLine { font-size:13px; margin-bottom:6px; line-height:1.7; }
 .pveLvIn { color:#f2c14e; font-size:11px; margin-left:1px; }
-.pveBoard { position:relative; width:100%; aspect-ratio:8/5; background:#171a22; border:1px solid #39445c; border-radius:12px; overflow:hidden; touch-action:none; }
+.pveBoard { position:relative; width:100%; aspect-ratio:8/5; background:#171a22; border:1px solid #39445c; border-radius:12px; overflow:hidden; touch-action:none; margin:0 auto; }
 .pveHalfMine { position:absolute; left:0; top:0; width:50%; height:100%; background:rgba(255,107,94,.07); }
 .pveHalfEnemy { position:absolute; right:0; top:0; width:50%; height:100%; background:rgba(74,163,255,.07); }
 .pveMid { position:absolute; left:50%; top:0; width:0; height:100%; border-left:2px dashed rgba(255,255,255,.25); }
 .pveBoardHint { position:absolute; left:8px; bottom:6px; font-size:11px; color:rgba(255,255,255,.45); pointer-events:none; }
-.pveChip { position:absolute; width:52px; height:52px; transform:translate(-50%,-50%); border-radius:10px; background:#232833; border:2px solid #555; display:flex; align-items:center; justify-content:center; }
-.pveChip img { width:44px; height:44px; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
-.pveChip.enemy { pointer-events:none; opacity:.92; border-color:#4aa3ff; }
+.pveChip { position:absolute; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:#232833; border:2px solid #555; display:flex; align-items:center; justify-content:center; }
+.pveChip img { width:88%; height:88%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
+.pveChip.enemy { pointer-events:none; opacity:.95; border-color:#4aa3ff; }
 .pveChip.mine { cursor:grab; touch-action:none; }
-.pveChip.mine.sel { box-shadow:0 0 0 2px #ffd23e; }
-.pveChipLv { position:absolute; left:2px; bottom:0; font-size:9px; color:#f2c14e; text-shadow:0 1px 2px #000; }
-.pveChipFace { position:absolute; right:-9px; top:50%; font-size:11px; color:#ffd23e; text-shadow:0 1px 2px #000; pointer-events:none; }
+.pveChip.mine.sel { box-shadow:0 0 0 2px #ffd23e; z-index:3; }
+.pveChipLv { position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); font-size:10px; color:#f2c14e; text-shadow:0 1px 2px #000; white-space:nowrap; pointer-events:none; }
+.pveChipEq { position:absolute; left:50%; top:-9px; transform:translateX(-50%); font-size:10px; white-space:nowrap; pointer-events:none; text-shadow:0 1px 2px #000; }
+.pveChipFace { position:absolute; right:-10px; top:50%; font-size:11px; color:#ffd23e; text-shadow:0 1px 2px #000; pointer-events:none; }
+.pveFaceHandle { position:absolute; width:28px; height:28px; border-radius:50%; background:#ffd23e; color:#221a00; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:grab; touch-action:none; z-index:6; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 .pveGhost { position:fixed !important; z-index:999; transform:translate(-50%,-50%); pointer-events:none; opacity:.85; }
 .pveToast { margin:8px 0 0; padding:6px 10px; border-radius:8px; background:#3a2f14; color:#ffd23e; font-size:13px; }
+.pveSide { margin-top:10px; }
 .pveSel { margin-top:8px; padding:8px 10px; border:1px solid #39445c; border-radius:10px; background:#1d2129; display:flex; flex-direction:column; gap:6px; }
 .pveSel[hidden] { display:none; }
 .pveSelHead { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .pveSelEq { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px; }
 .pveEqSlot { padding:4px 8px; border:1px dashed #39445c; border-radius:6px; color:#8a93a5; font-size:12px; }
-.pveBenchTitle { margin:12px 0 6px; font-size:13px; color:#aab3c5; }
-.pveBench, .pveShop { display:flex; gap:8px; flex-wrap:wrap; }
-.pveCard { width:78px; min-height:96px; padding:6px 4px; border-radius:10px; background:#20242e; border:1px solid #3a4152; text-align:center; cursor:pointer; touch-action:none; position:relative; }
+.pveBenchTitle { margin:2px 0 6px; font-size:12px; color:#aab3c5; }
+.pveBench { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+.pveCard { min-height:88px; padding:6px 4px; border-radius:10px; background:#20242e; border:1px solid #3a4152; text-align:center; cursor:pointer; touch-action:none; position:relative; }
 .pveCard.sel { border-color:#ffd23e; box-shadow:0 0 0 1px #ffd23e; }
 .pveCard.empty { display:flex; align-items:center; justify-content:center; color:#5a6376; cursor:default; border-style:dashed; }
-.pveCard img { width:44px; height:44px; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
+.pveCard img { width:40px; height:40px; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
 .pveMiniName { font-size:12px; margin-top:2px; }
 .pveLv { color:#f2c14e; font-size:11px; min-height:14px; }
 .pveEqIcons { font-size:11px; }
 .pvePrice { margin-top:2px; font-size:13px; color:#ffd23e; }
-.pveShopHead { display:flex; align-items:center; gap:8px; margin:14px 0 6px; }
-.pveShopHead .spacer { flex:1; }
-.pveBag { margin-top:12px; font-size:13px; line-height:2; }
+.pveBag { margin-top:10px; font-size:13px; line-height:2; }
 .pveBagItem { display:inline-block; margin-right:8px; padding:2px 8px; border:1px solid #3a4152; border-radius:999px; background:#20242e; }
+.pveShopDrawer { position:fixed; left:0; right:0; bottom:0; z-index:800; background:#1a1e27; border-top:1px solid #39445c; border-radius:16px 16px 0 0; box-shadow:0 -8px 32px rgba(0,0,0,.55); transform:translateY(112%); transition:transform .25s ease; }
+.pveShopDrawer.open { transform:translateY(0); }
+.pveShopInner { max-width:760px; margin:0 auto; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); }
+.pveShopHead { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.pveShop { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
 .pveOverlay { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:900; display:flex; align-items:center; justify-content:center; padding:16px; }
 .pveOverlay[hidden] { display:none; }
 .pveOvBox { background:#1d2129; border:1px solid #39445c; border-radius:14px; padding:18px; max-width:520px; width:100%; display:flex; flex-direction:column; gap:10px; }
@@ -857,6 +864,14 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pvePick { flex:1; padding:10px 6px; border-radius:10px; background:#20242e; border:1px solid #3a4152; color:inherit; cursor:pointer; text-align:center; }
 .pvePick:hover { border-color:#ffd23e; }
 .pvePickIcon { font-size:26px; }
+/* 横屏：左擂台右卡槽，一屏装下不用滑；商店是底部抽屉二级菜单 */
+@media (orientation: landscape) {
+  .pveStage { display:flex; gap:12px; align-items:flex-start; }
+  .pveBoardCol { flex:1 1 auto; min-width:0; }
+  .pveBoard { width:min(100%, calc((100dvh - 138px) * 1.6)); }
+  .pveSide { flex:none; width:312px; margin-top:0; max-height:calc(100dvh - 118px); overflow-y:auto; padding-right:2px; }
+  .pveShop { grid-template-columns:repeat(6, 1fr); }
+}
 
 </style>
 
@@ -865,8 +880,6 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
     <div class="vh">
       <button class="btn" id="btnPveBack">← 主页</button>
       <h2>PvE 远征</h2>
-      <span class="spacer"></span>
-      <span id="pveTopInfo"></span>
     </div>
     <div id="pveLobby">
       <p class="muted" style="margin-top:0">买卡、合成、布阵，带队一路打下去。休息段买卡排阵，PK 段自动开打；输一局，整场远征结束。</p>
@@ -885,28 +898,37 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </div>
       <div class="panel" style="margin-top:12px">
         <h3 style="margin-top:0">玩法</h3>
-        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；三张同名同级卡自动合成高一级（最高 5 级）。卡槽最多放 8 张待命卡，拖到左半场地布阵，点已上场的角色可以调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；输了远征直接结束。</p>
+        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后回合越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；三张同名同级卡自动合成高一级（最高 5 级）。卡槽最多放 8 张待命卡，拖到左半场地布阵，点已上场的角色可以拖箭头调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；输了远征直接结束。横屏体验更好。</p>
       </div>
     </div>
     <div id="pveMain" hidden>
       <div class="pvebar">
         <span id="pveRoundInfo"></span>
+        <span id="pveTopInfo" style="color:#ffd23e"></span>
         <span class="spacer"></span>
         <button class="btn small" id="btnPveShopToggle">🛒 商店</button>
         <button class="btn small" id="btnPveQuit">放弃远征</button>
         <button class="btn primary" id="btnPveFight">⚔️ 开始对战</button>
       </div>
-      <div class="pveEnemyLine" id="pveEnemyLine"></div>
-      <div class="pveBoard" id="pveBoard"></div>
-      <div class="pveToast" id="pveToast" hidden></div>
-      <div class="pveSel" id="pveSel" hidden></div>
-      <div class="pveBenchTitle">卡槽（待命最多 8 张）· 点卡选中 · 拖卡上场 / 拖回卡槽撤回</div>
-      <div class="pveBench" id="pveBench"></div>
-      <div id="pveShopWrap">
-        <div class="pveShopHead"><span>🛒 商店</span><span class="muted" id="pveShopHint"></span><span class="spacer"></span><button class="btn small" id="btnPveRefresh"></button></div>
-        <div class="pveShop" id="pveShop"></div>
+      <div class="pveStage">
+        <div class="pveBoardCol">
+          <div class="pveEnemyLine" id="pveEnemyLine"></div>
+          <div class="pveBoard" id="pveBoard"></div>
+          <div class="pveToast" id="pveToast" hidden></div>
+        </div>
+        <div class="pveSide">
+          <div class="pveBenchTitle">卡槽（待命最多 8 张）· 拖卡上场 / 拖回撤回 · 点场上角色拖箭头调方向</div>
+          <div class="pveBench" id="pveBench"></div>
+          <div class="pveSel" id="pveSel" hidden></div>
+          <div class="pveBag" id="pveBag"></div>
+        </div>
       </div>
-      <div class="pveBag" id="pveBag"></div>
+      <div class="pveShopDrawer" id="pveShopDrawer">
+        <div class="pveShopInner">
+          <div class="pveShopHead"><span>🛒 商店</span><span class="muted" id="pveShopHint"></span><span class="spacer"></span><button class="btn small" id="btnPveRefresh"></button><button class="btn small" id="btnPveShopClose">收起</button></div>
+          <div class="pveShop" id="pveShop"></div>
+        </div>
+      </div>
     </div>
     <div class="pveOverlay" id="pveOverlay" hidden><div class="pveOvBox" id="pveOvBox"></div></div>
   </section>
@@ -5360,7 +5382,7 @@ function pveRenderLobby() {
   $("pveBestRounds").textContent = pveBest.roundsClears ? "已通关 " + pveBest.roundsClears + " 次 · 最远第 " + pveBest.roundsBest + " 回合" : (pveBest.roundsBest ? "最远打到第 " + pveBest.roundsBest + " 回合" : "还没打过，来试试");
   $("pveBestEndless").textContent = pveBest.endlessBest ? "最佳纪录：第 " + pveBest.endlessBest + " 回合" : "还没打过，来试试";
 }
-function pveStart(mode) { Object.assign(pve, { active: true, mode, round: 1, tokens: 10, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0 }); pveGenEnemy(); pveRollShop(); pveShow(); }
+function pveStart(mode) { Object.assign(pve, { active: true, mode, round: 1, tokens: 10, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true }); pveGenEnemy(); pveRollShop(); pveShow(); }
 function pveTryMerge() {
   let merged = true;
   while (merged) { merged = false; const groups = {};
@@ -5391,14 +5413,23 @@ function pveRollEquipChoices() { const tierW = pve.round <= 5 ? [1, 1, 1, 2] : p
 function pveMiniHTML(c) { const ch = CHARACTERS[c.cid]; return `<img src="${ch.sprite}" alt="${ch.name}"><div class="pveMiniName">${ch.name}</div><div class="pveLv">${"★".repeat(c.lv)}</div>${c.eq && c.eq.length ? `<div class="pveEqIcons">${c.eq.map(e => PVE_EQUIP[e].icon).join("")}</div>` : ""}`; }
 function pveRenderRest() {
   $("pveTopInfo").textContent = "🪙 " + pve.tokens + " 代币";
-  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `阶段 ${pveStage()} / 3 · 第 ${pve.round} 回合 / 18 · 胜 ${pve.wins} · 平 ${pve.draws}` : `无尽 · 第 ${pve.round} 回合 · 胜 ${pve.wins} · 平 ${pve.draws}`;
+  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `阶段${pveStage()}/3 · 第${pve.round}回合/18 · 胜${pve.wins} 平${pve.draws}` : `无尽 · 第${pve.round}回合 · 胜${pve.wins} 平${pve.draws}`;
   $("pveEnemyLine").innerHTML = `<b>下一战敌方（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
   const board = $("pveBoard");
+  const chipW = cid => (CHARACTERS[cid].size * 2 / 8).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
   let bh = `<div class="pveHalfMine"></div><div class="pveHalfEnemy"></div><div class="pveMid"></div><div class="pveBoardHint">左半是我方半场 · 把卡拖进来布阵</div>`;
-  for (const e of pve.enemy) { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" style="left:${e.x / 8}%;top:${e.y / 5}%"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipLv">${"★".repeat(e.lv)}</span></div>`; }
-  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / 8}%;top:${c.y / 5}%;border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span></div>`; }
+  for (const e of pve.enemy) { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" style="left:${e.x / 8}%;top:${e.y / 5}%;width:${chipW(e.cid)}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipLv">${"★".repeat(e.lv)}</span></div>`; }
+  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / 8}%;top:${c.y / 5}%;width:${chipW(c.cid)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
+  const selCard = pve.cards.find(c => c.id === pve.sel && c.onField);
+  if (selCard) { const ch = CHARACTERS[selCard.cid], hx = selCard.x + Math.cos(selCard.face) * (ch.size + 30), hy = selCard.y + Math.sin(selCard.face) * (ch.size + 30);
+    bh += `<div class="pveFaceHandle" id="pveFaceHandle" style="left:${hx / 8}%;top:${hy / 5}%;transform:translate(-50%,-50%) rotate(${Math.round(selCard.face * 180 / Math.PI)}deg)">➤</div>`; }
   board.innerHTML = bh;
   board.querySelectorAll("[data-card]").forEach(el => pveBindDrag(el, pve.cards.find(c => c.id === +el.dataset.card)));
+  const fh = board.querySelector("#pveFaceHandle");
+  if (fh && selCard) fh.addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); const br = board.getBoundingClientRect();
+    const onMove = e2 => { const ax = (e2.clientX - br.left) / br.width * 800, ay = (e2.clientY - br.top) / br.height * 500; selCard.face = Math.atan2(ay - selCard.y, ax - selCard.x); const ch = CHARACTERS[selCard.cid]; const hx = selCard.x + Math.cos(selCard.face) * (ch.size + 30), hy = selCard.y + Math.sin(selCard.face) * (ch.size + 30); fh.style.left = (hx / 8) + "%"; fh.style.top = (hy / 5) + "%"; fh.style.transform = `translate(-50%,-50%) rotate(${selCard.face * 180 / Math.PI}deg)`; };
+    const onUp = () => { document.removeEventListener("pointermove", onMove); document.removeEventListener("pointerup", onUp); pveRenderRest(); };
+    document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp); });
   const bench = $("pveBench");
   let nh = "";
   for (let i = 0; i < 8; i++) { const c = pveBenchCards()[i]; nh += c ? `<div class="pveCard ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}">${pveMiniHTML(c)}</div>` : `<div class="pveCard empty">空</div>`; }
@@ -5409,6 +5440,7 @@ function pveRenderRest() {
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
   $("pveShopHint").textContent = "回合越深，刷出的角色越强、等级越高";
   $("btnPveRefresh").textContent = pve.refreshN === 0 ? "🔄 刷新（免费）" : `🔄 刷新（${pve.refreshN} 代币）`;
+  $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
   $("pveBag").innerHTML = "🎒 装备背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢回合 3 选 1 得装备，3 件同款自动合成高阶</span>`);
   pveRenderSel();
 }
@@ -5478,7 +5510,7 @@ function pveStartBattle() {
 }
 function pveOverlay(html) { $("pveOvBox").innerHTML = html; $("pveOverlay").hidden = false; }
 function pveCloseOverlay() { $("pveOverlay").hidden = true; }
-function pveAdvance() { pve.round++; pve.refreshN = 0; pve.sel = null; pveGenEnemy(); pveRollShop(); pveCloseOverlay(); pveShow(); }
+function pveAdvance() { pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true; pveGenEnemy(); pveRollShop(); pveCloseOverlay(); pveShow(); }
 function onPveEnd() {
   const w = game.winner; pve.battles++;
   show("pve");
@@ -5515,7 +5547,8 @@ $("btnPveEndless").onclick = () => pveStart("endless");
 $("btnPveFight").onclick = () => pveStartBattle();
 $("btnPveQuit").onclick = () => { pveRecordBest(); pve.active = false; pveShow(); };
 $("btnPveRefresh").onclick = () => pveRefresh();
-$("btnPveShopToggle").onclick = () => { pve.shopOpen = !pve.shopOpen; $("pveShopWrap").hidden = !pve.shopOpen; };
+$("btnPveShopToggle").onclick = () => { pve.shopOpen = !pve.shopOpen; $("pveShopDrawer").classList.toggle("open", pve.shopOpen); };
+$("btnPveShopClose").onclick = () => { pve.shopOpen = false; $("pveShopDrawer").classList.toggle("open", false); };
 
 </script>
 </body>
