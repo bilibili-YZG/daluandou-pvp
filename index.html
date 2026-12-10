@@ -5449,6 +5449,7 @@ const PVE_EQ_DEFS = [
   ["looting", "抢夺", "💰", [1, 2, 3], v => "击杀 +" + v + " 代币", PVE_EQ_SWORD],
   ["lucksea", "海之眷顾", "🎣", [0.15, 0.25, 0.40], v => "钓上来的强 " + Math.round(v * 100) + "%", ["fishingrod"]],
   ["lure", "饵钓", "🪱", [0.8, 1.4, 2.2], v => "上钩快 " + v + " 秒", ["fishingrod"]],
+  ["luckrod", "幸运", "🍀", [0.2, 0.35, 0.5], v => "抛竿上钩快 " + Math.round(v * 100) + "%，钓上来的强 " + Math.round(v * 55) + "%", ["fishingrod"]],
   ["loyalty", "忠诚", "🔱", [0.25, 0.40, 0.55], v => "投掷冷却 -" + Math.round(v * 100) + "%", ["trident"]],
   ["channeling", "引雷", "⚡", [0.3, 0.5, 0.8], v => "投掷眩晕 +" + v + " 秒", ["trident"]],
   ["chain", "连锁闪电", "🌩️", [0.30, 0.45, 0.60], v => "命中闪电跳向附近敌人，造成 " + Math.round(v * 100) + "% 伤害"],
@@ -5694,6 +5695,7 @@ function pveDef(card, mods) {
     else if (E.stat === "piercing") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { pierce: (d.weapon.pierce || 0) + E.val }); }
     else if (E.stat === "multishot") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { count: (d.weapon.count || 1) + E.val }); }
     else if (E.stat === "lucksea") { if (d.fish) d.fish = Object.assign({}, d.fish, { hpMul: +(d.fish.hpMul + E.val).toFixed(2), atkMul: +(d.fish.atkMul + E.val).toFixed(2) }); }
+    else if (E.stat === "luckrod") { if (d.fish) { const f = Object.assign({}, d.fish); f.castT = +(f.castT * (1 - E.val)).toFixed(2); f.biteMin = +(f.biteMin * (1 - E.val)).toFixed(2); f.biteMax = +(f.biteMax * (1 - E.val)).toFixed(2); f.cd = +(f.cd * (1 - E.val * 0.6)).toFixed(2); f.hpMul = +(f.hpMul + E.val * 0.55).toFixed(2); f.atkMul = +(f.atkMul + E.val * 0.55).toFixed(2); d.fish = f; } }
     else if (E.stat === "lure") { if (d.fish) d.fish = Object.assign({}, d.fish, { biteMin: Math.max(0.5, +(d.fish.biteMin - E.val).toFixed(2)), biteMax: Math.max(1, +(d.fish.biteMax - E.val).toFixed(2)) }); }
     else if (E.stat === "loyalty") { if (d.skills) d.skills = d.skills.map(s2 => s2.type === "launch" ? Object.assign({}, s2, { cd: +(s2.cd * (1 - E.val)).toFixed(2) }) : s2); }
     else if (E.stat === "channeling") { if (d.skills) d.skills = d.skills.map(s2 => s2.type === "launch" ? Object.assign({}, s2, { stun: +(s2.stun + E.val).toFixed(2) }) : s2); }
