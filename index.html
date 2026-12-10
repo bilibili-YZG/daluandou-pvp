@@ -4379,7 +4379,7 @@ function applyBankrupt() {
 /* 普通押注额 = 阶梯 × 金币系数（<50:×0.5 / 50~149:×1 / 150~299:×1.25 / ≥300:×1.5），
    四舍五入到 5 的倍数（Math.round(x/5)*5，12.5 → 15）、最低 5。例：金币 30/100/200/400 第 1 局 → 5 / 10 / 15 / 15。
    不再有「不够就押剩余」兜底：金币 < 注额时本轮直接出局（见 nextMatch）。 */
-function stakeFactor() { const c = save.coins; return c < 50 ? 0.5 : c < 150 ? 1 : c < 300 ? 1.25 : 1.5; }
+function stakeFactor() { const c = save.coins; return c < 50 ? 0.5 : c < 150 ? 1 : c < 300 ? 1.25 : c < 1000 ? 1.5 : c < 5000 ? 2.5 : c < 20000 ? 5 : c < 100000 ? 10 : c < 1000000 ? 25 : 50; }   // 系数按身家量级爬：富哥普通押跟着涨
 function roundLen() { return save.fmt === 8 ? 8 : 4; }   // 一轮局数：大厅可选 4 / 8 局制
 function normalStake() { return Math.max(10, Math.round(CK.ladder[ck.round.idx] * stakeFactor() / 5) * 5); }
 function nextMatch() {
