@@ -4533,7 +4533,10 @@ function onCricketEnd() {
   save.stats.maxCoins = Math.max(save.stats.maxCoins, save.coins);
   ck.round.results.push({ pts: ck.cur.pts || 0, guess: ck.cur.guess, winner, stake: ck.cur.stake, allIn: ck.cur.allIn, win, draw, skip, coWin: winner === -2 ? game.coWin.map(i => game.teams[i].name) : null, teams: ck.match.teams.map(t => t.name) });
   let bankruptNow = false;
-  if (!skip && save.coins <= 0) { applyBankrupt(); ck.round.bankrupt = true; bankruptNow = true; }
+  if (!skip && save.coins <= 0) { applyBankrupt(); ck.round.bankrupt = true; bankruptNow = true;
+    const gained = ck.round.results.reduce((a, x) => a + (x.pts || 0), 0);   // 中途破产：本轮分数全部作废
+    if (gained > 0) { save.scores.day = Math.max(0, save.scores.day - gained); save.scores.week = Math.max(0, save.scores.week - gained); save.scores.total = Math.max(0, save.scores.total - gained); }
+  }
   storeSave(); submitRanks();
   ckShowPanel("ckMatchEnd");
   show("cricket");
