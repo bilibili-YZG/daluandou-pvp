@@ -4413,7 +4413,7 @@ function nextMatch() {
   const skipBtn = h("button", { class: "pickbtn skipbtn", "aria-pressed": "false" }, h("span", { class: "ph" }, "不猜"), " · ", h("span", { class: "ph" }, "只看比赛"));
   skipBtn.onclick = () => { ck.guess = -1; SFX.tick(); syncGuessBtns(); syncStakeUI(); };
   ck.skipBtn = skipBtn;
-  $("ckGuess").replaceChildren(...guessBtns, skipBtn);
+  $("ckGuess").replaceChildren(guessBtns[0], skipBtn, guessBtns[1]);   // 不猜放中间
   $("ckPreCoins").textContent = save.coins;
   $("ckMapName").textContent = `${MAPS[m.map].name} · ${m.sizeLabel || "标准场"} ${m.w || 800}×${m.h || 500}`;   // 押注时先看清本局地图 + 场地大小（大小要标注）
   drawMapPreview(m.map);
@@ -6992,6 +6992,13 @@ ToyUser.init(); toyCloudLoad();
 @keyframes firemove { from { background-position: 0 0; } to { background-position: 200% 0; } }
 @keyframes firepulse { from { filter: brightness(.92); } to { filter: brightness(1.18); } }
 @keyframes emberrise { 0% { transform: translateY(0) scale(1); opacity: 0; } 15% { opacity: .95; } 100% { transform: translateY(-15px) scale(.4); opacity: 0; } }
+</style>
+<style>
+.pre-head { flex-wrap: nowrap; }
+.pre-head h3 { white-space: nowrap; }
+.pre-head .prog { flex: 1 1 auto; min-width: 0; }
+.pre-head .prog i { flex: 1 1 0; min-width: 8px; width: auto; }
+.pre-head .countdown { white-space: nowrap; flex: none; }
 </style>
 </body>
 </html>
