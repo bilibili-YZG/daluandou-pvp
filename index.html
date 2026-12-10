@@ -5682,7 +5682,7 @@ function pveRenderRest() {
   shop.innerHTML = pve.shop.map((s, i) => s ? `<div class="pveCard shop" data-buy="${i}">${pveMiniHTML(s)}<div class="pvePrice">🪙 ${s.price}</div></div>` : `<div class="pveCard empty">已售出</div>`).join("");
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
   $("pveShopHint").textContent = "关卡越深，刷出的角色越强、等级越高";
-  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = "🔄刷新" + (pveRefreshCost() === 0 ? "·免费" : "·" + pveRefreshCost() + "🪙"); }
+  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = rc === 0 ? "🔄刷新·免费" : `🔄刷新·${rc}🪙`; }
   $("btnPveLock").textContent = pve.shopLock ? "🔒已锁" : "🔓锁定";
   { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "⬆指挥官Lv5满" : `⬆指挥官Lv${pve.cmdLv}·${costs[pve.cmdLv]}🪙`; }
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
