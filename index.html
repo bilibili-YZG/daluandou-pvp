@@ -5715,16 +5715,16 @@ function pveArena(round) {
 function pveGenEnemy() {
   const round = pve.round, type = pveNodeType(round);
   if (type === "rest") { pve.enemy = []; return; }
-  const budget = 520 * Math.pow(1.11, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
+  const budget = 340 * Math.pow(1.08, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
   const list = []; let spent = 0, guard = 0;
-  const cap = type === "boss" ? (round <= 6 ? 0 : round >= 18 ? 2 : 3) : 10, bud = type === "boss" ? budget * (round >= 18 ? 0.3 : 0.45) : type === "elite" ? budget * 1.25 : budget;
+  const cap = type === "boss" ? (round <= 6 || round >= 18 ? 0 : 1) : 10, bud = type === "boss" ? budget * (round >= 12 ? 0.3 : 0.45) : type === "elite" ? budget * 1.15 : budget;
   while (spent < bud && list.length < cap && guard++ < 80) { let best = null; for (let k = 0; k < 4; k++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(round, true); const cost = pvePower(CHARACTERS[cid], cid) * PVE_LV_MUL[lv - 1]; if (!best || cost < best.cost) best = { cid, lv, cost }; } if (list.length && spent + best.cost > bud * 1.15) break; list.push({ cid: best.cid, lv: best.lv, eq: [] }); spent += best.cost; }
   if (type === "boss") {
     const stage = pve.mode === "rounds" ? pveStage() : Math.min(3, Math.ceil(round / 6));
-    const band = stage === 1 ? [380, 680] : stage === 2 ? [550, 900] : [750, 99999];
+    const band = stage === 1 ? [300, 520] : stage === 2 ? [450, 750] : [500, 800];
     let cands = PVE_POOL.filter(id => { const pw = pvePower(CHARACTERS[id], id); return pw >= band[0] && pw <= band[1]; });
     if (!cands.length) cands = PVE_POOL.slice().sort((a, b) => pvePower(CHARACTERS[b], b) - pvePower(CHARACTERS[a], a)).slice(0, 5);
-    const boss = { cid: cands[Math.floor(Math.random() * cands.length)], lv: Math.min(5, pveMaxCardLv(round) + (round <= 6 ? 0 : 1)), eq: [], boss: true, x: 635, y: 250, face: Math.PI };
+    const boss = { cid: cands[Math.floor(Math.random() * cands.length)], lv: Math.min(round <= 6 ? 1 : round >= 18 ? 2 : 3, pveMaxCardLv(round)), eq: [], boss: true, x: 635, y: 250, face: Math.PI };
     list.forEach((e, i) => { e.x = 520; e.y = 250 + (i - (list.length - 1) / 2) * 140; e.face = Math.PI; });
     pve.enemy = [boss, ...list]; pveScaleEnemy(); return;
   }
@@ -5796,7 +5796,7 @@ function pveStreakBonus(isDraw) {
   if (!isDraw) { pve.streakW = (pve.streakW || 0) + 1; pve.streakD = 0; return Math.min(3, Math.max(0, pve.streakW - 1)); }
   pve.streakD = (pve.streakD || 0) + 1; pve.streakW = 0; return pve.streakD >= 2 ? 1 : 0;
 }
-function pveWinReward() { return 7 + Math.ceil(pve.round * 1.0); }
+function pveWinReward() { return 10 + Math.ceil(pve.round * 1.2); }
 function pveDrawReward() { return Math.max(2, Math.floor(pveWinReward() * 0.5)); }
 function pveBenchCards() { return pve.cards.filter(c => !c.onField); }
 function pveFieldCards() { return pve.cards.filter(c => c.onField); }
@@ -5840,7 +5840,7 @@ function pveGrowthName(cid) { const g = PVE_GROWTH[cid] || 1; return g < 1 ? "�
 function pveDef(card, mods) {
   const base = CHARACTERS[card.cid], m = 1 + (PVE_LV_MUL[card.lv - 1] - 1) * (PVE_GROWTH[card.cid] || 1);
   const d = Object.assign({}, base);
-  d.hp = Math.round(base.hp * m * (card.boss ? ((pve.round || 1) >= 18 ? 1.5 : 1.8) : 1)); d.atk = Math.round(base.atk * m * (card.boss ? 1.15 : 1)); if (card.boss) d.size = Math.round(base.size * 1.35);
+  d.hp = Math.round(base.hp * m * (card.boss ? ((pve.round || 1) >= 18 ? 0.9 : 1.1) : 1)); d.atk = Math.round(base.atk * m * (card.boss ? 1.15 : 1)); if (card.boss) d.size = Math.round(base.size * 1.35);
   if (base.weapon) d.weapon = Object.assign({}, base.weapon, { dmg: Math.round(base.weapon.dmg * m) });
   const L = card.lv - 1;
   if (base.skills) d.skills = base.skills.map(s => { const s2 = Object.assign({}, s); for (const k of ["dmg", "amount"]) if (typeof s2[k] === "number") s2[k] = Math.round(s2[k] * m); if (typeof s2.cd === "number") s2.cd = +(s2.cd * (1 - 0.08 * L)).toFixed(2); return s2; });
@@ -5974,7 +5974,7 @@ function pveRenderLobby() {
   $("pveBestRounds").textContent = pveBest.roundsClears ? "已通关 " + pveBest.roundsClears + " 次 · 最远第 " + pveBest.roundsBest + " 关" : (pveBest.roundsBest ? "最远打到第 " + pveBest.roundsBest + " 关" : "还没打过，来试试");
   $("pveBestEndless").textContent = pveBest.endlessBest ? "最佳纪录：第 " + pveBest.endlessBest + " 关" : "还没打过，来试试";
 }
-function pveStart(mode) { Object.assign(pve, { active: true, mode, seed: Math.floor(Math.random() * 1e9) + 1, round: 1, tokens: 12, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true, strategy: null, cmdLv: 1, shopLock: false, streakW: 0, streakD: 0, investments: [] }); pveGenEnemy(); pveRollShop(); pveShow();
+function pveStart(mode) { Object.assign(pve, { active: true, mode, seed: Math.floor(Math.random() * 1e9) + 1, round: 1, tokens: 15, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true, strategy: null, cmdLv: 1, shopLock: false, streakW: 0, streakD: 0, investments: [] }); pveGenEnemy(); pveRollShop(); pveShow();
   const picks = PVE_STRATEGIES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
   pveOverlay(`<h3>🎯 选择本局策略</h3><div class="muted">三选一，整局生效：</div><div class="pvePickRow">` + picks.map(([id, name, desc]) => `<button class="pvePick" data-strat="${id}"><div>${name}</div><div class="muted">${desc}</div></button>`).join("") + `</div>`);
   $("pveOvBox").querySelectorAll("[data-strat]").forEach(b => b.addEventListener("click", () => { pve.strategy = b.dataset.strat; pveCloseOverlay(); pveRenderRest(); }));
