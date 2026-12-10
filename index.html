@@ -1012,6 +1012,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
     </div>
     <div id="pveMain" hidden>
       <div class="pvebar">
+        <button class="btn small" id="btnPveQuit" style="opacity:.55">放弃</button>
         <span id="pveRoundInfo"></span>
         <span id="pveTopInfo" style="color:#ffd23e"></span>
         <span class="spacer"></span>
@@ -1028,7 +1029,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
           <div class="pveSel" id="pveSel" hidden></div>
         </div>
         <div class="pveSide">
-          <div class="pveBenchTitle"><span id="pveBenchInfo">卡槽</span><button class="btn small" id="btnPveDetail" hidden>📋 角色详情</button><span class="spacer"></span><button class="btn small" id="btnPveQuit">放弃远征</button></div>
+          <div class="pveBenchTitle"><span id="pveBenchInfo">卡槽</span><button class="btn small" id="btnPveDetail" hidden>📋 角色详情</button></div>
           <div class="pveBench" id="pveBench"></div>
         </div>
       </div>
@@ -6333,7 +6334,11 @@ $("btnPveRules").onclick = () => openModal("PvE 远征规则", [
 $("btnPveRounds").onclick = () => pveStart("rounds");
 $("btnPveEndless").onclick = () => pveStart("endless");
 $("btnPveFight").onclick = () => pveStartBattle();
-$("btnPveQuit").onclick = () => { pveRestMusic(false); pveRecordBest(); pve.active = false; pveShow(); };
+let pveQuitArmAt = 0;
+$("btnPveQuit").onclick = () => {
+  if (Date.now() - pveQuitArmAt > 3000) { pveQuitArmAt = Date.now(); $("btnPveQuit").textContent = "确认放弃？"; $("btnPveQuit").style.opacity = 1; setTimeout(() => { const b = $("btnPveQuit"); if (b) { b.textContent = "放弃"; b.style.opacity = .55; } }, 3000); return; }
+  pveRestMusic(false); pveRecordBest(); pve.active = false; pveShow();
+};
 $("btnPveRefresh").onclick = () => pveRefresh();
 $("btnPveLock").onclick = () => { pve.shopLock = !pve.shopLock; pveFlash(pve.shopLock ? "🔒 商店已锁定，下一关不刷新" : "🔓 商店已解锁"); pveRenderRest(); };
 $("btnPveCmd").onclick = () => { const costs = [0, 5, 8, 12, 18]; if (pve.cmdLv >= 5) { pveFlash("指挥官已满级"); return; } const c = costs[pve.cmdLv]; if (pve.tokens < c) { pveFlash("代币不够升级指挥官"); return; } pve.tokens -= c; pve.cmdLv++; pveFlash("⬆ 指挥官 Lv" + pve.cmdLv + "：商店更容易出强卡和高星"); pveRenderRest(); };
