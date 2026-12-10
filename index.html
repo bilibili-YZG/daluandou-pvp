@@ -6054,19 +6054,26 @@ function onPveEnd() { pve.inBattle = false;
     for (const c of dead.slice().sort((a, b) => b.lv - a.lv)) { if (q <= 0) break; pve.reviveSel.add(c.id); q--; }
     const eqItems = []; dead.forEach(c => c.eq.forEach((e, i) => eqItems.push([c.id + ":" + i, PVE_EQUIP[e].tier])));
     eqItems.sort((a, b) => b[1] - a[1]); for (const [k] of eqItems) { if (q <= 0) break; pve.reviveEqSel.add(k); q--; } }
-  let html = `<h3>${isDraw ? "🤝 平局" : "🎉 胜利！"}</h3><div>${pve.mode === "rounds" ? `第 ${pveStage()}/3 轮第 ${(pve.round - 1) % 6 + 1}/6 关` : `无尽第 ${pve.round} 关`}结束 · 奖励 🪙 +${reward}${bonus ? ` · 本轮通关奖金 +${bonus}` : ""}（现有 ${pve.tokens} 代币）</div>`;
-  if (dead.length) html += pve.reviveQuota > 0
+  const head = `<h3>${isDraw ? "🤝 平局" : "🎉 胜利！"}</h3><div>${pve.mode === "rounds" ? `第 ${pveStage()}/3 轮第 ${(pve.round - 1) % 6 + 1}/6 关` : `无尽第 ${pve.round} 关`}结束 · 奖励 🪙 +${reward}${bonus ? ` · 本轮通关奖金 +${bonus}` : ""}（现有 ${pve.tokens} 代币）</div>`;
+  const equipStep = () => {   // 第二个弹窗：选装备
+    if (isDraw) { pveAdvance(); return; }
+    const choices = pveRollEquipChoices();
+    pveOverlay(head + `<div class="muted">选一件装备（点一张拿走）：</div><div class="pvePickRow">` + choices.map(id => `<button class="pvePick" data-pick="${id}"><div class="pvePickIcon">${PVE_EQUIP[id].icon}</div><div>${PVE_EQUIP[id].name}</div><div class="muted">${PVE_EQUIP[id].desc}</div></button>`).join("") + `</div><div class="mrow"><span class="spacer"></span><button class="btn primary" data-adv="1">不拿装备，继续</button></div>`);
+    $("pveOvBox").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { pveGainEquip(b.dataset.pick); pveAdvance(); }));
+    $("pveOvBox").querySelectorAll("[data-adv]").forEach(b => b.addEventListener("click", () => pveAdvance()));
+  };
+  if (!dead.length) { equipStep(); return; }
+  // 第一个弹窗：先选复活/拿回
+  let html = head + (pve.reviveQuota > 0
     ? `<div class="muted">战死 ${dead.length} 人${deadEqTotal ? ` · 身上装备 ${deadEqTotal} 件` : ""} · ${isDraw ? "平局拿回 30%" : "胜利拿回 60%"}，可拿回 <b id="pveReviveN">${pve.reviveSel.size + pve.reviveEqSel.size}/${pve.reviveQuota}</b>（角色和装备一起算，点选）：</div><div class="pveReviveRow">` + dead.map(c => `<div class="pveReviveCol"><button class="pveRevive ${pve.reviveSel.has(c.id) ? "on" : ""}" data-revive="c${c.id}"><img src="${CHARACTERS[c.cid].sprite}" alt=""><div>${CHARACTERS[c.cid].name}</div><div class="pveLv">${"★".repeat(c.lv)}</div></button>` + c.eq.map((e, i) => `<button class="pveReviveEq ${pve.reviveEqSel.has(c.id + ":" + i) ? "on" : ""}" data-revive="e${c.id}:${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</button>`).join("") + `</div>`).join("") + `</div>`
-    : `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局只能拿回 30%，这次什么都拿不回" : "什么都拿不回"}，角色和装备一起消失</div>`;
-  if (!isDraw) { const choices = pveRollEquipChoices(); html += `<div class="muted">选一件装备（点一张拿走）：</div><div class="pvePickRow">` + choices.map(id => `<button class="pvePick" data-pick="${id}"><div class="pvePickIcon">${PVE_EQUIP[id].icon}</div><div>${PVE_EQUIP[id].name}</div><div class="muted">${PVE_EQUIP[id].desc}</div></button>`).join("") + `</div>`; }
-  html += `<div class="mrow"><span class="spacer"></span><button class="btn primary" data-adv="1">${isDraw ? "继续" : "不拿装备，继续"}</button></div>`;
+    : `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局只能拿回 30%，这次什么都拿不回" : "什么都拿不回"}，角色和装备一起消失</div>`);
+  html += `<div class="mrow"><span class="spacer"></span><button class="btn primary" data-reviveok="1">确认拿回</button></div>`;
   pveOverlay(html);
   $("pveOvBox").querySelectorAll("[data-revive]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.revive;
     const set = k[0] === "c" ? pve.reviveSel : pve.reviveEqSel, key = k[0] === "c" ? +k.slice(1) : k.slice(1);
     if (set.has(key)) set.delete(key); else if (pve.reviveSel.size + pve.reviveEqSel.size < pve.reviveQuota) set.add(key); else return;
     b.classList.toggle("on", set.has(key)); const n = $("pveReviveN"); if (n) n.textContent = (pve.reviveSel.size + pve.reviveEqSel.size) + "/" + pve.reviveQuota; }));
-  $("pveOvBox").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { pveGainEquip(b.dataset.pick); pveAdvance(); }));
-  $("pveOvBox").querySelectorAll("[data-adv]").forEach(b => b.addEventListener("click", () => pveAdvance()));
+  $("pveOvBox").querySelectorAll("[data-reviveok]").forEach(b => b.addEventListener("click", () => equipStep()));
 }
 function pveSettle(cleared) {
   if (cleared && pve.mode === "rounds") pveBest.roundsClears++;
