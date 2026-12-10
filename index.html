@@ -943,6 +943,8 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveObs-forest { background:rgba(74,79,94,.8); border-color:rgba(184,196,216,.65); border-radius:3px; }
 .pveObs-snow { background:rgba(94,125,153,.65); border-color:rgba(214,236,255,.8); border-radius:8px; }
 
+.pveMergeBtn { position:absolute; top:-8px; right:-6px; z-index:8; background:#ffd23e; color:#221a00; border:1px solid #b8860b; border-radius:999px; font-size:11px; font-weight:700; padding:3px 8px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+
 </style>
 
   <!-- PvE 远征 -->
@@ -5809,7 +5811,7 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   board.style.background = A.board;
   A.obs.forEach((o, i) => { bh += `<div class="pveObs pveObs-${A.key}" style="left:${o.x / A.w * 100}%;top:${o.y / A.h * 100}%;width:${o.w / A.w * 100}%;height:${o.h / A.h * 100}%">${A.deco[i % A.deco.length]}</div>`; });
   pve.enemy.forEach((e, i) => { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" data-enemy="${i}" title="点看详情" style="left:${e.x / A.w * 100}%;top:${e.y / A.h * 100}%;width:${chipW(e.cid, e.lv)};cursor:pointer"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="left:${50 + Math.cos(e.face) * 58}%;top:${50 + Math.sin(e.face) * 58}%;transform:translate(-50%,-50%) rotate(${Math.round(e.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${e.boss ? "👑" : ""}${"★".repeat(e.lv)}</span>${e.eq && e.eq.length ? `<span class="pveChipEq">${e.eq.map(id => PVE_EQUIP[id].icon).join("")}</span>` : ""}</div>`; });
-  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / A.w * 100}%;top:${c.y / A.h * 100}%;width:${chipW(c.cid, c.lv)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="left:${50 + Math.cos(c.face) * 58}%;top:${50 + Math.sin(c.face) * 58}%;transform:translate(-50%,-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
+  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / A.w * 100}%;top:${c.y / A.h * 100}%;width:${chipW(c.cid, c.lv)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="left:${50 + Math.cos(c.face) * 58}%;top:${50 + Math.sin(c.face) * 58}%;transform:translate(-50%,-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}${pve.sel === c.id && pveCanMerge(c) ? `<button class="pveMergeBtn" data-mergebtn="${c.id}">⬆合成</button>` : ""}</div>`; }
   const selCard = pve.cards.find(c => c.id === pve.sel && c.onField);
   if (selCard) { const ch = CHARACTERS[selCard.cid], hx = selCard.x + Math.cos(selCard.face) * (ch.size + 30), hy = selCard.y + Math.sin(selCard.face) * (ch.size + 30);
     bh += `<div class="pveFaceHandle" id="pveFaceHandle" style="left:${hx / A.w * 100}%;top:${hy / A.h * 100}%;transform:translate(-50%,-50%) rotate(${Math.round(selCard.face * 180 / Math.PI)}deg)">➤</div>`; }
@@ -5823,9 +5825,10 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
     document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp); });
   const bench = $("pveBench");
   let nh = "";
-  for (let i = 0; i < 8; i++) { const c = pveBenchCards()[i]; nh += c ? `<div class="pveCard ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}">${pveMiniHTML(c)}${pveCanMerge(c) ? `<div class="pveMergeBadge">可合成</div>` : ""}</div>` : `<div class="pveCard empty">空</div>`; }
+  for (let i = 0; i < 8; i++) { const c = pveBenchCards()[i]; nh += c ? `<div class="pveCard ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}">${pveMiniHTML(c)}${pve.sel === c.id && pveCanMerge(c) ? `<button class="pveMergeBtn" data-mergebtn="${c.id}">⬆合成</button>` : pveCanMerge(c) ? `<div class="pveMergeBadge">可合成</div>` : ""}</div>` : `<div class="pveCard empty">空</div>`; }
   bench.innerHTML = nh;
   bench.querySelectorAll("[data-card]").forEach(el => pveBindDrag(el, pve.cards.find(c => c.id === +el.dataset.card)));
+  document.querySelectorAll("[data-mergebtn]").forEach(b => { b.addEventListener("pointerdown", ev => ev.stopPropagation()); b.addEventListener("click", ev => { ev.stopPropagation(); const c = pve.cards.find(x => x.id === +b.dataset.mergebtn); if (c) { pveDoMerge(c); pveRenderRest(); } }); });
   const shop = $("pveShop");
   shop.innerHTML = pve.shop.map((s, i) => s ? `<div class="pveCard shop" data-buy="${i}">${pveMiniHTML(s)}<div class="pvePrice">🪙 ${s.price}</div></div>` : `<div class="pveCard empty">已售出</div>`).join("");
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
