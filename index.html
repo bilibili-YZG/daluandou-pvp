@@ -5667,7 +5667,7 @@ function pveNodeType(round) { const n = ((round - 1) % 6) + 1; return n === 6 ? 
 function pveMaxCardLv(round) { return Math.min(5, 1 + Math.floor(round / 4)); }
 function pvePoolFor(round) { const cap = 210 + round * 55 + ((pve.cmdLv || 1) - 1) * 45; let pool = PVE_POOL.filter(id => pvePower(CHARACTERS[id], id) <= cap); if (pool.length < 6) pool = PVE_POOL.slice().sort((a, b) => pvePower(CHARACTERS[a], a) - pvePower(CHARACTERS[b], b)).slice(0, 8); return pool; }
 function pveRollLv(round, strongBias) { const maxLv = pveMaxCardLv(round); let lv = 1; const r = Math.random(), cb = strongBias ? 1 : 1 + 0.25 * ((pve.cmdLv || 1) - 1); if (maxLv >= 2 && r < (strongBias ? 0.20 : 0.16 * cb)) lv = 2; if (maxLv >= 3 && r < (strongBias ? 0.09 : 0.06 * cb)) lv = 3; if (maxLv >= 4 && r < 0.045 * cb) lv = 4; if (maxLv >= 5 && r < 0.015 * cb) lv = 5; return Math.min(lv, maxLv); }
-function pveRollShop() { const pool = pvePoolFor(pve.round); pve.shop = []; for (let i = 0; i < 6; i++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(pve.round, false); pve.shop.push({ cid, lv, price: Math.max(1, pvePrice(cid, lv) - (pve.strategy === "wholesale" ? 1 : 0)) }); } }
+function pveRollShop() { pve.lockUsed = false; const pool = pvePoolFor(pve.round); pve.shop = []; for (let i = 0; i < 6; i++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(pve.round, false); pve.shop.push({ cid, lv, price: Math.max(1, pvePrice(cid, lv) - (pve.strategy === "wholesale" ? 1 : 0)) }); } }
 function pveRng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function pveArena(round) {
   round = round || pve.round;
@@ -6345,7 +6345,13 @@ $("btnPveQuit").onclick = () => {
   pveRestMusic(false); pveRecordBest(); pve.active = false; pveShow();
 };
 $("btnPveRefresh").onclick = () => pveRefresh();
-$("btnPveLock").onclick = () => { pve.shopLock = !pve.shopLock; pveFlash(pve.shopLock ? "🔒 商店已锁定，下一关不刷新" : "🔓 商店已解锁"); pveRenderRest(); };
+$("btnPveLock").onclick = () => {
+  if (!pve.shopLock && pve.lockUsed) { pveFlash("这一页商店已经锁过一次了，刷新后才能再锁"); return; }
+  pve.shopLock = !pve.shopLock;
+  if (pve.shopLock) pve.lockUsed = true;
+  pveFlash(pve.shopLock ? "🔒 商店已锁定，下一关不刷新（之后自动解锁）" : "🔓 商店已解锁");
+  pveRenderRest();
+};
 $("btnPveCmd").onclick = () => { const costs = [0, 5, 8, 12, 18]; if (pve.cmdLv >= 5) { pveFlash("指挥官已满级"); return; } const c = costs[pve.cmdLv]; if (pve.tokens < c) { pveFlash("代币不够升级指挥官"); return; } pve.tokens -= c; pve.cmdLv++; pveFlash("⬆ 指挥官 Lv" + pve.cmdLv + "：商店更容易出强卡和高星"); pveRenderRest(); };
 $("btnPveShopToggle").onclick = () => { pve.shopOpen = !pve.shopOpen; $("pveShopDrawer").classList.toggle("open", pve.shopOpen); };
 $("btnPveShopClose").onclick = () => { pve.shopOpen = false; $("pveShopDrawer").classList.toggle("open", false); };
