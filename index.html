@@ -486,6 +486,19 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
     <div class="dock" id="homeDock">
     <h2 class="sec">我的最佳</h2>
     <div class="statgrid" id="homeStats"></div>
+
+    <div class="mile" id="mileBox">
+      <div class="mrow">
+        <span class="mtitle">🔥 全服人气火热冲刺中</span>
+        <span class="spacer"></span>
+        <button class="btn primary" id="btnShare">分享</button>
+      </div>
+      <div class="firebar"><div class="firefill"></div><i class="ember" style="--x:6%;--d:0s"></i><i class="ember" style="--x:18%;--d:.7s"></i><i class="ember" style="--x:31%;--d:1.3s"></i><i class="ember" style="--x:44%;--d:.4s"></i><i class="ember" style="--x:57%;--d:1.8s"></i><i class="ember" style="--x:69%;--d:.9s"></i><i class="ember" style="--x:82%;--d:2.1s"></i><i class="ember" style="--x:93%;--d:1.5s"></i></div>
+      <div class="mrow">
+        <div class="mchars" id="mileChars"></div>
+        <span class="muted">浏览量达 500 · 全服解锁钻石剑、弓。</span>
+      </div>
+    </div>
     </div>
 
   </section>
@@ -1143,7 +1156,60 @@ function rollScores() {   // 读取分数前先校验周期：跨天清日分、
   if (save.scores.dayKey !== dk) { save.scores.day = 0; save.scores.dayKey = dk; }
   if (save.scores.weekKey !== wk) { save.scores.week = 0; save.scores.weekKey = wk; }
 }
-function submitRanks() { rollScores(); }   // 网页版无官方榜单：分数只记本地，提交 = 刷新周期口径（主页「我的最佳」与大厅直接读 save）
+const toySDK = () => (typeof window !== "undefined" && window.toy) || null;
+async function toyCall(names, ...args) {
+  const t = toySDK(); if (!t) return null;
+  for (const n of names) {
+    if (typeof t[n] !== "function") continue;
+    try { const r = t[n](...args); return (r && typeof r.then === "function") ? await r : r; }
+    catch (e) { return null; }
+  }
+  return null;
+}
+const ToyRank = {
+  _cache: {},
+  submitDaily(value)  { toyCall(["submitScore"], "day", value); },
+  submitWeekly(value) { toyCall(["submitScore"], "week", value); },
+  submitTotal(value)  { toyCall(["submitScore"], "total", value); },
+  fetchBoard(period) {
+    if (this._cache[period]) return this._cache[period];
+    toyCall(["getRankList"], period).then(r => {
+      const list = Array.isArray(r) ? r : (r && (r.list || r.ranks || r.data)) || null;
+      if (!Array.isArray(list) || !list.length) return;
+      this._cache[period] = list.map(x => ({
+        name: x.name || x.nickname || x.userName || "玩家",
+        score: x.score ?? x.value ?? 0,
+        me: !!(x.me || x.isMe || x.self)
+      }));
+      if (typeof renderRank === "function" && !$("vRank").hidden) renderRank();
+    });
+    return [{ name: "你", score: save.scores[period], me: true }];
+  }
+};
+const ToyUser = {
+  _following: null, _actions: null,
+  isFollowing() { return this._following; },     // null = 未知（非 Toy 环境/接口没回），走模拟
+  videoAction() { return this._actions; },
+  async init() {
+    if (!toySDK()) return;
+    const rel = await toyCall(["getAuthorRelation"]);
+    if (rel != null) this._following = !!(rel === true || rel.isFollowing || rel.following || rel.followed || rel.relation === 1 || rel.relation === 2);
+    const va = await toyCall(["getVideoUserActions", "getVideoUserAction"]);
+    if (va && typeof va === "object") {
+      const liked = !!(va.liked || va.like), favored = !!(va.favored || va.favorite || va.fav || va.collected);
+      const coins = va.coins ?? va.coin ?? 0;
+      this._actions = { liked, favored, coins, triple: !!(va.triple || va.sanlian || (liked && favored && coins >= 1)) };
+      if (this._actions.triple) save.follow = true;
+    }
+    if (typeof renderHome === "function") renderHome();
+  }
+};
+function submitRanks() {
+  rollScores();
+  ToyRank.submitDaily(save.scores.day);
+  ToyRank.submitWeekly(save.scores.week);
+  ToyRank.submitTotal(save.scores.total);
+}
 function addScore(n) {   // 分数只来自斗蛐蛐：猜中一局 +5（沙盒不计分，用户定案）
   if (!n) return;
   rollScores();
@@ -1174,7 +1240,27 @@ function loadSave() {
   } catch {}
   rollScores();
 }
-function storeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} }
+let _cloudSaveAt = 0;
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+  const now = Date.now();
+  if (typeof toySDK === "function" && toySDK() && now - _cloudSaveAt > 8000) { _cloudSaveAt = now; toyCall(["setCloudStorage"], SAVE_KEY, JSON.stringify(save)); }
+}
+async function toyCloudLoad() {
+  if (typeof toySDK !== "function" || !toySDK()) return;
+  const raw = await toyCall(["getCloudStorage"], SAVE_KEY);
+  const str = typeof raw === "string" ? raw : (raw && (raw.value || raw.data));
+  if (!str) return;
+  try {
+    const cloud = JSON.parse(str);
+    if (cloud && cloud.scores && (cloud.scores.total || 0) > (save.scores.total || 0)) {
+      Object.assign(save, cloud); storeSave();
+      if (typeof renderHome === "function") renderHome();
+    }
+  } catch {}
+}
+const MILESTONE = { views: 0, goal: 500, chars: ["diamondsword", "longbow"] };
+const SHARE_URL = "https://www.bilibili.com/toy/daluandou";
 
 
 /* ============ 4. 音效（真实素材文件 assets/sfx/*.mp3，WebAudio 解码播放；来源与授权见 CHANGES.md「素材来源」） ============ */
@@ -1477,6 +1563,15 @@ function isUnlocked(cid) {
   if (!c) return false;
   if (c.unlock === "free") return true;
   if (save.unlockAll) return true;   // 全解锁兑换码
+  if (c.unlock === "milestone" && MILESTONE.views >= MILESTONE.goal) return true;
+  const va = ToyUser.videoAction();
+  if (va) {
+    if (c.unlock === "like" && va.liked) return true;
+    if (c.unlock === "fav" && va.favored) return true;
+    if (c.unlock === "coin1" && va.coins >= 1) return true;
+    if (c.unlock === "coin2" && va.coins >= 2) return true;
+    if (c.unlock === "sanlian" && va.triple) return true;
+  }
   return !!save.unlocked[cid];
 }
 function describe(c) {
@@ -4061,6 +4156,11 @@ function ckStatsKids() {   // 斗蛐蛐战绩展示（连胜只展示、不上�
   ];
 }
 function renderHome() {
+  const reached = MILESTONE.views >= MILESTONE.goal;
+  $("mileChars").replaceChildren(...MILESTONE.chars.map(cid => {
+    const c = CHARACTERS[cid];
+    return h("div", { class: "mchar" }, avatar(cid, 44, !reached), h("span", null, reached ? `${c.name}（已解锁）` : `${c.name} · 500 解锁`));
+  }));
   // 模式入口状态
   $("homeWallet").innerHTML = `<span class="ph">金币 ${save.coins}</span> · <span class="ph">下界之星 ${save.stars}</span> · <span class="ph">总分 ${save.scores.total}（今日 ${save.scores.day}）</span> · <span class="ph">连胜 ${save.stats.streak}</span> · <span class="ph">最高连胜 ${save.stats.bestStreak}</span>`;
   rollScores();
@@ -4068,6 +4168,21 @@ function renderHome() {
   // 我的最佳
   $("homeStats").replaceChildren(...homeStatsKids());
 }
+$("btnShare").onclick = async () => {
+  if (toySDK() && typeof window.toy.share === "function") {
+    try { await window.toy.share(); return; } catch {}
+  }
+  const link = h("div", { class: "link" }, SHARE_URL);
+  const copyBtn = h("button", { class: "btn primary", onclick: async () => {
+    try { await navigator.clipboard.writeText(SHARE_URL); copyBtn.textContent = "已复制"; }
+    catch { copyBtn.textContent = "复制失败，请长按链接复制"; }
+  } }, "复制链接");
+  openModal("分享《角色大乱斗》", [
+    h("p", { class: "muted", style: "margin:0" }, "把链接发给朋友，一起把浏览量冲到 500，解锁钻石剑和弓！"),
+    link,
+    h("div", { class: "mrow" }, copyBtn)
+  ]);
+};
 /* ============ 角色图鉴（属性全公开；锁定只影响沙盒选人） ============ */
 function unlockText(cid) {
   const c = CHARACTERS[cid];
@@ -6690,6 +6805,9 @@ body.inbattle #btnFs { bottom: auto; top: 6px; right: 172px; opacity: .5; }
 /* 小程序容器里的横屏：右上角胶囊占一小条，顶部留 34px */
 @media (orientation: landscape) and (max-height: 640px) { body.toyenv { --top: calc(34px + env(safe-area-inset-top, 0px)); } }
 </style>
+<script>
+ToyUser.init(); toyCloudLoad();
+</script>
 <script>
 /* ============ v0.9 UI：二级菜单（标签页）/ 图鉴分页 / 滑杆填充色 ============ */
 (function () {
