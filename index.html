@@ -453,6 +453,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <div><button class="btn ghost" id="btnHomeFs">⛶ 全屏显示</button></div>
     </div>
 
+    <div class="homeMenu">
     <div class="modebtns">
       <button class="modecard main" id="btnModeCricket">
         <span class="mtag">主模式</span>
@@ -467,7 +468,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </button>
     </div>
 
-    <div class="modebtns" style="grid-template-columns:1fr">
+    <div class="modebtns one">
       <button class="modecard" id="btnModeSandbox">
         <span class="mt">沙盒模式</span>
         <span class="md">自由配队、选地图、摆地形。条件角色靠祈愿抽取或兑换码逐步解锁。</span>
@@ -475,14 +476,17 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </button>
     </div>
 
-    <div class="modebtns" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="modebtns navrow">
       <button class="btn big homeNav" id="btnModeDex"><span class="hnT">📖 角色图鉴</span><span class="hnS">34 名角色</span></button>
       <button class="btn big homeNav" id="btnWish"><span class="hnT">⭐ 祈愿</span><span class="hnS">抽角色</span></button>
       <button class="btn big homeNav" id="btnSettings"><span class="hnT">⚙️ 设置</span><span class="hnS">兑换码在这</span></button>
     </div>
+    </div>
 
+    <div class="dock" id="homeDock">
     <h2 class="sec">我的最佳</h2>
     <div class="statgrid" id="homeStats"></div>
+    </div>
 
   </section>
 
@@ -570,7 +574,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="setbtn danger" id="setWipe">清除存档（金币 / 分数 / 战绩全清）</button>
       <p class="setnote">清除存档要点两次确认，防手滑</p>
     </div>
-    <div class="setfoot">角色大乱斗 v0.8<br>改完即时生效，不用手动保存</div>
+    <div class="setfoot">角色大乱斗 v0.9<br>改完即时生效，不用手动保存</div>
   </section>
 
   <!-- 斗蛐蛐 -->
@@ -665,8 +669,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <span class="muted" id="sbPoints"></span>
       <span class="spacer"></span>
     </div>
-    <div class="panel">
-      <h3>场地与规则</h3>
+    <div class="setpane" id="spField">
       <div class="mrow" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
         <span class="muted">场地大小 <b class="num" id="arenaSizeLabel">800 × 500</b></span>
         <label style="display:flex;align-items:center;gap:6px">宽 <input type="range" id="arenaW" min="560" max="4800" step="20" value="800" style="width:130px"></label>
@@ -677,6 +680,8 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
           <button data-w="2400" data-h="1500">大</button>
         </div>
       </div>
+    </div>
+    <div class="setpane" id="spRule">
       <div class="mrow" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
         <span class="muted">毒圈（到设定时间未结束开始缩圈，伤害随时间增加）</span>
         <div class="seg" id="poisonSeg" role="group" aria-label="毒圈开关">
@@ -697,7 +702,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <button class="btn" id="btnCustom">🧩 自定义角色</button>
       </div>
     </div>
-    <div class="panel" style="padding:10px 14px">
+    <div class="setpane" id="spMusic">
       <div class="mrow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <span class="muted">🎵 沙盒音乐（点选试听）</span>
         <div class="seg" id="sbMusicSeg" role="group" aria-label="沙盒音乐" style="flex-wrap:wrap">
@@ -711,6 +716,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         </div>
       </div>
     </div>
+    <div class="setpane" id="spTeams">
     <div class="bigcntrow">
       <span class="muted">人数滑杆</span>
       <button class="switch" id="bigCntSw" role="switch" aria-checked="false" aria-label="大数量"></button>
@@ -718,6 +724,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <span class="muted" id="cntRangeHint" style="font-size:12px">当前范围 1–100（防手滑）</span>
     </div>
     <div class="teams" id="teamsWrap"></div>
+    </div>
     <div class="panel">
       <h3>角色解锁</h3>
       <p class="muted" style="margin:0">灰色角色还没解锁：去主页「祈愿」抽取，或在设置里用兑换码解锁。点角色看图鉴详情。分数：对局自然打完才结算（基础 10 + 本局总击杀），中途退出不加分；分数只记本地战绩，不消费。</p>
@@ -5116,10 +5123,7 @@ function frameBody(t, dt) {
       SFX.tick();
     };
   };
-  document.querySelectorAll("#vSetup .panel").forEach(pn => {
-    const h3 = pn.querySelector("h3");
-    if (h3) addFold(pn, h3, true);   // 设置页所有盒子默认收起
-  });
+  /* v0.9：设置页改为顶部二级菜单（规则 / 队伍 / 解锁…），面板不再默认收起 */
 }
 
 /* 内置选角菜单（替代原生 select）：头像格子，锁定角色点它看条件 */
@@ -5427,7 +5431,7 @@ requestAnimationFrame(frame);
 </script>
 <button id="btnFs" title="网页全屏">⛶</button>
 <style>
-#btnFs { position:fixed; left:10px; bottom:calc(66px + env(safe-area-inset-bottom)); z-index:950; width:42px; height:42px; border-radius:50%; border:1px solid #39445c; background:rgba(29,33,41,.85); color:#e8ecf4; font-size:18px; cursor:pointer; }
+#btnFs { position:fixed; right:6px; top:50%; transform:translateY(-50%); z-index:950; width:30px; height:30px; border-radius:50%; border:1px solid rgba(57,68,92,.6); background:rgba(29,33,41,.45); color:rgba(232,236,244,.75); font-size:14px; cursor:pointer; padding:0; }
 </style>
 <script>
 (function () { const b = document.getElementById("btnFs"); if (!b) return;
@@ -6175,6 +6179,680 @@ $("btnPveCmd").onclick = () => { const costs = [0, 5, 8, 12, 18]; if (pve.cmdLv 
 $("btnPveShopToggle").onclick = () => { pve.shopOpen = !pve.shopOpen; $("pveShopDrawer").classList.toggle("open", pve.shopOpen); };
 $("btnPveShopClose").onclick = () => { pve.shopOpen = false; $("pveShopDrawer").classList.toggle("open", false); };
 
+</script>
+<style id="ux09">
+/* =====================================================================
+   v0.9 UI 重构：视觉统一 + 横/竖屏两套排版 + 二级菜单（标签页）
+   —— 本块放在页面最末，覆盖前面所有旧规则；想调安全区只改下面三个变量 ——
+   ===================================================================== */
+:root {
+  --bg: #0e1016;
+  --bg2: #12151d;
+  --panel: #171a24;
+  --panel2: #1e2230;
+  --line: #2a3040;
+  --line2: rgba(255,255,255,.07);
+  --fg: #eceef4;
+  --muted: #8d95a8;
+  --accent: #f5c451;
+  --accent2: #ff9f43;
+  --accent-ink: #1a1405;
+  --r: 14px;
+  --r-sm: 10px;
+  --shadow: 0 6px 20px rgba(0,0,0,.35);
+  --ease: cubic-bezier(.2,.8,.2,1);
+  /* 小程序容器安全区：竖屏顶部给状态栏+胶囊，底部给互动条；横屏都收窄 */
+  --top: calc(54px + env(safe-area-inset-top, 0px));
+  --bot: calc(96px + env(safe-area-inset-bottom, 0px));
+  --gap: 10px;
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  :root { --top: calc(8px + env(safe-area-inset-top, 0px)); --bot: calc(52px + env(safe-area-inset-bottom, 0px)); --gap: 8px; }
+}
+
+/* ---------- 基础 ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body, body.fit {
+  background: radial-gradient(1200px 520px at 50% -12%, #1d2133 0%, rgba(29,33,51,0) 62%), var(--bg);
+  background-attachment: fixed;
+  padding-top: var(--top);
+  padding-bottom: var(--bot);
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: rgba(245,196,81,.35); }
+button, .btn, .seg button, .switch, .tabs button { -webkit-user-select: none; user-select: none; }
+.view { gap: var(--gap); }
+.view[hidden] { display: none; }
+p { text-wrap: pretty; }
+.muted { color: var(--muted); }
+
+/* 滚动条（容器内）*/
+* { scrollbar-width: thin; scrollbar-color: #39405a transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #39405a; border-radius: 3px; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 8px 14px; min-height: 38px; line-height: 1.25; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform .12s var(--ease), border-color .15s, background .15s, box-shadow .15s;
+}
+.btn:hover:not(:disabled) { border-color: #4a5372; }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn.primary {
+  background: linear-gradient(180deg, #ffd466, var(--accent) 55%, #e8aa2c);
+  border-color: #e0a52e; color: var(--accent-ink); font-weight: 800;
+  box-shadow: 0 4px 14px rgba(245,196,81,.25), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); border-color: #f0b93e; }
+.btn.big { min-height: 46px; padding: 10px 22px; font-size: 16px; border-radius: 12px; }
+.btn.huge { min-height: 54px; padding: 12px 22px; font-size: 18px; border-radius: 14px; }
+.btn.small { min-height: 32px; padding: 4px 11px; font-size: 13px; border-radius: 9px; }
+.btn:focus-visible, select:focus-visible, input:focus-visible, .mcard:focus-visible, .swatch:focus-visible, .tabs button:focus-visible, .dexcell:focus-visible, .modecard:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* 分段按钮：允许换行，不再被 overflow 吞掉边缘 */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); overflow: visible; max-width: 100%; }
+.seg button { background: transparent; border: 0; border-radius: 9px; padding: 6px 12px; min-height: 32px; color: var(--muted); white-space: nowrap; transition: background .15s, color .15s; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover:not([aria-pressed="true"]) { background: rgba(255,255,255,.07); color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 800; box-shadow: 0 2px 8px rgba(245,196,81,.25); }
+#rankSeg, #setQuality { display: flex; width: 100%; border-radius: 12px; overflow: visible; }
+#setQuality { width: auto; border: 1px solid var(--line); padding: 3px; gap: 4px; }
+#rankSeg button, #setQuality button { flex: 1; border-radius: 9px; padding: 8px 12px; background: transparent; color: var(--muted); }
+#rankSeg button[aria-pressed="true"], #setQuality button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* 开关 */
+.switch { width: 50px; height: 28px; background: #2a3040; border-color: #3a4156; transition: background .2s, border-color .2s; }
+.switch::after { top: 3px; left: 3px; width: 20px; height: 20px; background: #a4acbf; transition: left .2s var(--ease), background .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.switch[aria-checked="true"] { background: linear-gradient(180deg, #ffd466, var(--accent)); border-color: #e0a52e; }
+.switch[aria-checked="true"]::after { left: 25px; background: #fff; }
+
+/* 滑杆 */
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 28px; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), #2a3040 var(--p, 0%)); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #2a3040; }
+input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+
+select, input[type=number], input[type=text] { background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; color: var(--fg); }
+input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(245,196,81,.15); }
+
+/* ---------- 卡片面板 ---------- */
+.panel, .setcard, .mile, .modecard, .stat, .ccard, .dexcell, .tcard, .report, .side {
+  background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--panel);
+  border-color: var(--line);
+}
+.panel { border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); }
+.panel h3 { font-size: 17px; }
+.vh { min-height: 42px; gap: 8px; }
+.vh h2 { font-size: 20px; letter-spacing: .01em; }
+.vh .btn:first-child { padding-inline: 12px; }
+.stat { border-radius: 12px; background: var(--bg2); }
+.stat .v { color: var(--fg); }
+.sec { display: none; }                       /* 主页「我的最佳」标题改由标签页代替 */
+
+/* ---------- 二级菜单（标签页） ---------- */
+.tabbed { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: rgba(255,255,255,.04); border: 1px solid var(--line2); border-radius: 14px; flex: none; }
+.tabs button {
+  flex: 1; min-width: 0; min-height: 38px; padding: 6px 4px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--muted); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  transition: background .18s, color .18s, transform .12s var(--ease);
+}
+.tabs button:active { transform: scale(.96); }
+.tabs button:hover:not([aria-selected="true"]) { color: var(--fg); background: rgba(255,255,255,.05); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 10px rgba(245,196,81,.25); }
+.tabpanes { min-width: 0; flex: 1; }
+.tabpane { display: flex; flex-direction: column; gap: var(--gap); animation: paneIn .22s var(--ease); }
+.tabpane[hidden] { display: none; }
+@keyframes paneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tabs.mini { background: transparent; border: 0; padding: 0; gap: 6px; }
+.tabs.mini button { min-height: 32px; font-size: 13px; background: rgba(255,255,255,.05); }
+.tabs.mini button[aria-selected="true"] { background: var(--accent); }
+.setpane { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+.setpane .mrow { row-gap: 10px !important; }
+.setpane h3 { display: none; }
+#unlockPanel h3 { display: none; }
+#unlockPanel { box-shadow: none; background: none; border: 0; padding: 0; }
+#spTeams { background: none; border: 0; padding: 0; box-shadow: none; }
+
+/* ---------- 弹窗 ---------- */
+.modal { background: rgba(6,7,11,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: calc(var(--top) * .5) 16px calc(var(--bot) * .75); }
+.modal .box { background: linear-gradient(180deg, #1f2331, var(--panel)); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: popIn .2s var(--ease); max-height: 100%; overflow: hidden; }
+@keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+#modalBody { max-height: calc(100dvh - var(--top) * .5 - var(--bot) * .75 - 130px); overflow-y: auto; }
+@media (min-aspect-ratio: 10/9) { #modal.dexopen #modalBody { max-height: calc(100dvh - var(--top) * .5 - var(--bot) * .75 - 130px); } }
+
+/* ---------- 右下/左下悬浮全屏钮：缩小，不再压内容 ---------- */
+#btnFs { left: auto; right: 10px; width: 36px; height: 36px; font-size: 16px; bottom: calc(var(--bot) - 4px); opacity: .55; backdrop-filter: blur(4px); transition: opacity .2s; }
+#btnFs:hover, #btnFs:active { opacity: 1; }
+@media (orientation: landscape) and (max-height: 640px) { #btnFs { bottom: calc(var(--bot) - 40px); right: 6px; width: 30px; height: 30px; font-size: 14px; } }
+
+/* =====================================================================
+   主页
+   ===================================================================== */
+.hero { padding: 4px 0 0; gap: 4px; }
+.kicker { font-size: 12px; }
+.hero h1 { font-size: clamp(34px, 11vw, 52px); line-height: 1.05; background: linear-gradient(180deg, #fff, #c9cfe0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 13px; line-height: 1.55; }
+.lead .ph { display: inline; }
+
+.homeMenu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.homeMenu > .modebtns { display: contents; }
+.homeMenu > .modebtns.navrow { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.homeMenu #btnModeSandbox { grid-column: 1 / -1; }
+.modecard { padding: 14px; border-radius: 16px; gap: 4px; position: relative; overflow: hidden; transition: transform .15s var(--ease), border-color .15s, box-shadow .15s; box-shadow: var(--shadow); }
+.modecard:active { transform: scale(.98); }
+.modecard:hover { border-color: var(--accent); }
+.modecard.main { background: linear-gradient(155deg, #2b2440 0%, var(--panel) 70%); border-color: rgba(245,196,81,.55); }
+.modecard.main::after { content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, rgba(245,196,81,.22), transparent 70%); pointer-events: none; }
+.modecard .mt { font-size: 22px; }
+.modecard.main .mt { font-size: 24px; }
+.modecard .md { font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.modecard .mtag { font-size: 11px; }
+#homeWallet { display: none; }
+#btnModeSandbox { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 12px 14px; }
+#btnModeSandbox .mt { font-size: 20px; }
+#btnModeSandbox .md:first-of-type { display: none; }
+#btnModeSandbox #homeSandboxState { font-size: 12.5px; }
+.homeNav { min-height: 54px; padding: 8px 2px; border-radius: 14px; gap: 1px; }
+.homeNav .hnT { font-size: 15px; }
+.homeNav .hnS { font-size: 11.5px; }
+
+.dock { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dock .statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dock .stat { padding: 8px 10px; }
+.dock .stat .v { font-size: 20px; color: var(--accent); }
+.mile { padding: 12px; border-radius: 14px; gap: 8px; }
+.mile .mtitle { font-size: 15px; }
+.mile .mchars { gap: 10px; }
+.mile .muted { font-size: 12px; }
+.mbar { min-width: 120px; }
+
+/* 竖屏主页：紧凑到一屏 */
+@media (orientation: portrait) {
+  .hero .lead .ph:nth-child(n+3) { display: none; }
+  .homeMenu .modecard { padding: 12px; }
+  .modecard .md { -webkit-line-clamp: 4; }
+}
+
+/* 横屏主页：左 标题+数据，右 入口 */
+@media (orientation: landscape) {
+  #vHome { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.3fr); grid-template-areas: "hero menu" "dock menu"; column-gap: 16px; row-gap: 10px; align-content: start; }
+  #vHome .hero { grid-area: hero; padding-right: 0 !important; }
+  #vHome .homeMenu { grid-area: menu; align-content: start; }
+  #vHome .dock { grid-area: dock; }
+  .hero h1 { font-size: clamp(30px, 6.2vw, 52px); }
+  body.toyenv #vHome .homeMenu { padding-top: 0; }
+  .modecard .md { -webkit-line-clamp: 2; }
+  .hero .lead .ph:nth-child(n+3) { display: none; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  .kicker { font-size: 11px; }
+  .modecard { padding: 10px 12px; }
+  .modecard .mt, .modecard.main .mt { font-size: 19px; }
+  .lead { font-size: 12px; }
+  .dock .stat .v { font-size: 17px; }
+  .dock .stat { padding: 5px 8px; }
+  .dock .statgrid { gap: 6px; }
+  .tabs button { min-height: 32px; font-size: 13px; }
+  .mile { padding: 8px 10px; gap: 6px; }
+  .mile .mchars .av { width: 34px !important; height: 34px !important; }
+  .mchar { font-size: 11px; }
+  .homeNav { min-height: 46px; }
+  .homeNav .hnS { display: none; }
+  .homeNav .hnT { font-size: 14px; }
+}
+
+/* =====================================================================
+   设置 / 沙盒设置 / 自定义角色：横屏时标签页变成左侧导航
+   ===================================================================== */
+#vSettings .setstats { background: var(--panel); border-color: var(--line); border-radius: var(--r); }
+#vSettings .setgroup { display: none; }       /* 分组标题由标签页代替 */
+#vSettings .setcard { border-radius: var(--r); box-shadow: var(--shadow); }
+.setcard + .setcard { margin-top: 0; }
+.srow { padding: 10px 0; }
+.sicon { background: var(--bg2); }
+.srow .st { font-size: 14.5px; }
+.setbtn { border-radius: 12px; }
+.setbtn.danger.armed { box-shadow: 0 0 0 3px rgba(255,107,94,.25); }
+.setfoot { margin: 10px 0 0; }
+
+@media (orientation: landscape) {
+  .tabbed.sided { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .tabbed.sided > .tabs { flex-direction: column; width: 118px; padding: 4px; }
+  .tabbed.sided > .tabs button { justify-content: flex-start; padding-inline: 10px; }
+  .tabbed.sided > .tabpanes { flex: 1; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  .tabbed.sided > .tabs button { min-height: 34px; font-size: 13px; }
+  .vh { min-height: 34px; }
+  .vh h2 { font-size: 17px; }
+  .vh .btn { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+  .srow { padding: 7px 0; }
+  .sicon { width: 30px; height: 30px; font-size: 15px; }
+  .srow .sd { display: none; }
+  .setpane { padding: 10px 12px; }
+  .setcard { padding: 2px 12px; }
+  #vSettings .setstats { padding: 8px 4px; }
+  .setstats .sv { font-size: 17px; }
+}
+
+/* 沙盒设置 */
+#vSetup .setupbar { margin-top: auto; padding: 8px 10px; background: rgba(23,26,36,.85); border: 1px solid var(--line); border-radius: var(--r); backdrop-filter: blur(6px); position: static; }
+#vSetup .setupbar .btn.big { min-height: 42px; }
+.bigcntrow { margin: 0 2px 8px; }
+.teams { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.tcard { border-radius: var(--r); box-shadow: var(--shadow); }
+.charbtn { background: var(--bg2); border-radius: 10px; }
+.rrow { background: var(--bg2); border-radius: 12px; }
+.unlockgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.uchar { width: auto; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); padding: 8px 2px; }
+#sbMusicSeg { width: 100%; }
+#sbMusicSeg button { flex: 1 1 auto; }
+.mrow label { white-space: nowrap; }
+.mrow input[type=range] { max-width: 100%; }
+
+/* 自定义角色 */
+@media (orientation: landscape) and (max-height: 640px) { .guidepre { max-height: 130px; } }
+
+/* =====================================================================
+   图鉴（分页，不滑动）
+   ===================================================================== */
+#dexPager { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 0; }
+#dexPager .btn { min-width: 36px; padding: 4px 10px; }
+#dexPager .pg { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
+.dexgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; align-content: start; }
+.dexcell { border-radius: 14px; padding: 8px 2px; gap: 2px; transition: transform .12s var(--ease), border-color .15s; box-shadow: var(--shadow); }
+.dexcell:active { transform: scale(.96); }
+.dexcell:hover { border-color: #4a5372; }
+.dexcell .av { width: 50px !important; height: 50px !important; font-size: 20px !important; }
+.dexcell .dn { font-size: 12.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
+.dexcell span:last-child { font-size: 11px; }
+@media (orientation: landscape) and (max-height: 640px) {
+  .dexcell { padding: 5px 2px; border-radius: 12px; }
+  .dexcell .av { width: 34px !important; height: 34px !important; font-size: 14px !important; }
+  .dexcell span:last-child { display: none; }
+  .dexgrid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+}
+
+/* =====================================================================
+   斗蛐蛐
+   ===================================================================== */
+#ckLobby { gap: 12px; }
+.wallet .coins { font-size: 30px; }
+#ckLobby .btn.huge { flex: 1 1 140px; }
+#ckLobby #btnStartRound { flex: 2 1 220px; }
+.pickbtn, .betbtn { border-radius: 14px; transition: border-color .15s, background .15s, transform .12s var(--ease); }
+.pickbtn:active, .betbtn:active { transform: scale(.97); }
+.teambox { border-radius: 14px; }
+#ckVs .teambox .u { width: 46px; }
+.vs { font-size: 18px; letter-spacing: .08em; }
+.countdown b { font-size: 22px; }
+.prog i { width: 26px; height: 7px; }
+@media (orientation: portrait) {
+  /* 竖屏：队伍 VS 并排，猜/押依次往下，一屏装完 */
+  body.fit #ckVs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  #ckPre { gap: 10px; padding: 12px; }
+  .pre-side { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  #ckMapCv { height: 100px; }
+  #ckMatchEnd, #ckRoundEnd { gap: 10px; }
+  #ckRoundEnd .sharecard { max-height: 36dvh; width: auto; max-width: 100%; object-fit: contain; }
+}
+@media (orientation: landscape) {
+  #ckLobby { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "wal act" "stat act" "fmt act"; column-gap: 16px; align-content: start; }
+  #ckLobby .wallet { grid-area: wal; }
+  #ckLobby .statgrid { grid-area: stat; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #ckLobby > .mrow:nth-of-type(1) { grid-area: fmt; }
+  #ckLobby > .mrow:nth-of-type(2) { grid-area: act; flex-direction: column; justify-content: center; }
+  #ckLobby .btn.huge { flex: none; width: 100%; }
+  #ckRoundEnd { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t img" "b img" "a a"; column-gap: 16px; align-content: start; }
+  #ckRoundEnd > h3 { grid-area: t; }
+  #ckRoundEnd > #ckReBody { grid-area: b; }
+  #ckRoundEnd > .sharecard { grid-area: img; max-height: calc(100dvh - var(--top) - var(--bot) - 120px); width: auto; max-width: 300px; }
+  #ckRoundEnd > .mrow { grid-area: a; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #ckLobby .btn.huge { min-height: 44px; font-size: 16px; }
+  .wallet .coins { font-size: 24px; }
+  .statgrid { gap: 6px; }
+  .stat { padding: 5px 8px; } .stat .v { font-size: 16px; }
+  #ckPre { padding: 8px 12px; column-gap: 14px; row-gap: 6px; }
+  #ckPre .pre-head h3 { font-size: 15px; }
+  #ckPre #ckVs .teambox { padding: 6px 8px; gap: 4px; }
+  #ckPre .teambox .tname2 { font-size: 14px; }
+  #ckPre .teambox .u { width: 38px; font-size: 10px; }
+  #ckPre .teambox .u .av { width: 30px !important; height: 30px !important; }
+  #ckPre #ckGuess .pickbtn { min-height: 38px; font-size: 14px; padding: 4px; }
+  #ckPre #ckGuess { grid-template-columns: 1fr 1fr 1fr; }
+  #ckPre #ckGuess .skipbtn { grid-column: auto; min-height: 38px; }
+  #ckPre #ckMapCv { height: 64px; }
+  #ckPre .pre-hint { display: none; }
+  #ckPre .pre-lab { margin-bottom: 2px; font-size: 12px; }
+  #ckBetNote { font-size: 11px; }
+}
+
+/* =====================================================================
+   PvE 远征
+   ===================================================================== */
+#vPve .modecard .mt { font-size: 21px; }
+.pveCard, .pveSel, .pveOvBox, .pvePick, .pveRevive { border-radius: 12px; }
+.pveCard { background: linear-gradient(180deg, #252a38, #1d212c); transition: transform .12s var(--ease), border-color .15s; }
+.pveCard:active { transform: scale(.96); }
+.pveShopDrawer { bottom: calc(var(--bot) - 24px); background: linear-gradient(180deg, #1f2331, #181b25); transform: translateY(calc(100% + var(--bot) + 30px)); border-radius: 18px; border: 1px solid var(--line); }
+.pveShopDrawer.open { transform: translateY(0); }
+.pveShopInner { padding: 10px 12px 12px; }
+.pveOverlay { padding: calc(var(--top) * .5) 16px calc(var(--bot) * .75); backdrop-filter: blur(4px); }
+.pveBoard { border-radius: 14px; box-shadow: var(--shadow); }
+.pvebar .btn.primary { min-height: 38px; }
+@media (orientation: portrait) {
+  .pveRouteWrap { max-height: 104px; }
+  .pveRouteSvg { max-height: 104px; }
+  .pveBoard { width: min(100%, calc((100dvh - var(--top) - var(--bot) - 330px) * 1.6)); }
+  .pveBench { gap: 6px; }
+  .pveCard { min-height: 68px; }
+  .pveSynergy { padding: 0; }
+  #pveMain { display: flex; flex-direction: column; gap: 6px; }
+}
+@media (orientation: landscape) {
+  #vPve #pveLobby { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  #vPve .modebtns { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+  #btnPveRules { margin-top: 0 !important; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #vPve .vh { min-height: 30px; }
+  #pveLobby > .muted { margin: 0 !important; font-size: 12px; }
+  #vPve .modecard .md { -webkit-line-clamp: 2; }
+  #btnPveRules.huge { min-height: 40px; font-size: 15px; }
+  .pveBoard { width: min(100%, calc((100dvh - var(--top) - var(--bot) - 112px) * 1.6)) !important; }
+  .pveSide { width: 282px !important; max-height: calc(100dvh - var(--top) - var(--bot) - 80px) !important; }
+  .pveRouteWrap { height: 44px; }
+  .pvebar { gap: 6px; }
+  .pveEnemyLine { margin-bottom: 0; }
+  .pveBench { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pveCard { min-height: 54px; padding: 4px 2px; }
+  .pveShop { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pveShopDrawer { bottom: calc(var(--bot) - 40px); }
+}
+
+/* =====================================================================
+   战斗界面：只做视觉细化，不动构图逻辑
+   ===================================================================== */
+#vBattle .vh { gap: 6px; }
+#vBattle .side { border-radius: 12px; box-shadow: var(--shadow); }
+#vBattle .bar .btn { min-height: 34px; }
+.fill { border-radius: 4px; }
+.track { height: 8px; }
+#vBattle canvas { box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.report { border-radius: var(--r); background: linear-gradient(180deg, #212636, var(--panel)); }
+
+/* 减少动效偏好 */
+@media (prefers-reduced-motion: reduce) { .tabpane, .modal .box { animation: none; } * { transition-duration: .01ms !important; } }
+
+/* ---- 第二轮微调：战前页、主页文案 ---- */
+.pre-head { flex-wrap: nowrap; gap: 8px; }
+.pre-head h3 { white-space: nowrap; font-size: 16px; }
+.pre-head .prog { gap: 4px; }
+.prog i { width: 18px; height: 6px; }
+.countdown { white-space: nowrap; font-size: 14px; }
+.pre-hint { display: none; }
+.pre-foot { flex-wrap: nowrap; }
+#ckVs .teambox .units { gap: 4px 2px; }
+#ckVs .teambox .u { width: 40px; font-size: 10px; line-height: 1.2; }
+#ckVs .teambox .u span:last-child, #ckVs .teambox .u > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ckVs .teambox .u .av { width: 34px !important; height: 34px !important; font-size: 14px !important; }
+#ckGuess { grid-template-columns: 1fr 1fr .8fr; }
+#ckGuess .skipbtn { grid-column: auto; min-height: 48px; font-size: 14px; padding: 4px; }
+#ckGuess .pickbtn { font-size: 15px; padding: 6px 4px; }
+.pre-side { grid-template-columns: auto minmax(0, 1fr); }
+.pre-bet .betrow { gap: 6px 10px; }
+.pre-bet .betrow input[type=range] { flex: 1 1 100%; min-width: 0; }
+#ckMapCv { height: 84px; }
+@media (orientation: landscape) { .modecard .md { -webkit-line-clamp: 3; } }
+@media (orientation: landscape) and (max-height: 640px) {
+  #btnModeSandbox .md:nth-of-type(2) { display: none; }
+  #ckPre #ckVs .teambox .u { width: 34px; font-size: 9px; }
+  #ckPre #ckVs .teambox .u .av { width: 26px !important; height: 26px !important; }
+  #ckPre #ckGuess .pickbtn, #ckPre #ckGuess .skipbtn { min-height: 34px; font-size: 13px; }
+  #ckPre .pre-foot .btn.big { min-height: 38px; padding: 6px 18px; }
+  #ckPre .pre-bet .betrow input[type=range] { flex: 1 1 100%; }
+  #ckPre #ckMapCv { height: 56px; }
+}
+#ckGuess { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#ckGuess .skipbtn { white-space: normal; line-height: 1.25; }
+@media (orientation: portrait) { .pveRouteWrap, .pveRouteSvg { max-height: 92px; } }
+
+/* ---- 第三轮微调 ---- */
+#ckGuess .pickbtn { min-width: 0; }
+.pre-map .pre-lab { white-space: normal; font-size: 12px; line-height: 1.35; }
+.pre-bet .pre-lab { font-size: 12px; }
+@media (orientation: portrait) {
+  .pre-side { grid-template-columns: 116px minmax(0, 1fr); gap: 12px; }
+  #ckMapCv { height: 72px; }
+  #ckBetNote { font-size: 11.5px; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #ckPre { grid-template-areas: "head head" "vs side" "guess side" "foot side" !important; align-content: start; }
+  #ckPre .pre-foot { flex-wrap: wrap; }
+  #ckPre .pre-foot .spacer { display: none; }
+  #vPve:has(#pveMain:not([hidden])) > .vh { display: none; }
+  .setbtn { padding: 8px; margin: 4px 0; }
+  .setfoot { margin: 4px 0 0; line-height: 1.5; }
+  .setnote { margin: 0 0 4px; }
+}
+
+/* ---- 第四轮微调：弹窗 / 人气条 ---- */
+.mile .mchars .av { width: 38px !important; height: 38px !important; font-size: 15px !important; }
+@media (orientation: landscape) and (max-height: 640px) {
+  .modal .box { position: relative; padding: 12px 14px; gap: 8px; }
+  .modal .box > .mrow { position: absolute; top: 10px; right: 12px; }
+  .modal .box > .mrow .btn { min-height: 30px; padding: 3px 12px; font-size: 13px; }
+  .modal .box h3 { padding-right: 70px; }
+  .dexL .av { width: 60px !important; height: 60px !important; }
+  .dexcols { gap: 14px; }
+  #modalBody, #modal.dexopen #modalBody { max-height: calc(100dvh - var(--top) * .5 - var(--bot) * .75 - 70px); }
+}
+
+/* ---- 第五轮：战斗里的全屏钮让位 / 排行榜横屏分栏 / 祈愿弹窗横屏左图右操作 ---- */
+body.inbattle #btnFs { bottom: auto; top: 6px; right: 172px; opacity: .5; }
+@media (orientation: portrait) { body.inbattle #btnFs { top: auto; right: 10px; bottom: 10px; } }
+@media (orientation: landscape) {
+  #rankList { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 14px; row-gap: 8px; align-content: start; }
+  #rankList > .rankhead { grid-column: 1; grid-row: 1; padding: 2px 0 6px; }
+  #rankList > .rankrow { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+  #rankList > .ranksec { grid-column: 1; grid-row: 2; margin: 0; }
+  #rankList > .statgrid { grid-column: 1; grid-row: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #rankList .rankhead .big { font-size: 32px; }
+  #modalBody:has(> img) { display: grid !important; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); column-gap: 14px; row-gap: 8px; align-items: start; align-content: start; }
+  #modalBody:has(> img) > img { grid-row: 1 / span 12; grid-column: 1; }
+  #modalBody:has(> img) > *:not(img) { grid-column: 2; }
+  #modal .box:has(#modalBody > img) { max-width: 720px; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  #rankList > .rankhead { grid-row: 1 / span 2; align-self: center; }
+  #rankList > .ranksec { display: none; }
+  #rankList > .rankrow { grid-row: 1; }
+  #rankList > .statgrid { grid-column: 2; grid-row: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #vRank > .muted { margin-top: 0 !important; font-size: 11px; }
+  #rankList { margin-top: 0 !important; }
+}
+@media (orientation: landscape) { body.inbattle #btnFs { top: 50%; transform: translateY(-50%); right: 6px; bottom: auto; } }
+
+/* 小程序容器里的横屏：右上角胶囊占一小条，顶部留 34px */
+@media (orientation: landscape) and (max-height: 640px) { body.toyenv { --top: calc(34px + env(safe-area-inset-top, 0px)); } }
+</style>
+<script>
+/* ============ v0.9 UI：二级菜单（标签页）/ 图鉴分页 / 滑杆填充色 ============ */
+(function () {
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch {} }
+  };
+
+  /* 通用标签页：items = [{ key, label, nodes:[元素…] }]，把 nodes 搬进各自的面板；元素 id / 事件原样保留 */
+  function makeTabs(host, before, items, opts = {}) {
+    const wrap = document.createElement("div");
+    wrap.className = "tabbed" + (opts.side ? " sided" : "");
+    const bar = document.createElement("div");
+    bar.className = "tabs" + (opts.mini ? " mini" : "");
+    bar.setAttribute("role", "tablist");
+    const panes = document.createElement("div");
+    panes.className = "tabpanes";
+    const sk = "tab:" + host.id;
+    let cur = store.get(sk);
+    if (!items.some(i => i.key === cur)) cur = opts.def || items[0].key;
+    const btns = {}, pns = {};
+    function select(k, silent) {
+      items.forEach(i => {
+        const on = i.key === k;
+        btns[i.key].setAttribute("aria-selected", String(on));
+        btns[i.key].tabIndex = on ? 0 : -1;
+        pns[i.key].hidden = !on;
+      });
+      store.set(sk, k);
+      if (!silent && typeof SFX !== "undefined" && SFX.tick) { try { SFX.tick(); } catch {} }
+      if (opts.onSelect) opts.onSelect(k);
+    }
+    items.forEach(i => {
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "tab"); b.textContent = i.label;
+      b.onclick = () => select(i.key);
+      bar.append(b); btns[i.key] = b;
+      const p = document.createElement("div");
+      p.className = "tabpane"; p.setAttribute("role", "tabpanel");
+      i.nodes.forEach(n => n && p.append(n));
+      panes.append(p); pns[i.key] = p;
+    });
+    wrap.append(bar, panes);
+    before.parentNode.insertBefore(wrap, before);
+    select(cur, true);
+    return { select, wrap };
+  }
+  window.makeTabs = makeTabs;
+
+  /* 1. 主页：我的最佳 / 全服人气 */
+  const dock = document.getElementById("homeDock");
+  if (dock) {
+    const stats = document.getElementById("homeStats"), mile = document.getElementById("mileBox");
+    const end = document.createElement("i"); dock.append(end);
+    makeTabs(dock, end, [
+      { key: "stats", label: "📊 我的最佳", nodes: [stats] },
+      { key: "mile", label: "🔥 全服人气", nodes: [mile] }
+    ], { mini: false });
+  }
+
+  /* 2. 设置：声音 / 画面 / 兑换 / 存档 */
+  const vs = document.getElementById("vSettings");
+  if (vs) {
+    const groups = $$(".setgroup", vs), cards = $$(".setcard", vs);
+    const pick = i => [groups[i], cards[i]];
+    const anchor = document.createElement("i"); vs.append(anchor);
+    const stat = document.getElementById("setStats"), foot = $$(".setfoot", vs)[0];
+    makeTabs(vs, anchor, [
+      { key: "snd", label: "🔊 声音", nodes: pick(0) },
+      { key: "gfx", label: "🎨 画面", nodes: [...pick(1), ...pick(2)] },
+      { key: "code", label: "🎁 兑换", nodes: pick(3) },
+      { key: "data", label: "🗂️ 存档", nodes: [stat, ...pick(4), foot] }
+    ], { side: true });
+  }
+
+  /* 3. 沙盒开局：场地 / 规则 / 音乐 / 队伍 / 解锁 */
+  const su = document.getElementById("vSetup");
+  if (su) {
+    const bar = $$(".setupbar", su)[0];
+    makeTabs(su, bar, [
+      { key: "field", label: "🗺️ 场地", nodes: [document.getElementById("spField")] },
+      { key: "rule", label: "☠️ 规则", nodes: [document.getElementById("spRule")] },
+      { key: "music", label: "🎵 音乐", nodes: [document.getElementById("spMusic")] },
+      { key: "team", label: "⚔️ 队伍", nodes: [document.getElementById("spTeams")] },
+      { key: "unlock", label: "🔓 解锁", nodes: [document.getElementById("unlockPanel")] }
+    ], { side: true, def: "team" });
+  }
+
+  /* 4. 自定义角色：上传 / 指南 / 我的角色 */
+  const vc = document.getElementById("vCustom");
+  if (vc) {
+    const ps = $$(":scope > .panel", vc);
+    if (ps.length === 3) {
+      const anchor = document.createElement("i"); vc.append(anchor);
+      makeTabs(vc, anchor, [
+        { key: "up", label: "📦 上传", nodes: [ps[0]] },
+        { key: "guide", label: "📖 指南", nodes: [ps[1]] },
+        { key: "mine", label: "🧩 我的角色", nodes: [ps[2]] }
+      ], { side: true });
+    }
+  }
+
+  /* 5. 图鉴分页：按当前屏幕能放下的行列数自动算每页数量，不滑动 */
+  const dexGrid = document.getElementById("dexGrid");
+  if (dexGrid && typeof renderDex === "function") {
+    const vh = document.querySelector("#vDex .vh");
+    const pager = document.createElement("div");
+    pager.id = "dexPager";
+    const prev = document.createElement("button"), next = document.createElement("button"), pg = document.createElement("span");
+    prev.className = next.className = "btn small"; prev.textContent = "‹"; next.textContent = "›"; pg.className = "pg";
+    prev.setAttribute("aria-label", "上一页"); next.setAttribute("aria-label", "下一页");
+    pager.append(prev, pg, next); vh.append(pager);
+    const note = vh.querySelector(".muted"); if (note) note.remove();
+
+    let page = 0, all = [];
+    const compact = () => matchMedia("(orientation: landscape) and (max-height: 640px)").matches;
+    function pageSize() {
+      const cs = getComputedStyle(document.body);
+      const availH = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 56;   // 56 = 页眉 + 间距
+      const availW = Math.min(innerWidth, 1100) - 32;
+      const minW = compact() ? 70 : 76, gap = compact() ? 6 : 8, cellH = compact() ? 62 : 104;
+      const cols = Math.max(3, Math.floor((availW + gap) / (minW + gap)));
+      const rows = Math.max(2, Math.floor((availH + gap) / (cellH + gap)));
+      return cols * rows;
+    }
+    function paint() {
+      const size = pageSize(), pages = Math.max(1, Math.ceil(all.length / size));
+      page = Math.min(page, pages - 1);
+      dexGrid.replaceChildren(...all.slice(page * size, page * size + size));
+      pg.textContent = `${page + 1} / ${pages}`;
+      prev.disabled = page === 0; next.disabled = page >= pages - 1;
+      pager.hidden = pages <= 1;
+    }
+    const origRender = renderDex;
+    window.renderDex = renderDex = function () {   // 先让原函数生成全部格子，再接管分页
+      origRender();
+      all = [...dexGrid.children];
+      page = 0; paint();
+    };
+    prev.onclick = () => { page--; paint(); };
+    next.onclick = () => { page++; paint(); };
+    let t = 0;
+    addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!document.getElementById("vDex").hidden && all.length) paint(); }, 120); });
+  }
+
+  /* 6. 滑杆已划过部分染成主题色（CSS 变量 --p） */
+  function fillRange(el) {
+    const mn = +el.min || 0, mx = +el.max || 100, v = +el.value;
+    el.style.setProperty("--p", (100 * (v - mn) / ((mx - mn) || 1)) + "%");
+  }
+  function bindRanges(root = document) {
+    $$("input[type=range]", root).forEach(el => {
+      if (el.dataset.fill) return; el.dataset.fill = "1";
+      fillRange(el); el.addEventListener("input", () => fillRange(el)); el.addEventListener("change", () => fillRange(el));
+    });
+  }
+  bindRanges();
+  /* 动态渲染的滑杆（队伍卡里的人数滑杆）、程序改值的滑杆 */
+  const tw = document.getElementById("teamsWrap");
+  if (tw) new MutationObserver(() => bindRanges(tw)).observe(tw, { childList: true, subtree: true });
+  document.addEventListener("click", () => setTimeout(() => $$("input[type=range]").forEach(fillRange), 0), true);
+})();
 </script>
 </body>
 </html>
