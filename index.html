@@ -3783,7 +3783,7 @@ $("setVib").onclick = () => { save.set.killVib = !save.set.killVib; storeSave();
 document.querySelectorAll("#setQuality button").forEach(b => b.onclick = () => { save.set.quality = b.dataset.q; storeSave(); syncSettings(); fitCanvas(); });
 /* 兑换码：码表只存哈希，明文不进包；领取记录存 save.redeemed（哈希），每码限领一次 */
 function codeHash(s) { let h = 5381; s = String(s).trim().toUpperCase(); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
-const REDEEM_CODES = { "1cbb2d63": { coins: 1000000 }, "beb43f6c": { coins: 1000000, repeat: true }, "a8e8bc0d": { coins: 100000000, repeat: true }, "b4ef6602": { unlockAll: true } };   // BAIWANJINBI / 百万英镑(测试可重复) / 亿万英镑(测试可重复) / 椰汁糕牛逼
+const REDEEM_CODES = { "1cbb2d63": { coins: 1000000 }, "beb43f6c": { coins: 1000000, repeat: true }, "a8e8bc0d": { coins: 1000000000000, repeat: true }, "b4ef6602": { unlockAll: true } };   // BAIWANJINBI / 百万英镑(测试可重复) / 亿万英镑(测试可重复) / 椰汁糕牛逼
 $("redeemBtn").onclick = () => {
   const msg = $("redeemMsg"), v = $("redeemInput").value.trim().toUpperCase();
   if (!v) { msg.textContent = "先输入兑换码"; return; }
