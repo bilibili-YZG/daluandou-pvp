@@ -5715,7 +5715,7 @@ function pveArena(round) {
 function pveGenEnemy() {
   const round = pve.round, type = pveNodeType(round);
   if (type === "rest") { pve.enemy = []; return; }
-  const budget = 340 * Math.pow(1.08, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
+  const budget = 395 * Math.pow(1.08, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
   const list = []; let spent = 0, guard = 0;
   const cap = type === "boss" ? (round <= 6 || round >= 18 ? 0 : 1) : 10, bud = type === "boss" ? budget * (round >= 12 ? 0.3 : 0.45) : type === "elite" ? budget * 1.15 : budget;
   while (spent < bud && list.length < cap && guard++ < 80) { let best = null; for (let k = 0; k < 4; k++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(round, true); const cost = pvePower(CHARACTERS[cid], cid) * PVE_LV_MUL[lv - 1]; if (!best || cost < best.cost) best = { cid, lv, cost }; } if (list.length && spent + best.cost > bud * 1.15) break; list.push({ cid: best.cid, lv: best.lv, eq: [] }); spent += best.cost; }
@@ -5987,7 +5987,7 @@ function pveDoMerge(card) {
   const take = [card, others[0], others[1]];
   const eqAll = [].concat(...take.map(c => c.eq)); const fieldOne = take.find(c => c.onField);
   const nc = { id: ++pve.seq, cid: card.cid, lv: card.lv + 1, eq: eqAll.slice(0, 3), onField: false, x: 0, y: 0, face: 0 };
-  eqAll.slice(3).forEach(e => pve.bag.push(e));
+  eqAll.slice(3).forEach(e => pveGainEquip(e));
   if (fieldOne) { nc.onField = true; nc.x = fieldOne.x; nc.y = fieldOne.y; nc.face = fieldOne.face; }
   pve.cards = pve.cards.filter(c => !take.includes(c)); pve.cards.push(nc); pve.sel = nc.id;
   pveFlash("✨ 合成：" + CHARACTERS[nc.cid].name + " 升到 " + nc.lv + " 星！");
