@@ -5897,6 +5897,16 @@ function pveDef(card, mods) {
     if (base.rageBelow) d.rageBelow = C(base.rageBelow, o => { o.mul = R2(o.mul + 0.1 * L); });
     if (base.question) d.question = C(base.question, o => { o.radius += 25 * L; o.dmgMul = R2(o.dmgMul + 0.08 * L); o.dur = R2(o.dur + 0.5 * L); });
     if (base.sun) d.sun = C(base.sun, o => { o.shoutDmg = Math.round(o.shoutDmg * (1 + 0.3 * L)); o.shoutRange += 20 * L; o.dogsCd = R2(o.dogsCd * (1 - 0.08 * L)); o.faceCd = R2(o.faceCd * (1 - 0.08 * L)); o.faceRadius += 20 * L; o.domainDur = R2(o.domainDur + 1.5 * L); o.domainCd = R2(o.domainCd * (1 - 0.08 * L)); });
+    // 全员机制成长：每一星都提升，不落下任何人
+    if (base.reach) d.reach = base.reach + 6 * L;
+    d.def = (base.def || 0) + L;
+    if (d.weapon && d.weapon.knock) d.weapon.knock += 15 * L;
+    if (d.weapon && d.weapon.type === "orbit" && d.weapon.hitCd) d.weapon.hitCd = R2(Math.max(0.12, d.weapon.hitCd - 0.02 * L));
+    if (d.weapon && d.weapon.type === "aura" && d.weapon.tick) d.weapon.tick = R2(Math.max(0.2, d.weapon.tick - 0.05 * L));
+    if (card.cid === "shield") d.skills = d.skills.map(s2 => { if (s2.type === "shield") { s2.amount = Math.round(s2.amount * (1 + 0.15 * L)); } if (s2.type === "heal") s2.radius += 10 * L; return s2; });
+    if (card.cid === "pandahead") d.skills = d.skills.map(s2 => { if (s2.type === "slam") s2.armor = R2(s2.armor + 0.15 * L); return s2; });
+    if (card.cid === "gugugaga" && d.weapon && d.weapon.effect) d.weapon.effect.mul = R2(Math.max(0.2, d.weapon.effect.mul - 0.05 * L));
+    if (card.cid === "trident") d.skills = d.skills.map(s2 => { if (s2.type === "launch") s2.stun = R2(s2.stun + 0.1 * L); return s2; });
   }
   if (base.deathBoom) d.deathBoom = Object.assign({}, base.deathBoom, { radius: base.deathBoom.radius + 12 * L, dmg: Math.round(base.deathBoom.dmg * m) });
   let shield0 = 0;
