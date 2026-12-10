@@ -906,6 +906,10 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveOvBox .pveSelHead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .pveOvBox .pveSelBtns, .pveOvBox .pveSelEq { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 
+.pveReviveCol { display:flex; flex-direction:column; gap:4px; align-items:stretch; }
+.pveReviveEq { padding:3px 6px; border-radius:8px; background:#20242e; border:1px solid #3a4152; color:inherit; cursor:pointer; font-size:11px; opacity:.55; white-space:nowrap; }
+.pveReviveEq.on { opacity:1; border-color:#ffd23e; box-shadow:0 0 0 1px #ffd23e; }
+
 </style>
 
   <!-- PvE 远征 -->
@@ -5620,15 +5624,19 @@ function pveOverlay(html) { pve.ovKind = "other"; $("pveOvBox").innerHTML = html
 function pveCloseOverlay() { $("pveOverlay").hidden = true; }
 function pveApplyRevive() {
   const dead = pve.pendingDead || []; if (!dead.length) return;
-  for (const c of dead) { if (pve.reviveSel && pve.reviveSel.has(c.id)) { c.onField = false; } else { c.eq.forEach(e => pve.bag.push(e)); pve.cards = pve.cards.filter(x => x.id !== c.id); if (pve.sel === c.id) pve.sel = null; } }
-  pve.pendingDead = []; pve.reviveSel = new Set();
+  for (const c of dead) {
+    const keptEq = c.eq.filter((e, i) => pve.reviveEqSel && pve.reviveEqSel.has(c.id + ":" + i));
+    if (pve.reviveSel && pve.reviveSel.has(c.id)) { c.onField = false; c.eq = keptEq; }
+    else { keptEq.forEach(e => pve.bag.push(e)); pve.cards = pve.cards.filter(x => x.id !== c.id); if (pve.sel === c.id) pve.sel = null; }
+  }
+  pve.pendingDead = []; pve.reviveSel = new Set(); pve.reviveEqSel = new Set();
 }
 function pveAdvance() { pve.selModal = false; pveApplyRevive(); pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true; pveGenEnemy(); pveRollShop(); pveCloseOverlay(); pveShow(); }
 function onPveEnd() {
   const w = game.winner; pve.battles++;
   const aliveIds = new Set(game.allUnits.filter(u => u.team === 0 && u.pveCardId && u.alive).map(u => u.pveCardId));
   const dead = pveFieldCards().filter(c => !aliveIds.has(c.id));
-  pve.pendingDead = dead; pve.reviveQuota = 0; pve.reviveSel = new Set();   // 用户定案：活着的满血归来；战死的赢了选 60%、平局选 30% 复活，其余消失
+  pve.pendingDead = dead; pve.reviveQuota = 0; pve.reviveSel = new Set(); pve.reviveEqSel = new Set();   // 用户定案：活着的满血归来；战死的角色+身上装备一起算名额，赢了拿回 60%、平局 30%，自己挑，其余消失
   show("pve");
   if (w === 1) { pveSettle(false); return; }
   const isDraw = w < 0;
@@ -5638,18 +5646,23 @@ function onPveEnd() {
   let bonus = 0;
   if (pve.mode === "rounds" && (pve.round === 6 || pve.round === 12)) { bonus = 6; pve.tokens += bonus; }
   if (pve.mode === "rounds" && pve.round >= 18) { pveApplyRevive(); pveSettle(true); return; }
-  pve.reviveQuota = Math.round(dead.length * (isDraw ? 0.3 : 0.6));
-  dead.slice().sort((a, b) => b.lv - a.lv).slice(0, pve.reviveQuota).forEach(c => pve.reviveSel.add(c.id));
+  const deadEqTotal = dead.reduce((n, c) => n + c.eq.length, 0);
+  pve.reviveQuota = Math.round((dead.length + deadEqTotal) * (isDraw ? 0.3 : 0.6));
+  { let q = pve.reviveQuota;
+    for (const c of dead.slice().sort((a, b) => b.lv - a.lv)) { if (q <= 0) break; pve.reviveSel.add(c.id); q--; }
+    const eqItems = []; dead.forEach(c => c.eq.forEach((e, i) => eqItems.push([c.id + ":" + i, PVE_EQUIP[e].tier])));
+    eqItems.sort((a, b) => b[1] - a[1]); for (const [k] of eqItems) { if (q <= 0) break; pve.reviveEqSel.add(k); q--; } }
   let html = `<h3>${isDraw ? "🤝 平局" : "🎉 胜利！"}</h3><div>第 ${pve.round} 回合结束 · 奖励 🪙 +${reward}${bonus ? ` · 阶段通关奖金 +${bonus}` : ""}（现有 ${pve.tokens} 代币）</div>`;
   if (dead.length) html += pve.reviveQuota > 0
-    ? `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局" : "胜利"}可复活 <b id="pveReviveN">${pve.reviveSel.size}/${pve.reviveQuota}</b> 人（点选，复活回卡槽）：</div><div class="pveReviveRow">` + dead.map(c => `<button class="pveRevive ${pve.reviveSel.has(c.id) ? "on" : ""}" data-revive="${c.id}"><img src="${CHARACTERS[c.cid].sprite}" alt=""><div>${CHARACTERS[c.cid].name}</div><div class="pveLv">${"★".repeat(c.lv)}</div>${c.eq.length ? `<div class="pveEqIcons">${c.eq.map(e => PVE_EQUIP[e].icon).join("")}</div>` : ""}</button>`).join("") + `</div>`
-    : `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局只能复活 30%，这次没人能回来" : "无人能复活"}，卡消失（装备回背包）</div>`;
+    ? `<div class="muted">战死 ${dead.length} 人${deadEqTotal ? ` · 身上装备 ${deadEqTotal} 件` : ""} · ${isDraw ? "平局拿回 30%" : "胜利拿回 60%"}，可拿回 <b id="pveReviveN">${pve.reviveSel.size + pve.reviveEqSel.size}/${pve.reviveQuota}</b>（角色和装备一起算，点选）：</div><div class="pveReviveRow">` + dead.map(c => `<div class="pveReviveCol"><button class="pveRevive ${pve.reviveSel.has(c.id) ? "on" : ""}" data-revive="c${c.id}"><img src="${CHARACTERS[c.cid].sprite}" alt=""><div>${CHARACTERS[c.cid].name}</div><div class="pveLv">${"★".repeat(c.lv)}</div></button>` + c.eq.map((e, i) => `<button class="pveReviveEq ${pve.reviveEqSel.has(c.id + ":" + i) ? "on" : ""}" data-revive="e${c.id}:${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</button>`).join("") + `</div>`).join("") + `</div>`
+    : `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局只能拿回 30%，这次什么都拿不回" : "什么都拿不回"}，角色和装备一起消失</div>`;
   if (!isDraw) { const choices = pveRollEquipChoices(); html += `<div class="muted">选一件装备（点一张拿走）：</div><div class="pvePickRow">` + choices.map(id => `<button class="pvePick" data-pick="${id}"><div class="pvePickIcon">${PVE_EQUIP[id].icon}</div><div>${PVE_EQUIP[id].name}</div><div class="muted">${PVE_EQUIP[id].desc}</div></button>`).join("") + `</div>`; }
   html += `<div class="mrow"><span class="spacer"></span><button class="btn primary" data-adv="1">${isDraw ? "继续" : "不拿装备，继续"}</button></div>`;
   pveOverlay(html);
-  $("pveOvBox").querySelectorAll("[data-revive]").forEach(b => b.addEventListener("click", () => { const id = +b.dataset.revive;
-    if (pve.reviveSel.has(id)) pve.reviveSel.delete(id); else if (pve.reviveSel.size < pve.reviveQuota) pve.reviveSel.add(id); else return;
-    b.classList.toggle("on", pve.reviveSel.has(id)); const n = $("pveReviveN"); if (n) n.textContent = pve.reviveSel.size + "/" + pve.reviveQuota; }));
+  $("pveOvBox").querySelectorAll("[data-revive]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.revive;
+    const set = k[0] === "c" ? pve.reviveSel : pve.reviveEqSel, key = k[0] === "c" ? +k.slice(1) : k.slice(1);
+    if (set.has(key)) set.delete(key); else if (pve.reviveSel.size + pve.reviveEqSel.size < pve.reviveQuota) set.add(key); else return;
+    b.classList.toggle("on", set.has(key)); const n = $("pveReviveN"); if (n) n.textContent = (pve.reviveSel.size + pve.reviveEqSel.size) + "/" + pve.reviveQuota; }));
   $("pveOvBox").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { pveGainEquip(b.dataset.pick); pveAdvance(); }));
   $("pveOvBox").querySelectorAll("[data-adv]").forEach(b => b.addEventListener("click", () => pveAdvance()));
 }
@@ -5667,7 +5680,7 @@ function pveSettle(cleared) {
 $("btnModePve").onclick = () => pveOpen();
 $("btnPveBack").onclick = () => { if (pve.active) pveRecordBest(); pve.active = false; show("home"); };
 $("btnPveRules").onclick = () => openModal("PvE 远征规则", [
-  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 个阶段 × 每阶段 6 回合，共 18 回合，打通即通关）和无尽模式（敌人无限变强，看你能撑到第几回合）。开局 10 代币，先进休息段。", "休息段：商店随机 6 张卡，越往后的回合刷出的角色越强、等级越高，价格按强度定。刷新本回合第一次免费，之后 1、2、3…代币递增。", "卡槽最多放 8 张待命卡，场上最多同时上 5 位。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。", "没有附魔书——附魔改成装备：打赢回合 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的卡，赢了能选 60%、平局能选 30% 复活回卡槽，没被选中的消失（装备回背包）。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
+  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 个阶段 × 每阶段 6 回合，共 18 回合，打通即通关）和无尽模式（敌人无限变强，看你能撑到第几回合）。开局 10 代币，先进休息段。", "休息段：商店随机 6 张卡，越往后的回合刷出的角色越强、等级越高，价格按强度定。刷新本回合第一次免费，之后 1、2、3…代币递增。", "卡槽最多放 8 张待命卡，场上最多同时上 5 位。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。", "没有附魔书——附魔改成装备：打赢回合 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的角色和他们身上的装备一起算名额，赢了能拿回 60%、平局 30%，自己挑拿回哪些（人回卡槽、装备回背包），没被选中的消失。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
 ]);
 $("btnPveRounds").onclick = () => pveStart("rounds");
 $("btnPveEndless").onclick = () => pveStart("endless");
