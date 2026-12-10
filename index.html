@@ -6274,7 +6274,7 @@ function pveAdvance() { pve.selModal = false; pveApplyRevive(); pve.round++; pve
   if (interest > 0) pve.tokens += interest;
   let investPay = 0; pve.investments = (pve.investments || []).filter(iv => { if (iv.due <= pve.round) { investPay += iv.amt; return false; } return true; });
   if (investPay > 0) pve.tokens += investPay;
-  pveGenEnemy(); if (!pve.shopLock) pveRollShop(); pveCloseOverlay(); pveShow();
+  pveGenEnemy(); if (!pve.shopLock) pveRollShop(); pve.shopLock = false; pveCloseOverlay(); pveShow();   // 锁定只保一关：进下一关自动解锁
   if (interest > 0 || investPay > 0) pveFlash((interest > 0 ? "💰 利息 +" + interest + " " : "") + (investPay > 0 ? "📈 投资到账 +" + investPay : ""));
 }
 function onPveEnd() { pve.inBattle = false;
