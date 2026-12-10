@@ -3991,15 +3991,20 @@ function domainAudioOff() { _domAudioOn = false; SFX.domainMuffle(false); SUNPIA
 function domainAudioKill() { _domAudioOn = false; if (_bgmResumeTimer) { clearTimeout(_bgmResumeTimer); _bgmResumeTimer = null; } SFX.domainMuffle(false); SUNPIANO.kill(); }
 /* 切后台不播音乐（用户定案）：页面隐藏时把战歌和钢琴都暂停，回到前台只恢复刚才真在响的那个（领域中就只恢复钢琴） */
 let _hiddenMusic = null;
+let _autoPaused = false;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    if (typeof game !== "undefined" && game.running && game.winner === null && !game.paused) { _autoPaused = true; game.paused = true; const ph = $("pauseHint"); if (ph) { ph.hidden = false; ph.textContent = "⏸ 已暂停（切到后台自动暂停，回来继续）"; } const bp = $("btnPause"); if (bp) bp.textContent = "开始"; }
     _hiddenMusic = { bgm: !!(BGM.el && !BGM.el.paused), piano: !!(SUNPIANO.el && !SUNPIANO.el.paused) };
     try { if (BGM.el) BGM.el.pause(); } catch { }
     try { if (SUNPIANO.el) SUNPIANO.el.pause(); } catch { }
-  } else if (_hiddenMusic) {
+  } else {
+    if (_autoPaused) { _autoPaused = false; if (typeof game !== "undefined" && game.running && game.winner === null) { game.paused = false; const ph = $("pauseHint"); if (ph) ph.hidden = true; const bp = $("btnPause"); if (bp) bp.textContent = "暂停"; } }
+    if (_hiddenMusic) {
     const hm = _hiddenMusic; _hiddenMusic = null;
     if (hm.bgm && save.set.bgm && !game.domain && BGM.el) { const pr = BGM.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
     if (hm.piano && game.domain && SUNPIANO.el) { if (SUNPIANO.ctx && SUNPIANO.ctx.state === "suspended") SUNPIANO.ctx.resume(); const pr = SUNPIANO.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    }
   }
 });
 let _bgmFadeTimer = null;
