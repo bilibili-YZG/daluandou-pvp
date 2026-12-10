@@ -1855,7 +1855,7 @@ function dealDamage(src, t, base, o = {}) {
   }
   if (src && src !== t && dmg > 0 && !o.noHook) {   // 命中后钩子：哈基米哼唱被打断清零 / 附魔·火矢点燃（还能提前引爆 TNT）/ 附魔·引雷落雷（苦力怕变闪电苦力怕）/ 华强「反驳」
     if (t.cid === "hajimi") t.humStacks = 0;
-    if (t.cid === "enderman" && Math.random() < 0.22) {   // 末影人·瞬移脱身：挨打有概率闪到攻击者背后
+    if (t.cid === "enderman" && Math.random() < ((t.c.carry && t.c.carry.dodge) || 0.22)) {   // 末影人·瞬移脱身：挨打有概率闪到攻击者背后
       sparks(t.x, t.y, 8, ["#8a7bd8", "#b388ff"], 80, 0.35, 2, "spark", 0);
       const ba = Math.atan2(t.y - src.y, t.x - src.x);
       t.x = Math.max(t.r, Math.min(CONFIG.W - t.r, src.x - Math.cos(ba) * (src.r + t.r + 4)));
@@ -2418,7 +2418,7 @@ function step(dt) {
           const ba = Math.atan2(u.y - e.y, u.x - e.x);
           u.x = Math.max(u.r, Math.min(CONFIG.W - u.r, e.x - Math.cos(ba) * (e.r + u.r + 2)));
           u.y = Math.max(u.r, Math.min(CONFIG.H - u.r, e.y - Math.sin(ba) * (e.r + u.r + 2)));
-          dealDamage(u, e, Math.round(u.c.atk * 1.6), { cat: "melee", noCrit: true });
+          dealDamage(u, e, Math.round(u.c.atk * (CY.dmgMul || 1.6)), { cat: "melee", noCrit: true });
           sparks(u.x, u.y, 10, ["#8a7bd8", "#b388ff"], 90, 0.4, 2, "spark", 0);
         } }
       }
@@ -5395,8 +5395,12 @@ function pveWinReward() { return 5 + Math.ceil(pve.round * 1.0); }
 function pveDrawReward() { return Math.max(2, Math.floor(pveWinReward() * 0.5)); }
 function pveBenchCards() { return pve.cards.filter(c => !c.onField); }
 function pveFieldCards() { return pve.cards.filter(c => c.onField); }
+const PVE_GROWTH = { stick:0.75, woodsword:0.75, stonesword:0.75, pan:0.75, ironsword:0.75, slingshot:0.75, trident:0.75, creeper:0.75, tnt:0.75, boomerang:0.75, spincat:0.75,
+  diamondsword:1, longbow:1, shield:1, netheritesword:1, enchbook:1,
+  goldsword:1.35, fishingrod:1.35, kurumi:1.35, craftingtable:1.35, obsidian:1.35, redstone:1.35, enderman:1.35, foreman:1.35, crew:1.35, hajimi:1.35, pandahead:1.35, huaji:1.35, muyu:1.35, maodie:1.35, gugugaga:1.35, miejianguo:1.35, watermelon:1.35, sunxiao:1.35 };
+function pveGrowthName(cid) { const g = PVE_GROWTH[cid] || 1; return g < 1 ? "前期型" : g > 1 ? "后期型" : "均衡型"; }
 function pveDef(card) {
-  const base = CHARACTERS[card.cid], m = PVE_LV_MUL[card.lv - 1];
+  const base = CHARACTERS[card.cid], m = 1 + (PVE_LV_MUL[card.lv - 1] - 1) * (PVE_GROWTH[card.cid] || 1);
   const d = Object.assign({}, base);
   d.hp = Math.round(base.hp * m); d.atk = Math.round(base.atk * m);
   if (base.weapon) d.weapon = Object.assign({}, base.weapon, { dmg: Math.round(base.weapon.dmg * m) });
@@ -5435,6 +5439,8 @@ function pveDef(card) {
     if (card.cid === "hajimi") d.lifesteal = R2((d.lifesteal || 0) + 0.05 * L);
     if (card.cid === "huaji") d.lifesteal = R2((d.lifesteal || 0) + 0.04 * L);
     if (card.cid === "diamondsword") d.critUp = R2((d.critUp || 0) + 0.04 * L);
+    if (card.cid === "woodsword") d.killHeal = 6 * L;
+    if (d.skills) d.skills = d.skills.map(s2 => { if (s2.type === "enchant") { s2.dmgMul = R2(s2.dmgMul + 0.06 * L); s2.radius += 20 * L; } return s2; });
     if (base.assassin) { d.assassin = C(base.assassin, o => { o.cd = R2(o.cd * (1 - 0.07 * L)); o.range += 25 * L; o.dmgMul = R2(o.dmgMul + 0.15 * L); });
       d.recoil = R2(Math.max(0.05, base.recoil - 0.02 * L)); d.killHeal = Math.round(base.killHeal * (1 + 0.3 * L)); }
     if (base.fish) d.fish = C(base.fish, o => { o.biteMin = R2(Math.max(0.8, o.biteMin - 0.3 * L)); o.biteMax = R2(Math.max(1.5, o.biteMax - 0.3 * L)); o.cd = Math.max(4, o.cd - L); o.hpMul = R2(o.hpMul + 0.08 * L); o.atkMul = R2(o.atkMul + 0.08 * L); if (card.lv >= 4) o.max += 1; });
@@ -5443,7 +5449,7 @@ function pveDef(card) {
     if (base.rift) d.rift = C(base.rift, o => { o.cd = R2(o.cd * (1 - 0.08 * L)); o.radius += 10 * L; o.dmg = Math.round(o.dmg * m); o.pullT = R2(o.pullT + 0.15 * L); });
     if (base.gate) d.gate = C(base.gate, o => { o.cd = R2(o.cd * (1 - 0.07 * L)); o.life = R2(o.life + 1.5 * L); o.maxUse += Math.floor(L / 2); });
     if (base.trap) d.trap = C(base.trap, o => { o.max += L; o.dmg = Math.round(o.dmg * (1 + 0.25 * L)); o.shotDmg = Math.round(o.shotDmg * (1 + 0.25 * L)); o.radius += 8 * L; o.linkR += 20 * L; });
-    if (base.carry) d.carry = C(base.carry, o => { o.cd = R2(o.cd * (1 - 0.1 * L)); });
+    if (base.carry) d.carry = C(base.carry, o => { o.cd = R2(o.cd * (1 - 0.1 * L)); o.dmgMul = R2(1.6 + 0.2 * L); o.dodge = R2(0.22 + 0.04 * L); });
     if (base.build) d.build = C(base.build, o => { o.cd = R2(o.cd * (1 - 0.06 * L)); o.hp = Math.round(o.hp * m); o.heal += 2 * L; o.radius += 12 * L; o.life += 4 * L; });
     if (base.crew) d.crew = C(base.crew, o => { o.fenceCd = R2(o.fenceCd * (1 - 0.08 * L)); o.towerCd = R2(o.towerCd * (1 - 0.08 * L)); o.fenceLife += 3 * L; });
     if (base.laughCycle) d.laughCycle = C(base.laughCycle, o => { o.every = R2(Math.max(2.5, o.every - 0.5 * L)); o.radius += 15 * L; o.dmg = Math.round(o.dmg * (1 + 0.3 * L)); o.slowT = R2(o.slowT + 0.4 * L); });
@@ -5509,7 +5515,7 @@ function pveRollEquipChoices() { const tierW = pve.round <= 5 ? [1, 1, 1, 2] : p
 function pveMiniHTML(c) { const ch = CHARACTERS[c.cid]; return `<img src="${ch.sprite}" alt="${ch.name}"><div class="pveMiniName">${ch.name}</div><div class="pveLv">${"★".repeat(c.lv)}</div>${c.eq && c.eq.length ? `<div class="pveEqIcons">${c.eq.map(e => PVE_EQUIP[e].icon).join("")}</div>` : ""}`; }
 function pveRenderRest() {
   $("pveTopInfo").textContent = "🪙" + pve.tokens;
-  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3 · R${pve.round}/18 · 胜${pve.wins}平${pve.draws}` : `无尽 R${pve.round} · 胜${pve.wins}平${pve.draws}`;
+  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `阶段${pveStage()}/3 · 第${(pve.round - 1) % 6 + 1}/6轮 · 胜${pve.wins}平${pve.draws}` : `无尽 · 第${pve.round}轮 · 胜${pve.wins}平${pve.draws}`;
   $("pveEnemyLine").innerHTML = `<b>下一战敌方（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
   const board = $("pveBoard");
   const chipW = (cid, lv) => (CHARACTERS[cid].size * (1 + 0.03 * ((lv || 1) - 1)) * 2 / 8).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
@@ -5545,7 +5551,7 @@ function pveRenderSel() {
   const portrait = !!(window.matchMedia && matchMedia("(orientation: portrait)").matches);
   if (!card) { box.hidden = true; box.innerHTML = ""; if (pve.ovKind === "sel") { pve.ovKind = null; $("pveOverlay").hidden = true; } return; }
   const ch = CHARACTERS[card.cid], def = pveDef(card);
-  let html = `<div class="pveSelHead"><img src="${ch.sprite}" alt=""><b>${ch.name}</b><span class="pveLv">${"★".repeat(card.lv)}</span><span class="muted">生命 ${def.hp} · 攻击 ${def.atk}${card.onField ? " · 已上场" : " · 待命"}</span></div><div class="pveSelBtns">`;
+  let html = `<div class="pveSelHead"><img src="${ch.sprite}" alt=""><b>${ch.name}</b><span class="pveLv">${"★".repeat(card.lv)}</span><span class="muted">生命 ${def.hp} · 攻击 ${def.atk} · ${pveGrowthName(card.cid)}${card.onField ? " · 已上场" : " · 待命"}</span></div><div class="pveSelBtns">`;
   if (card.onField) html += `<button class="btn small" data-act="rotL">⟲ 左转</button><button class="btn small" data-act="rotR">⟳ 右转</button><button class="btn small" data-act="recall">↩ 撤回</button>`;
   else html += `<button class="btn small" data-act="deploy">▶ 上场</button>`;
   html += `<button class="btn small" data-act="drop">🗑 丢弃</button>${pveCanMerge(card) ? `<button class="btn small" data-act="merge" style="border-color:#ffd23e;color:#ffd23e">⬆ 合成 ${card.lv + 1} 星（消耗 3 张）</button>` : ""}</div>`;
@@ -5614,7 +5620,7 @@ function pveSpawn() {
 function pveStartBattle() {
   if (!pveFieldCards().length) { pveFlash("先把至少一张卡拖上场！"); return; }
   game.mode = "pve"; game.onEnd = onPveEnd;
-  $("battleTitle").textContent = pve.mode === "rounds" ? `PvE 远征 · 阶段 ${pveStage()} · 第 ${pve.round} 回合` : `PvE 无尽 · 第 ${pve.round} 回合`;
+  $("battleTitle").textContent = pve.mode === "rounds" ? `PvE 远征 · 阶段 ${pveStage()}/3 · 第 ${(pve.round - 1) % 6 + 1}/6 轮` : `PvE 无尽 · 第 ${pve.round} 轮`;
   $("battleInfo").textContent = `我方 ${pveFieldCards().length} 人 vs 敌方 ${pve.enemy.length} 人 · 180 秒毒圈 · 240 秒判平局`;
   show("battle"); setArenaSize(800, 500); pveSpawn();
   game.running = true; game.started = true; game.paused = false;
@@ -5652,7 +5658,7 @@ function onPveEnd() {
     for (const c of dead.slice().sort((a, b) => b.lv - a.lv)) { if (q <= 0) break; pve.reviveSel.add(c.id); q--; }
     const eqItems = []; dead.forEach(c => c.eq.forEach((e, i) => eqItems.push([c.id + ":" + i, PVE_EQUIP[e].tier])));
     eqItems.sort((a, b) => b[1] - a[1]); for (const [k] of eqItems) { if (q <= 0) break; pve.reviveEqSel.add(k); q--; } }
-  let html = `<h3>${isDraw ? "🤝 平局" : "🎉 胜利！"}</h3><div>第 ${pve.round} 回合结束 · 奖励 🪙 +${reward}${bonus ? ` · 阶段通关奖金 +${bonus}` : ""}（现有 ${pve.tokens} 代币）</div>`;
+  let html = `<h3>${isDraw ? "🤝 平局" : "🎉 胜利！"}</h3><div>${pve.mode === "rounds" ? `阶段 ${pveStage()}/3 第 ${(pve.round - 1) % 6 + 1}/6 轮` : `无尽第 ${pve.round} 轮`}结束 · 奖励 🪙 +${reward}${bonus ? ` · 阶段通关奖金 +${bonus}` : ""}（现有 ${pve.tokens} 代币）</div>`;
   if (dead.length) html += pve.reviveQuota > 0
     ? `<div class="muted">战死 ${dead.length} 人${deadEqTotal ? ` · 身上装备 ${deadEqTotal} 件` : ""} · ${isDraw ? "平局拿回 30%" : "胜利拿回 60%"}，可拿回 <b id="pveReviveN">${pve.reviveSel.size + pve.reviveEqSel.size}/${pve.reviveQuota}</b>（角色和装备一起算，点选）：</div><div class="pveReviveRow">` + dead.map(c => `<div class="pveReviveCol"><button class="pveRevive ${pve.reviveSel.has(c.id) ? "on" : ""}" data-revive="c${c.id}"><img src="${CHARACTERS[c.cid].sprite}" alt=""><div>${CHARACTERS[c.cid].name}</div><div class="pveLv">${"★".repeat(c.lv)}</div></button>` + c.eq.map((e, i) => `<button class="pveReviveEq ${pve.reviveEqSel.has(c.id + ":" + i) ? "on" : ""}" data-revive="e${c.id}:${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</button>`).join("") + `</div>`).join("") + `</div>`
     : `<div class="muted">战死 ${dead.length} 人 · ${isDraw ? "平局只能拿回 30%，这次什么都拿不回" : "什么都拿不回"}，角色和装备一起消失</div>`;
@@ -5680,7 +5686,7 @@ function pveSettle(cleared) {
 $("btnModePve").onclick = () => pveOpen();
 $("btnPveBack").onclick = () => { if (pve.active) pveRecordBest(); pve.active = false; show("home"); };
 $("btnPveRules").onclick = () => openModal("PvE 远征规则", [
-  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 个阶段 × 每阶段 6 回合，共 18 回合，打通即通关）和无尽模式（敌人无限变强，看你能撑到第几回合）。开局 10 代币，先进休息段。", "休息段：商店随机 6 张卡，越往后的回合刷出的角色越强、等级越高，价格按强度定。刷新本回合第一次免费，之后 1、2、3…代币递增。", "卡槽最多放 8 张待命卡，场上最多同时上 5 位。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。", "没有附魔书——附魔改成装备：打赢回合 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的角色和他们身上的装备一起算名额，赢了能拿回 60%、平局 30%，自己挑拿回哪些（人回卡槽、装备回背包），没被选中的消失。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
+  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 个阶段 × 每阶段 6 回合，共 18 回合，打通即通关）和无尽模式（敌人无限变强，看你能撑到第几回合）。开局 10 代币，先进休息段。", "休息段：商店随机 6 张卡，越往后的回合刷出的角色越强、等级越高，价格按强度定。刷新本回合第一次免费，之后 1、2、3…代币递增。", "卡槽最多放 8 张待命卡，场上最多同时上 5 位。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。每个角色成长曲线不同：前期型一星就强但涨幅小，后期型一星弱、越升星越猛，一星的强弱到五星可能反转（点角色看详情能看到类型）。", "没有附魔书——附魔改成装备：打赢回合 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的角色和他们身上的装备一起算名额，赢了能拿回 60%、平局 30%，自己挑拿回哪些（人回卡槽、装备回背包），没被选中的消失。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
 ]);
 $("btnPveRounds").onclick = () => pveStart("rounds");
 $("btnPveEndless").onclick = () => pveStart("endless");
