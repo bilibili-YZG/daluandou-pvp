@@ -6066,10 +6066,17 @@ function pveRouteMapSVG() {
   const stageIdx = Math.min(2, Math.floor((pve.round - start) / 6));
   return { svg: svg + "</svg>", stageIdx };
 }
+function pveApplyRoute(wrap) {
+  const v = pve.routeView || (pve.routeView = { s: 1, x: 0, y: 0 });
+  const slide = wrap.querySelector(".pveRouteSlide"); if (!slide) return;
+  const W = wrap.clientWidth || 360, stage = pve._routeStage || 0;
+  slide.style.transformOrigin = "0 0";
+  slide.style.transform = `translate(${v.x - v.s * stage * W}px,${v.y}px) scale(${v.s})`;
+}
 function pveBindRouteView(wrap) {
   if (!wrap || wrap.dataset.viewBound) return; wrap.dataset.viewBound = "1";
   const pointers = new Map(); let pinchD = 0, lastTap = 0;
-  const apply = () => { const v = pve.routeView || (pve.routeView = { s: 1, x: 0, y: 0 }); const z = wrap.querySelector(".pveRouteZoom"); if (z) z.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; };
+  const apply = () => pveApplyRoute(wrap);
   wrap.addEventListener("pointerdown", ev => { pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
     const now = Date.now(); if (pointers.size === 1 && now - lastTap < 320) { pve.routeView = { s: 1, x: 0, y: 0 }; apply(); } lastTap = now; });
@@ -6093,10 +6100,10 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3轮·${(pve.round - 1) % 6 + 1}/6关 胜${pve.wins}平${pve.draws}` : `无尽${pve.round}关 胜${pve.wins}平${pve.draws}`;
   { const R = pveRouteMapSVG(), box = $("pveNodes");
     let slide = box.querySelector(".pveRouteSlide");
-    if (!slide) { box.innerHTML = `<div class="pveRouteWrap"><div class="pveRouteSlide"><div class="pveRouteZoom"></div></div></div>`; slide = box.querySelector(".pveRouteSlide"); slide.style.transform = `translateX(${-R.stageIdx * 33.333}%)`; pveBindRouteView(box.querySelector(".pveRouteWrap")); }
+    if (!slide) { box.innerHTML = `<div class="pveRouteWrap"><div class="pveRouteSlide"><div class="pveRouteZoom"></div></div></div>`; slide = box.querySelector(".pveRouteSlide"); pveBindRouteView(box.querySelector(".pveRouteWrap")); }
     slide.querySelector(".pveRouteZoom").innerHTML = R.svg;
-    { const v = pve.routeView || { s: 1, x: 0, y: 0 }; slide.querySelector(".pveRouteZoom").style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
-    requestAnimationFrame(() => { slide.style.transform = `translateX(${-R.stageIdx * 33.333}%)`; });   // 进入新阶段：地图滑动解锁
+    pve._routeStage = R.stageIdx;
+    requestAnimationFrame(() => pveApplyRoute(box.querySelector(".pveRouteWrap")));   // 进入新阶段：地图滑动解锁
   }
   $("btnPveFight").textContent = pveNodeType(pve.round) === "rest" ? "🛌 进入休息关" : pveNodeType(pve.round) === "boss" ? "👑 挑战 BOSS" : pveNodeType(pve.round) === "elite" ? "⭐ 挑战精英" : "⚔️ 开始对战";
   $("pveEnemyLine").innerHTML = pveNodeType(pve.round) === "rest" ? "<b>🛌 休息关</b>：没有敌人，进去选一份补给" : `<b>${pveNodeType(pve.round) === "boss" ? "👑 BOSS 关" : pveNodeType(pve.round) === "elite" ? "⭐ 精英关（奖励更好）" : "下一战敌方"}（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${e.boss ? "👑" : ""}${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
