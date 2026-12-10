@@ -697,6 +697,21 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <button class="btn" id="btnCustom">🧩 自定义角色</button>
       </div>
     </div>
+    <div class="panel" style="padding:10px 14px">
+      <div class="mrow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="muted">🎵 沙盒音乐（点选试听）</span>
+        <div class="seg" id="sbMusicSeg" role="group" aria-label="沙盒音乐" style="flex-wrap:wrap">
+          <button data-m="random">随机轮播</button>
+          <button data-m="assets/bgm.mp3">唢风吟</button>
+          <button data-m="assets/bgm2.mp3">Unity</button>
+          <button data-m="assets/bgm3.mp3">阿里山 Phonk</button>
+          <button data-m="assets/bgm/pve-rest.mp3">远征·整备</button>
+          <button data-m="assets/bgm/pve-battle.mp3">远征·战争</button>
+          <button data-m="assets/bgm/piano5.mp3">夜的钢琴曲五</button>
+          <button data-m="off">关闭</button>
+        </div>
+      </div>
+    </div>
     <div class="bigcntrow">
       <span class="muted">人数滑杆</span>
       <button class="switch" id="bigCntSw" role="switch" aria-checked="false" aria-label="大数量"></button>
@@ -3789,12 +3804,23 @@ function bgmPlay() {
   if (!save.set.bgm) return;
   if (!BGM.el) { BGM.el = new Audio(); BGM.el.loop = true; }
   if (game.mode === "pve") BGM.el.src = "assets/bgm/pve-battle.mp3";   // PvE 远征战争段专属战歌
+  else if (game.mode === "sandbox" && save.sbMusic && save.sbMusic !== "random") { if (save.sbMusic === "off") return; BGM.el.src = save.sbMusic; }   // 沙盒自选音乐
   else { BGM.idx = (BGM.idx + 1) % BGM_TRACKS.length; BGM.el.src = BGM_TRACKS[BGM.idx]; }
   BGM.el.volume = 0.30 * (save.set.bgmVol ?? 0.8);
   const pr = BGM.el.play(); if (pr && pr.catch) pr.catch(() => {});
 }
 function bgmStop() { if (BGM.el && !BGM.el.paused) { BGM.el.pause(); BGM.el.currentTime = 0; } }
 function bgmSync() { if (!BGM.el) return; BGM.el.volume = 0.30 * (save.set.bgmVol ?? 0.8); if (!save.set.bgm) bgmStop(); }
+function syncSbMusicSeg() { const seg = document.getElementById("sbMusicSeg"); if (!seg) return; const cur = save.sbMusic || "random"; seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === cur))); }
+(function () { const seg = document.getElementById("sbMusicSeg"); if (!seg) return;
+  seg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; save.sbMusic = b.dataset.m; storeSave(); syncSbMusicSeg();
+    if (b.dataset.m === "off" || b.dataset.m === "random") { bgmStop(); return; }
+    if (!save.set.bgm) return;
+    if (!BGM.el) { BGM.el = new Audio(); BGM.el.loop = true; }
+    BGM.el.src = b.dataset.m; BGM.el.volume = 0.30 * (save.set.bgmVol ?? 0.8);
+    const pr = BGM.el.play(); if (pr && pr.catch) pr.catch(() => {}); });   // 点选即试听
+  syncSbMusicSeg();
+})();
 
 /* ===== 孙笑川 · 梦核领域（演出层 + 随机事件） ===== */
 function steerTo(e, x, y, dt) { const sp = Math.hypot(e.vx, e.vy); if (sp < 1) return; const want = Math.atan2(y - e.y, x - e.x), cur = Math.atan2(e.vy, e.vx); let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-3.4 * dt, Math.min(3.4 * dt, d)), na = cur + turn; e.vx = Math.cos(na) * sp; e.vy = Math.sin(na) * sp; }
