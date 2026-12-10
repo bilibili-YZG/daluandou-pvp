@@ -992,7 +992,6 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <div class="pveSide">
           <div class="pveBenchTitle"><span id="pveBenchInfo">卡槽</span><button class="btn small" id="btnPveDetail" hidden>📋 角色详情</button><span class="spacer"></span><button class="btn small" id="btnPveQuit">放弃远征</button></div>
           <div class="pveBench" id="pveBench"></div>
-          <div class="pveBag" id="pveBag"></div>
         </div>
       </div>
       <div class="pveShopDrawer" id="pveShopDrawer">
@@ -5896,7 +5895,7 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   $("btnPveLock").textContent = pve.shopLock ? "🔒" : "🔓"; $("btnPveLock").title = pve.shopLock ? "商店已锁定" : "锁定商店";
   { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "🎖️Lv5" : `🎖️Lv${pve.cmdLv}⬆${costs[pve.cmdLv]}🪙`; $("btnPveCmd").title = "升级指挥官，商店更容易出强卡和高星"; }
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
-  $("pveBag").innerHTML = "🎒 背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢战斗得装备</span>`);
+  // 背包行已删：装备在角色详情里看/穿
   pveRenderSel();
 }
 function pveRenderSel() {
