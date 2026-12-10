@@ -5107,7 +5107,7 @@ function frameBody(t, dt) {
       h("button", { class: "btn small", id: "zoneClear" }, "清除该队出生区")),
     h("canvas", { id: "terrCv" }));
   const cvT = terr.querySelector("#terrCv");
-  const rulesPanel = [...document.querySelectorAll("#vSetup .panel")].find(p => ((p.querySelector("h3") || {}).textContent || "").includes("场地与规则"));
+  const rulesPanel = document.getElementById("spField") || [...document.querySelectorAll("#vSetup .panel")].find(p => ((p.querySelector("h3") || {}).textContent || "").includes("场地与规则"));
   if (rulesPanel) rulesPanel.append(terr);
   let tool = "brush", drag = null, zoneTeam = 0, zdrag = null;
   const cols = () => Math.max(4, Math.floor(setup.arenaW / CELL));
