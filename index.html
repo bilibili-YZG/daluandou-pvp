@@ -5493,7 +5493,7 @@ function pveArena(round) {
   const sizes = [[720, 450], [800, 500], [800, 500], [880, 550], [760, 480], [1000, 620]];
   const w = Math.round((sizes[idx][0] + (stage - 1) * 40 + (rnd() - 0.5) * 120) / 20) * 20;
   const h = Math.round((sizes[idx][1] + (stage - 1) * 25 + (rnd() - 0.5) * 80) / 20) * 20;
-  const pool = type === "boss" ? ["fortress", "corridor", "cross"] : type === "elite" ? ["corridor", "cross", "walls", "fortress"] : ["pillars", "walls", "cross", "corridor", "fortress", "open"];
+  const pool = type === "boss" ? ["cross", "walls", "pillars"] : type === "elite" ? ["cross", "walls", "pillars"] : ["pillars", "walls", "cross", "open"];   // 封闭地形（回廊/堡垒）已删，远征不用
   const layout = pool[Math.floor(rnd() * pool.length)];
   const mirrorX = rnd() < 0.5, mirrorY = rnd() < 0.5;
   const obs = (MAPS[layout] ? MAPS[layout].obs : []).map(o => {
