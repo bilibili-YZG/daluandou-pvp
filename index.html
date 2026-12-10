@@ -1278,8 +1278,8 @@ const CHARACTERS = {
     skills: [{ type: "dash", cd: 5.5, dur: 0.35, mul: 2.2 }, { type: "rage", cd: 7.5, dur: 5, mul: 2 }] },
   longbow:        { name: "弓", tag: "弓", color: "#a9805a", sprite: "assets/sprites/longbow.webp", unlock: "milestone",
     hp: 78, atk: 0, def: 0, spd: 95, size: 24, cd: 0.5, lifesteal: 0,
-    draw: 1.3, weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 26, size: 5, count: 1, pierce: 1 },
-    skills: [{ type: "volley", name: "箭雨", cd: 6, count: 5, dmg: 13 }] },
+    draw: 1.3, weapon: { type: "shoot", range: 380, rate: 0.7, speed: 520, dmg: 29, size: 5, count: 1, pierce: 1 },
+    skills: [] },
   shield:         { name: "盾牌", tag: "盾", color: "#8a97a8", sprite: "assets/sprites/shield.webp", unlock: "up2",
     hp: 216, atk: 6, def: 2, spd: 95, size: 28, cd: 0.7, lifesteal: 0, draw: 1.15, weapon: null,
     skills: [{ type: "heal", cd: 6, amount: 22, radius: 130, self: true }, { type: "shield", name: "守护", cd: 8, amount: 120, dur: 5, ally: true, radius: 150 }] },
@@ -1793,6 +1793,7 @@ function applyEffect(t, e, src) {
 function dealDamage(src, t, base, o = {}) {
   if (!t.alive) return 0;
   if (t.invulnT > 0) return 0;   // 无敌中（华强反驳的短暂无敌）
+  if (src && src !== t && t.c.dodgeP && Math.random() < t.c.dodgeP) { floatText(t.x, t.y - t.r - 18, "闪避！", "skill", { color: "#cfeeff" }); return 0; }   // PvE 附魔·幻影
   if (src && src !== t && src.missNext && (o.cat === "melee" || o.cat === "shoot")) { src.missNext = false; floatText(t.x, t.y - t.r - 18, "落空！", "skill", { color: "#aee9ff" }); return 0; }   // 熊猫二通「蜃」：被盯上的人下一次攻击必落空
   if (src && src !== t) t.lastSrc = src;   // 记最后攻击者（击杀飘字 / 归属用）
   const preHp = t.hp;
@@ -1808,7 +1809,8 @@ function dealDamage(src, t, base, o = {}) {
   if (src && src.dmgMulT > 0 && src.dmgMul && src.dmgMul !== 1) dmg *= src.dmgMul;   // 通用限时伤害倍率（领域队友加成用）
   if (src && src.cid === "netheritesword" && src.boomStacks > 0) dmg *= 1 + 0.08 * src.boomStacks;   // 防爆层数：每层 +8% 伤害
   if (src && src.diaT > 0) dmg *= 1.3;   // 钻石碎片拾取增伤
-  if (src && src.c.execute && t.hp < t.maxHp * 0.25) dmg *= 1 + src.c.execute;   // 铁剑处决：对残血敌人增伤
+  if (src && src.c.execute && t.hp < t.maxHp * 0.25) dmg *= 1 + src.c.execute;
+  if (src && src.c.lastStand && src.hp < src.maxHp * 0.3) dmg *= 1 + src.c.lastStand;   // PvE 附魔·绝境反击   // 铁剑处决：对残血敌人增伤
   if (src && t.markBy === src && t.markT > 0) dmg *= t.markMul;   // 华强标记：被质问过的敌人吃更多伤害
   if (t.vulnT > 0) dmg *= t.vulnMul;   // 灭建国嘲讽易伤
   if (t.poT > 0) dmg *= 1.25;   // 破防（灭建国扒名字）：受伤 +25%
@@ -1880,7 +1882,19 @@ function dealDamage(src, t, base, o = {}) {
   }
   if (t.cid === "sunxiao" && src && src !== t && dmg > 0 && !o.noHook) sunPoolSet(t.team, Math.min(100, sunPool(t.team) + Math.max(1, Math.round(dmg / 1.2))));   // 孙笑川被动：同队共享抽象池，按挨打伤害攒（约挨 120 总伤害攒满）；环境跳伤（佛光/领域磨血）不喂池，不然孙笑川军团里领域永远抢来抢去、音频被反复打断
   if (t.cid === "sunxiao" && t.hp > 0 && sunPool(t.team) >= 100) tryTeamDomain(t.team);   // 池满：本队血最多的孙笑川当场展开领域
-  if (t.hp <= 0) { kill(t); if (src && src !== t && src.alive) { src.kills++; if (src.c.killHeal) healUnit(src, src.c.killHeal); if (src.cid === "goldsword") src.assasCdT = 0; if (src.c.execute && preHp < t.maxHp * 0.25) src.execCount = (src.execCount || 0) + 1; } }   // 击杀回血（黄金剑 killHeal）；铁剑处决计数（攒满 3 次召铁傀儡）
+  if (src && src !== t && src.alive && dmg > 0 && !o.noHook && o.cat === "melee") {   // PvE 附魔：横扫之刃溅射 / 火焰附加点燃 / 击退
+    if (src.c.sweep) for (const e of game.units) { if (e.alive && e !== t && e.team !== src.team && Math.hypot(e.x - t.x, e.y - t.y) < 75 + e.r) dealDamage(src, e, Math.round(dmg * src.c.sweep / 3.5), { cat: "melee", noCrit: true, noHook: true }); }
+    if (src.c.fireAspect && t.alive) applyEffect(t, { type: "burn", dps: src.c.fireAspect, t: 3 }, src);
+    if (src.c.knockback && t.alive) { const dd = Math.max(1, Math.hypot(t.x - src.x, t.y - src.y)); t.vx = (t.vx || 0) + (t.x - src.x) / dd * src.c.knockback; t.vy = (t.vy || 0) + (t.y - src.y) / dd * src.c.knockback; }
+    if (src.c.magnet && t.alive) { const dd = Math.max(1, Math.hypot(t.x - src.x, t.y - src.y)); t.vx = (t.vx || 0) - (t.x - src.x) / dd * src.c.magnet; t.vy = (t.vy || 0) - (t.y - src.y) / dd * src.c.magnet; }
+  }
+  if (src && src !== t && src.alive && dmg > 0 && !o.noHook && (o.cat === "melee" || o.cat === "shoot" || o.cat === "orbit")) {   // PvE 自创附魔：连锁闪电 / 寒冰之触
+    if (src.c.chain) { let best = null, bd = 190; for (const e of game.units) { if (e.alive && e !== t && e.team !== src.team) { const dd = Math.hypot(e.x - t.x, e.y - t.y); if (dd < bd) { bd = dd; best = e; } } }
+      if (best) { sparks(best.x, best.y, 6, ["#ffe95e", "#fff6c9"], 90, 0.3, 2, "spark", 0); dealDamage(src, best, Math.round(dmg * src.c.chain / 2), { noCrit: true, noHook: true }); } }
+    if (src.c.chill && t.alive) applyEffect(t, { type: "slow", mul: 1 - src.c.chill, t: 1.2 }, src);
+  }
+  if (t.hp <= 0 && t.c.undying !== undefined && !t.undyingUsed) { t.undyingUsed = true; t.hp = 1; t.shield += t.c.undying; t.invulnT = Math.max(t.invulnT, 1); floatText(t.x, t.y - t.r - 22, "🗿 不屈！", "skill", { color: "#ffd23e" }); }   // PvE 附魔·不屈
+  if (t.hp <= 0) { kill(t); if (src && src !== t && src.alive) { src.kills++; if (src.c.looting) src.loot = (src.loot || 0) + src.c.looting; if (src.c.killHeal) healUnit(src, src.c.killHeal); if (src.cid === "goldsword") src.assasCdT = 0; if (src.c.execute && preHp < t.maxHp * 0.25) src.execCount = (src.execCount || 0) + 1; } }   // 击杀回血（黄金剑 killHeal）；铁剑处决计数（攒满 3 次召铁傀儡）
   return dmg;
 }
 
@@ -2698,6 +2712,7 @@ function step(dt) {
         if (u.cid === "stonesword" && u.shardCount > 0) { const n = u.shardCount; u.shardCount = 0; for (const t of game.units) { if (t.alive && t.team !== u.team && Math.hypot(t.x - u.x, t.y - u.y) < 150 + t.r) { const d = Math.hypot(t.x - u.x, t.y - u.y) || 1; dealDamage(u, t, n * 5, { noCrit: true, knock: { nx: (t.x - u.x) / d, ny: (t.y - u.y) / d, f: 320 } }); applyEffect(t, { type: "stun", t: 0.3 }, u); } } floatText(u.x, u.y - u.r - 16, "碎石洒出！", "skill", { color: "#b8b0a4" }); }   // 石剑·碎石：冲刺结束把攒的碎石全洒出去（击退+打断）
       }
     }
+    if (u.c.frost && u.alive) { u.frostT = (u.frostT || 0) - dt; if (u.frostT <= 0) { u.frostT = 0.5; for (const e of game.units) { if (e.alive && e.team !== u.team && Math.hypot(e.x - u.x, e.y - u.y) < 95 + e.r) applyEffect(e, { type: "slow", mul: 1 - u.c.frost, t: 0.7 }, u); } } }   // PvE 附魔·冰霜行者
     if (u.burnT > 0) {
       u.burnT -= dt; u.burnAcc += u.burnDps * dt;
       while (u.burnAcc >= 1) { u.burnAcc -= 1; u.hp -= 1; if (u.burnSrc && u.burnSrc !== u) u.burnSrc.dmg += 1; }
@@ -5363,18 +5378,45 @@ requestAnimationFrame(frame);
 const PVE_LV_MUL = [1, 1.6, 2.5, 3.9, 6.0];
 const PVE_LV_PRICE = [1, 2.6, 6, 13, 26];
 const PVE_POOL = BATTLE_IDS.filter(id => id !== "enchbook");   // 本模式没有附魔书：商店与敌方都不出
+const PVE_EQ_SWORD = ["woodsword","stonesword","ironsword","diamondsword","goldsword","netheritesword"];
+const PVE_EQ_SHOOT = ["slingshot","longbow","kurumi"];
+const PVE_EQ_ARMOR = ["pan","shield","obsidian","miejianguo","watermelon","crew","foreman"];
 const PVE_EQ_DEFS = [
   ["atk", "锋利", "⚔️", [0.25, 0.45, 0.75], v => "攻击 +" + Math.round(v * 100) + "%"],
   ["hp", "生命", "❤️", [0.30, 0.55, 0.90], v => "生命 +" + Math.round(v * 100) + "%"],
   ["spd", "疾风", "💨", [0.12, 0.20, 0.32], v => "移速 +" + Math.round(v * 100) + "% · 攻速提升"],
   ["crit", "暴击", "🎯", [0.15, 0.25, 0.40], v => "暴击率 +" + Math.round(v * 100) + "%"],
-  ["vamp", "吸血", "🩸", [0.10, 0.18, 0.30], v => "吸血 +" + Math.round(v * 100) + "%"],
+  ["vamp", "经验修补", "✨", [0.12, 0.20, 0.32], v => "吸血 +" + Math.round(v * 100) + "%"],
   ["def", "坚固", "🛡️", [2, 4, 7], v => "防御 +" + v],
   ["shield", "护盾", "🔰", [70, 130, 220], v => "开局护盾 +" + v],
-  ["thorns", "荆棘", "🌵", [0.15, 0.25, 0.40], v => "反伤 " + Math.round(v * 100) + "%"]
+  ["fortune", "时运", "🍀", [2, 3, 5], v => "打赢多得 " + v + " 代币"],
+  ["frost", "冰霜行者", "❄️", [0.25, 0.40, 0.55], v => "周围敌人减速 " + Math.round(v * 100) + "%"],
+  ["swift", "灵魂疾行", "👟", [0.15, 0.25, 0.40], v => "移速 +" + Math.round(v * 100) + "%"],
+  ["thorns", "荆棘", "🌵", [0.20, 0.35, 0.55], v => "反伤 " + Math.round(v * 100) + "%", PVE_EQ_ARMOR],
+  ["protection", "保护", "⛑️", [3, 5, 8], v => "防御 +" + v, PVE_EQ_ARMOR],
+  ["power", "力量", "🏹", [0.30, 0.55, 0.90], v => "远程伤害 +" + Math.round(v * 100) + "%", PVE_EQ_SHOOT],
+  ["flame", "火矢", "🔥", [4, 7, 11], v => "箭矢点燃，每秒 " + v + " 伤", ["longbow"]],
+  ["infinity", "无限", "♾️", [0.25, 0.40, 0.60], v => "射速 +" + Math.round(v * 100) + "%", ["longbow"]],
+  ["piercing", "穿刺", "🪡", [1, 1, 2], v => "箭矢多穿透 " + v + " 个", PVE_EQ_SHOOT],
+  ["multishot", "多重射击", "🌟", [1, 2, 3], v => "每次多射 " + v + " 发", ["longbow", "slingshot"]],
+  ["sweep", "横扫之刃", "🌀", [0.30, 0.50, 0.70], v => "近战溅射 " + Math.round(v * 100) + "%", PVE_EQ_SWORD],
+  ["fireaspect", "火焰附加", "☄️", [3, 5, 8], v => "近战点燃，每秒 " + v + " 伤", PVE_EQ_SWORD],
+  ["knockback", "击退", "🥊", [140, 220, 320], v => "近战击退 +" + v, PVE_EQ_SWORD],
+  ["looting", "抢夺", "💰", [1, 2, 3], v => "击杀 +" + v + " 代币", PVE_EQ_SWORD],
+  ["lucksea", "海之眷顾", "🎣", [0.15, 0.25, 0.40], v => "钓上来的强 " + Math.round(v * 100) + "%", ["fishingrod"]],
+  ["lure", "饵钓", "🪱", [0.8, 1.4, 2.2], v => "上钩快 " + v + " 秒", ["fishingrod"]],
+  ["loyalty", "忠诚", "🔱", [0.25, 0.40, 0.55], v => "投掷冷却 -" + Math.round(v * 100) + "%", ["trident"]],
+  ["channeling", "引雷", "⚡", [0.3, 0.5, 0.8], v => "投掷眩晕 +" + v + " 秒", ["trident"]],
+  ["chain", "连锁闪电", "🌩️", [0.30, 0.45, 0.60], v => "命中闪电跳向附近敌人，造成 " + Math.round(v * 100) + "% 伤害"],
+  ["laststand", "绝境反击", "🆘", [0.35, 0.55, 0.80], v => "生命低于 30% 时伤害 +" + Math.round(v * 100) + "%"],
+  ["dodge", "幻影", "👻", [0.10, 0.16, 0.24], v => Math.round(v * 100) + "% 概率闪避攻击"],
+  ["undying", "不屈", "🗿", [0, 50, 120], v => "致命伤害保留 1 血" + (v ? "并得 " + v + " 护盾" : "") + "（每场一次）"],
+  ["chill", "寒冰之触", "🧊", [0.20, 0.30, 0.45], v => "命中减速敌人 " + Math.round(v * 100) + "%"],
+  ["magnet", "磁力", "🧲", [90, 150, 220], v => "命中把敌人吸向自己"]
 ];
 const PVE_EQUIP = {};
-for (const [stat, nm, icon, vals, fmt] of PVE_EQ_DEFS) vals.forEach((v, i) => { const id = stat + (i + 1); PVE_EQUIP[id] = { id, stat, val: v, tier: i + 1, icon, name: nm + "附魔" + ["Ⅰ", "Ⅱ", "Ⅲ"][i], desc: fmt(v) }; });
+for (const [stat, nm, icon, vals, fmt, only] of PVE_EQ_DEFS) vals.forEach((v, i) => { const id = stat + (i + 1); PVE_EQUIP[id] = { id, stat, val: v, tier: i + 1, icon, name: nm + "附魔" + ["Ⅰ", "Ⅱ", "Ⅲ"][i], desc: fmt(v) + (only ? "（专属）" : ""), only: only || null }; });
+function pveCanEquip(cid, eqId) { const E = PVE_EQUIP[eqId]; return !E.only || E.only.includes(cid); }
 const pve = { active: false, mode: null, round: 0, tokens: 0, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true };
 const pveBest = (() => { try { return Object.assign({ roundsBest: 0, roundsClears: 0, endlessBest: 0 }, JSON.parse(localStorage.getItem("dl_pve_v1") || "{}")); } catch (e) { return { roundsBest: 0, roundsClears: 0, endlessBest: 0 }; } })();
 function pveSaveBest() { try { localStorage.setItem("dl_pve_v1", JSON.stringify(pveBest)); } catch (e) { } }
@@ -5534,6 +5576,28 @@ function pveDef(card, mods) {
     else if (E.stat === "def") d.def = (d.def || 0) + E.val;
     else if (E.stat === "shield") shield0 += E.val;
     else if (E.stat === "thorns") d.thorns = (d.thorns || 0) + E.val;
+    else if (E.stat === "protection") d.def = (d.def || 0) + E.val;
+    else if (E.stat === "frost") d.frost = Math.max(d.frost || 0, E.val);
+    else if (E.stat === "swift") d.spd = Math.round(d.spd * (1 + E.val));
+    else if (E.stat === "sweep") d.sweep = Math.max(d.sweep || 0, E.val);
+    else if (E.stat === "fireaspect") d.fireAspect = (d.fireAspect || 0) + E.val;
+    else if (E.stat === "knockback") d.knockback = (d.knockback || 0) + E.val;
+    else if (E.stat === "looting") d.looting = (d.looting || 0) + E.val;
+    else if (E.stat === "power") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { dmg: Math.round(d.weapon.dmg * (1 + E.val)) }); }
+    else if (E.stat === "flame") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { effect: { type: "burn", dps: E.val, t: 3 } }); }
+    else if (E.stat === "infinity") d.cd = +(d.cd * (1 - E.val * 0.7)).toFixed(3);
+    else if (E.stat === "piercing") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { pierce: (d.weapon.pierce || 0) + E.val }); }
+    else if (E.stat === "multishot") { if (d.weapon) d.weapon = Object.assign({}, d.weapon, { count: (d.weapon.count || 1) + E.val }); }
+    else if (E.stat === "lucksea") { if (d.fish) d.fish = Object.assign({}, d.fish, { hpMul: +(d.fish.hpMul + E.val).toFixed(2), atkMul: +(d.fish.atkMul + E.val).toFixed(2) }); }
+    else if (E.stat === "lure") { if (d.fish) d.fish = Object.assign({}, d.fish, { biteMin: Math.max(0.5, +(d.fish.biteMin - E.val).toFixed(2)), biteMax: Math.max(1, +(d.fish.biteMax - E.val).toFixed(2)) }); }
+    else if (E.stat === "loyalty") { if (d.skills) d.skills = d.skills.map(s2 => s2.type === "launch" ? Object.assign({}, s2, { cd: +(s2.cd * (1 - E.val)).toFixed(2) }) : s2); }
+    else if (E.stat === "channeling") { if (d.skills) d.skills = d.skills.map(s2 => s2.type === "launch" ? Object.assign({}, s2, { stun: +(s2.stun + E.val).toFixed(2) }) : s2); }
+    else if (E.stat === "chain") d.chain = Math.max(d.chain || 0, E.val);
+    else if (E.stat === "laststand") d.lastStand = Math.max(d.lastStand || 0, E.val);
+    else if (E.stat === "dodge") d.dodgeP = Math.min(0.5, (d.dodgeP || 0) + E.val);
+    else if (E.stat === "undying") d.undying = Math.max(d.undying || 0, E.val);
+    else if (E.stat === "chill") d.chill = Math.max(d.chill || 0, E.val);
+    else if (E.stat === "magnet") d.magnet = (d.magnet || 0) + E.val;
   }
   d._shield0 = shield0;
   if (mods) { d.hp = Math.round(d.hp * mods.hpMul); d.atk = Math.round(d.atk * mods.dmgMul);
@@ -5634,7 +5698,7 @@ function pveRenderSel() {
   else html += `<button class="btn small" data-act="deploy">▶ 上场</button>`;
   html += `<button class="btn small" data-act="drop">💰 卖出 +${Math.floor(pvePrice(card.cid, card.lv) / 2)}</button>${pveCanMerge(card) ? `<button class="btn small" data-act="merge" style="border-color:#ffd23e;color:#ffd23e">⬆ 合成 ${card.lv + 1} 星（消耗 3 张）</button>` : ""}</div>`;
   html += `<div class="pveSelEq">装备（${card.eq.length}/3）：` + [0, 1, 2].map(i => card.eq[i] ? `<button class="btn small" data-uneq="${i}" title="点我卸下">${PVE_EQUIP[card.eq[i]].icon} ${PVE_EQUIP[card.eq[i]].name}·${PVE_EQUIP[card.eq[i]].desc}</button>` : `<span class="pveEqSlot">空槽</span>`).join("") + `</div>`;
-  if (pve.bag.length && card.eq.length < 3) html += `<div class="pveSelEq">点背包装备穿上：` + pve.bag.map((e, i) => `<button class="btn small" data-eqbag="${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}·${PVE_EQUIP[e].desc}</button>`).join("") + `</div>`;
+  if (pve.bag.length && card.eq.length < 3) html += `<div class="pveSelEq">点背包装备穿上：` + pve.bag.map((e, i) => pveCanEquip(card.cid, e) ? `<button class="btn small" data-eqbag="${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}·${PVE_EQUIP[e].desc}</button>` : `<button class="btn small" disabled title="专属附魔，${ch.name}用不了" style="opacity:.4">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}（专属）</button>`).join("") + `</div>`;
   const bind = root => {
     root.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
       const act = b.dataset.act;
@@ -5752,7 +5816,9 @@ function onPveEnd() {
   if (w === 1) { pveSettle(false); return; }
   const isDraw = w < 0;
   if (isDraw) pve.draws++; else pve.wins++;
-  const reward = (isDraw ? pveDrawReward() : pveWinReward()) + (!isDraw && pveNodeType(pve.round) === "boss" ? 4 : !isDraw && pveNodeType(pve.round) === "elite" ? 3 : 0) + pveStreakBonus(isDraw);
+  const lootGain = game.allUnits.filter(u => u.team === 0).reduce((n, u) => n + (u.loot || 0), 0);
+  const fortuneGain = isDraw ? 0 : pveFieldCards().reduce((n, c) => n + c.eq.reduce((m, e) => m + (PVE_EQUIP[e].stat === "fortune" ? PVE_EQUIP[e].val : 0), 0), 0);
+  const reward = (isDraw ? pveDrawReward() : pveWinReward()) + lootGain + fortuneGain + (!isDraw && pveNodeType(pve.round) === "boss" ? 4 : !isDraw && pveNodeType(pve.round) === "elite" ? 3 : 0) + pveStreakBonus(isDraw);
   pve.tokens += reward;
   let bonus = 0;
   if (pve.mode === "rounds" && (pve.round === 6 || pve.round === 12)) { bonus = 6; pve.tokens += bonus; }
