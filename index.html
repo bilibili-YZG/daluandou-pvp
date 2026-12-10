@@ -984,6 +984,10 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 
 .pveRouteWrap { touch-action:none; }
 .pveRouteZoom { transform-origin:0 0; }
+/* 路线图比例锁死：容器宽高比 = 可见阶段 viewBox 比例，任何设备不变形 */
+@media (orientation: portrait) { .pveRouteWrap { aspect-ratio: 240/70; height: auto !important; max-height: none !important; } .pveRouteSvg { max-height: none !important; } }
+@media (orientation: landscape) { .pveRouteWrap { aspect-ratio: 240/25; height: auto !important; max-height: none !important; } }
+@media (orientation: portrait) and (max-width: 400px) { .pvebar { gap: 4px; } .pvebar .btn { padding: 6px 8px; font-size: 13px; } .pvebar #pveRoundInfo { font-size: 12px; } }
 
 </style>
 
