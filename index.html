@@ -5984,7 +5984,7 @@ function pveRenderLobby() {
   $("pveBestRounds").textContent = pveBest.roundsClears ? "已通关 " + pveBest.roundsClears + " 次 · 最远第 " + pveBest.roundsBest + " 关" : (pveBest.roundsBest ? "最远打到第 " + pveBest.roundsBest + " 关" : "还没打过，来试试");
   $("pveBestEndless").textContent = pveBest.endlessBest ? "最佳纪录：第 " + pveBest.endlessBest + " 关" : "还没打过，来试试";
 }
-function pveStart(mode) { Object.assign(pve, { active: true, mode, seed: Math.floor(Math.random() * 1e9) + 1, round: 1, tokens: 15, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true, strategy: null, cmdLv: 1, shopLock: false, streakW: 0, streakD: 0, investments: [] }); pveGenEnemy(); pveRollShop(); pveShow();
+function pveStart(mode) { Object.assign(pve, { active: true, mode, seed: Math.floor(Math.random() * 1e9) + 1, round: 1, tokens: 15, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true, strategy: null, cmdLv: 1, freeRefresh: 0, shopLock: false, streakW: 0, streakD: 0, investments: [] }); pveGenEnemy(); pveRollShop(); pveShow();
   const picks = PVE_STRATEGIES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
   pveOverlay(`<h3>🎯 选择本局策略</h3><div class="muted">三选一，整局生效：</div><div class="pvePickRow">` + picks.map(([id, name, desc]) => `<button class="pvePick" data-strat="${id}"><div>${name}</div><div class="muted">${desc}</div></button>`).join("") + `</div>`);
   $("pveOvBox").querySelectorAll("[data-strat]").forEach(b => b.addEventListener("click", () => { pve.strategy = b.dataset.strat; pveCloseOverlay(); pveRenderRest(); }));
@@ -6004,7 +6004,7 @@ function pveDoMerge(card) {
 }
 function pveBuy(i) { const s = pve.shop[i]; if (!s) return; if (pve.tokens < s.price) { pveFlash("代币不够！"); return; } if (pveBenchCards().length >= 8) { pveFlash("卡槽满了（8 张），先丢一张或合成"); return; }
   pve.tokens -= s.price; pve.cards.push({ id: ++pve.seq, cid: s.cid, lv: s.lv, eq: [], onField: false, x: 0, y: 0, face: 0 }); pve.shop[i] = null; const nc2 = pve.cards[pve.cards.length - 1]; if (pveCanMerge(nc2)) pveFlash("三张「" + CHARACTERS[nc2.cid].name + "」齐了，点卡可以合成 " + (nc2.lv + 1) + " 星"); pveRenderRest(); }
-function pveRefresh() { const cost = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); if (pve.tokens < cost) { pveFlash("代币不够刷新"); return; } pve.tokens -= cost; pve.refreshN++; pveRollShop(); pveRenderRest(); }
+function pveRefresh() { if ((pve.freeRefresh || 0) > 0) { pve.freeRefresh--; } else if (pve.tokens < 2) { pveFlash("代币不够刷新（固定 2 代币）"); return; } else pve.tokens -= 2; pve.refreshN++; pveRollShop(); pveRenderRest(); }
 function pvePushOutOfObs(u, A, xMin, xMax) {
   const r = (CHARACTERS[u.cid].size || 20) * (1 + 0.03 * ((u.lv || 1) - 1)) + 4;
   for (let pass = 0; pass < 4; pass++) {
@@ -6152,7 +6152,7 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   shop.innerHTML = pve.shop.map((s, i) => s ? `<div class="pveCard shop" data-buy="${i}">${pveMiniHTML(s)}<div class="pvePrice">🪙 ${s.price}</div></div>` : `<div class="pveCard empty">已售出</div>`).join("");
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
   $("pveShopHint").textContent = "";
-  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = rc === 0 ? "🔄🆓" : `🔄${rc}🪙`; $("btnPveRefresh").title = "刷新商店"; }
+  { const fr = pve.freeRefresh || 0; $("btnPveRefresh").textContent = fr > 0 ? `🔄🆓×${fr}` : "🔄2🪙"; $("btnPveRefresh").title = "刷新商店（崩铁式：每关自动刷新一次，手动固定 2 代币，免费刷新次数优先消耗）"; }
   $("btnPveLock").textContent = pve.shopLock ? "🔒" : "🔓"; $("btnPveLock").title = pve.shopLock ? "商店已锁定" : "锁定商店";
   { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "🎖️Lv5" : `🎖️Lv${pve.cmdLv}⬆${costs[pve.cmdLv]}🪙`; $("btnPveCmd").title = "升级指挥官，商店更容易出强卡和高星"; }
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
@@ -6313,7 +6313,7 @@ function pveApplyRevive() {
   }
   pve.pendingDead = []; pve.reviveSel = new Set(); pve.reviveEqSel = new Set();
 }
-function pveAdvance() { pve.selModal = false; pve.routeView = { s: 1, x: 0, y: 0 }; pve.boardView = { s: 1, x: 0, y: 0 }; pveApplyRevive(); pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true;
+function pveAdvance() { pve.selModal = false; pve.routeView = { s: 1, x: 0, y: 0 }; pve.boardView = { s: 1, x: 0, y: 0 }; pveApplyRevive(); pve.round++; pve.refreshN = 0; if (pve.strategy === "gambler") pve.freeRefresh = (pve.freeRefresh || 0) + 1; pve.sel = null; pve.shopOpen = true;
   const interest = Math.min(pve.strategy === "banker" ? 10 : 5, Math.floor(pve.tokens / 10));
   if (interest > 0) pve.tokens += interest;
   let investPay = 0; pve.investments = (pve.investments || []).filter(iv => { if (iv.due <= pve.round) { investPay += iv.amt; return false; } return true; });
@@ -6378,7 +6378,7 @@ function pveSettle(cleared) {
 $("btnModePve").onclick = () => pveOpen();
 $("btnPveBack").onclick = () => { pveRestMusic(false); if (pve.active) pveRecordBest(); pve.active = false; show("home"); };
 $("btnPveRules").onclick = () => openModal("PvE 远征规则", [
-  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 轮 × 每轮 6 关，共 18 关）和无尽模式（敌人无限变强，看你能撑到第几关）。每轮的关卡是：战斗、战斗、休息、精英、战斗、BOSS（精英关敌人更强但奖励更好）。开局 10 代币，先进休息段买卡布阵。", "休息段：商店随机 6 张卡，越往后的关刷出的角色越强、等级越高，价格按强度定。刷新本关第一次免费，之后 1、2、3…代币递增。休息关没有敌人，进去三选一拿补给；BOSS 关的 BOSS 血厚个大，打赢多给代币。", "卡槽最多放 8 张待命卡，场上上限随关卡从 3 涨到 7。同组角色一起上场触发羁绊全队加成（建筑/梗/剑系/远程/爆破/守护，休息段上方能看到进度）。代币攒着每关吃利息（每 10 代币 +1，上限 +5），连胜有额外奖励，卡可以卖回一半价钱，商店能锁定，指挥官能花代币升级让商店出更好的卡。开局先三选一本局策略。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。每个角色成长曲线不同：前期型一星就强但涨幅小，后期型一星弱、越升星越猛，一星的强弱到五星可能反转（点角色看详情能看到类型）。", "没有附魔书——附魔改成装备：打赢战斗 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的角色和他们身上的装备一起算名额，赢了能拿回 60%、平局 30%，自己挑拿回哪些（人回卡槽、装备回背包），没被选中的消失。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
+  h("ul", { class: "rules" }, ...["两种模式：征程 3×6（3 轮 × 每轮 6 关，共 18 关）和无尽模式（敌人无限变强，看你能撑到第几关）。每轮的关卡是：战斗、战斗、休息、精英、战斗、BOSS（精英关敌人更强但奖励更好）。开局 15 代币，先进休息段买卡布阵。", "休息段：商店随机 6 张卡，越往后的关刷出的角色越强、等级越高，价格按强度定。每关自动刷新一次，手动刷新固定 2 代币（崩铁货币战争式），免费刷新次数优先消耗。休息关没有敌人，进去三选一拿补给；BOSS 关的 BOSS 血厚个大，打赢多给代币。", "卡槽最多放 8 张待命卡，场上上限随关卡从 3 涨到 7。同组角色一起上场触发羁绊全队加成（建筑/梗/剑系/远程/爆破/守护，休息段上方能看到进度）。代币攒着每关吃利息（每 10 代币 +1，上限 +5），连胜有额外奖励，卡可以卖回一半价钱，商店能锁定，指挥官能花代币升级让商店出更好的卡。开局先三选一本局策略。拖卡到左半场地布阵，位置和大小就是开战时的真实样子；点场上角色，拖金色箭头可以 360° 调面向。", "凑齐三张同名同星，点卡自己决定合不合成高一星（最高 5 星）。星级越高越强：伤害、攻速、移速、技能冷却全面提升，看家本领也跟着涨——比如木鱼敲得更快、每次功德加得更多，弹弓子弹变多，黄金剑刺杀更勤更远，孙笑川领域更久；5 星还带吸血。每个角色成长曲线不同：前期型一星就强但涨幅小，后期型一星弱、越升星越猛，一星的强弱到五星可能反转（点角色看详情能看到类型）。", "没有附魔书——附魔改成装备：打赢战斗 3 选 1 得装备，每人最多穿 3 件，3 件同款自动合成高阶。", "PK 段自动开打：180 秒刷毒圈，240 秒没打完判平局，奖励比胜利低一档。", "打完活着的角色满血归来；战死的角色和他们身上的装备一起算名额，赢了能拿回 60%、平局 30%，自己挑拿回哪些（人回卡槽、装备回背包），没被选中的消失。", "输一局，整场远征结束。横屏体验更好。"].map(t => h("li", {}, t)))
 ]);
 $("btnPveRounds").onclick = () => pveStart("rounds");
 $("btnPveEndless").onclick = () => pveStart("endless");
