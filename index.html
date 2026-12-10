@@ -4532,7 +4532,7 @@ function onCricketEnd() {
   const win = !skip && (draw || winner === ck.cur.guess);   // 同归于尽（-1）算猜错；平局押哪队都算猜中
   const before = save.coins;
   if (!skip) {
-    if (win) { save.coins += ck.cur.stake; ck.cur.pts = 5 + 2 * ck.round.results.filter(x => x.win).length + 1 * (() => { let c = 0; for (let i = ck.round.results.length - 1; i >= 0 && ck.round.results[i].win; i--) c++; return c; })();   // 连对额外：2连对+1、3连对+2…… addScore(ck.cur.pts); SFX.win(); SFX.coin(); }   // 本轮猜中基础分 5/7/9/11……递增
+    if (win) { save.coins += ck.cur.stake; ck.cur.pts = 5 + 2 * ck.round.results.filter(x => x.win).length + (() => { let c = 0; for (let i = ck.round.results.length - 1; i >= 0 && ck.round.results[i].win; i--) c++; return c; })(); addScore(ck.cur.pts); SFX.win(); SFX.coin(); }   // 本轮猜中基础分 5/7/9/11……递增
     else { save.coins -= ck.cur.stake; SFX.lose(); }
   }
   save.stats.matches++;
@@ -6019,14 +6019,14 @@ function pveRouteMapSVG() {
     { name: "第3轮 · 雪原", bg: "#232733", deco: ["❄️", "🏔️", "🌨️", "⛄", "🧊"] }
   ];
   const land = typeof matchMedia === "function" && matchMedia("(orientation: landscape)").matches;
-  const RH = land ? 29 : 100, RCY = land ? 14.5 : 54, RAMP = land ? 4 : 16;
+  const RH = land ? 25 : 70, RCY = land ? 12.5 : 40, RAMP = land ? 3.5 : 11;
   const pos = i => ({ x: 34 + i * 38.4, y: RCY + Math.sin(i * 1.15) * RAMP });
   let svg = `<svg viewBox="0 0 720 ${RH}" preserveAspectRatio="none" class="pveRouteSvg" aria-label="远征路线图">`;
   biomes.forEach((b, bi) => {
     svg += `<rect x="${bi * 240}" y="0" width="240" height="${RH}" fill="${b.bg}"/>`;
     if (!land) {
       svg += `<text x="${bi * 240 + 120}" y="17" text-anchor="middle" font-size="12.5" fill="#aeb8c8">${pve.mode === "rounds" ? b.name : b.name.replace(/第\d轮/, "第" + (Math.floor((start - 1) / 6) + bi + 1) + "轮")}</text>`;
-      for (let k = 0; k < 5; k++) svg += `<text x="${bi * 240 + 26 + k * 48}" y="${k % 2 ? 92 : 32}" font-size="15" opacity="0.75">${b.deco[k]}</text>`;
+      for (let k = 0; k < 5; k++) svg += `<text x="${bi * 240 + 26 + k * 48}" y="${k % 2 ? 64 : 30}" font-size="15" opacity="0.75">${b.deco[k]}</text>`;
     }
   });
   if (!land) svg += `<path d="M0,84 C120,66 200,90 320,72 S560,84 720,64" stroke="#2c4a6e" stroke-width="8" fill="none" opacity="0.55" stroke-linecap="round"/>`;
