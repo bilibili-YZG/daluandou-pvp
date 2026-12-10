@@ -3948,7 +3948,7 @@ const BGM_TRACKS = ["assets/bgm.mp3", "assets/bgm2.mp3", "assets/bgm3.mp3"];
 function bgmPlay() {
   if (!save.set.bgm) return;
   if (!BGM.el) { BGM.el = new Audio(); BGM.el.loop = true; }
-  if (game.mode === "pve") BGM.el.src = "assets/bgm/pve-battle.mp3";   // PvE 远征战争段专属战歌
+  if (game.mode === "pve") BGM.el.src = ["assets/bgm/pve-battle.mp3", "assets/bgm/pve-battle2.mp3", "assets/bgm/pve-battle3.mp3"][(typeof pveBiomeIdx === "function" ? pveBiomeIdx() : 0)];   // PvE 远征战争段专属战歌
   else if (game.mode === "sandbox" && save.sbMusic && save.sbMusic !== "random") { if (save.sbMusic === "off") return; BGM.el.src = save.sbMusic; }   // 沙盒自选音乐
   else { BGM.idx = (BGM.idx + 1) % BGM_TRACKS.length; BGM.el.src = BGM_TRACKS[BGM.idx]; }
   BGM.el.volume = 0.30 * (save.set.bgmVol ?? 0.8);
@@ -5951,12 +5951,15 @@ function pveDef(card, mods) {
     d.spd = Math.round(d.spd * mods.spdMul); d.cd = +(d.cd * mods.cdMul).toFixed(3); d.critUp = (d.critUp || 0) + mods.critAdd; d._shield0 += mods.shield0; }
   return d;
 }
-const PVE_REST_MUSIC = { el: null };
+const PVE_REST_MUSIC = { el: null, src: "" };
+function pveBiomeIdx() { return Math.floor(((pve.round || 1) - 1) / 6) % 3; }
 function pveRestMusic(on) {
   try {
     if (!on) { if (PVE_REST_MUSIC.el) PVE_REST_MUSIC.el.pause(); return; }
     if (typeof save !== "undefined" && save.set && !save.set.bgm) return;
-    if (!PVE_REST_MUSIC.el) { PVE_REST_MUSIC.el = new Audio("assets/bgm/pve-rest.mp3"); PVE_REST_MUSIC.el.loop = true; }
+    const src = ["assets/bgm/pve-rest.mp3", "assets/bgm/pve-rest2.mp3", "assets/bgm/pve-rest3.mp3"][pveBiomeIdx()];
+    if (!PVE_REST_MUSIC.el) { PVE_REST_MUSIC.el = new Audio(src); PVE_REST_MUSIC.el.loop = true; PVE_REST_MUSIC.src = src; }
+    else if (PVE_REST_MUSIC.src !== src) { PVE_REST_MUSIC.src = src; PVE_REST_MUSIC.el.src = src; }
     PVE_REST_MUSIC.el.volume = 0.26 * ((typeof save !== "undefined" && save.set && save.set.bgmVol) ?? 0.8);
     const pr = PVE_REST_MUSIC.el.play(); if (pr && pr.catch) pr.catch(() => {});
   } catch (e) { }
