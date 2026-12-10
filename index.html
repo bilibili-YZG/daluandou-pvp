@@ -867,7 +867,8 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveShopInner { max-width:760px; margin:0 auto; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); }
 .pveShopHead { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:nowrap; white-space:nowrap; }
 .pveShopHead .muted { overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.pveShopHead .btn { flex:none; }
+.pveShopHead .btn { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; padding:6px 8px; font-size:12.5px; }
+.pveShopHead > span:first-child { flex:none; }
 .pveShop { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
 .pveOverlay { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:900; display:flex; align-items:center; justify-content:center; padding:16px; }
 .pveOverlay[hidden] { display:none; }
@@ -5681,9 +5682,9 @@ function pveRenderRest() {
   shop.innerHTML = pve.shop.map((s, i) => s ? `<div class="pveCard shop" data-buy="${i}">${pveMiniHTML(s)}<div class="pvePrice">🪙 ${s.price}</div></div>` : `<div class="pveCard empty">已售出</div>`).join("");
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
   $("pveShopHint").textContent = "关卡越深，刷出的角色越强、等级越高";
-  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = rc === 0 ? "🔄 刷新（免费）" : `🔄 刷新（${rc} 代币）`; }
-  $("btnPveLock").textContent = pve.shopLock ? "🔒 已锁定" : "🔓 锁定商店";
-  { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "⬆ 指挥官 Lv5（满）" : `⬆ 指挥官 Lv${pve.cmdLv}（${costs[pve.cmdLv]}代币）`; }
+  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = "🔄刷新" + (pveRefreshCost() === 0 ? "·免费" : "·" + pveRefreshCost() + "🪙"); }
+  $("btnPveLock").textContent = pve.shopLock ? "🔒已锁" : "🔓锁定";
+  { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "⬆指挥官Lv5满" : `⬆指挥官Lv${pve.cmdLv}·${costs[pve.cmdLv]}🪙`; }
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
   $("pveBag").innerHTML = "🎒 背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢战斗得装备</span>`);
   pveRenderSel();
