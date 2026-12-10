@@ -6070,6 +6070,7 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
     let slide = box.querySelector(".pveRouteSlide");
     if (!slide) { box.innerHTML = `<div class="pveRouteWrap"><div class="pveRouteSlide"><div class="pveRouteZoom"></div></div></div>`; slide = box.querySelector(".pveRouteSlide"); slide.style.transform = `translateX(${-R.stageIdx * 33.333}%)`; pveBindRouteView(box.querySelector(".pveRouteWrap")); }
     slide.querySelector(".pveRouteZoom").innerHTML = R.svg;
+    { const v = pve.routeView || { s: 1, x: 0, y: 0 }; slide.querySelector(".pveRouteZoom").style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; }
     requestAnimationFrame(() => { slide.style.transform = `translateX(${-R.stageIdx * 33.333}%)`; });   // 进入新阶段：地图滑动解锁
   }
   $("btnPveFight").textContent = pveNodeType(pve.round) === "rest" ? "🛌 进入休息关" : pveNodeType(pve.round) === "boss" ? "👑 挑战 BOSS" : pveNodeType(pve.round) === "elite" ? "⭐ 挑战精英" : "⚔️ 开始对战";
@@ -6269,7 +6270,7 @@ function pveApplyRevive() {
   }
   pve.pendingDead = []; pve.reviveSel = new Set(); pve.reviveEqSel = new Set();
 }
-function pveAdvance() { pve.selModal = false; pveApplyRevive(); pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true;
+function pveAdvance() { pve.selModal = false; pve.routeView = { s: 1, x: 0, y: 0 }; pve.boardView = { s: 1, x: 0, y: 0 }; pveApplyRevive(); pve.round++; pve.refreshN = 0; pve.sel = null; pve.shopOpen = true;
   const interest = Math.min(pve.strategy === "banker" ? 10 : 5, Math.floor(pve.tokens / 10));
   if (interest > 0) pve.tokens += interest;
   let investPay = 0; pve.investments = (pve.investments || []).filter(iv => { if (iv.due <= pve.round) { investPay += iv.amt; return false; } return true; });
