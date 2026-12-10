@@ -812,12 +812,18 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 <style>
 
 /* PvE 远征 */
-.pvebar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pvebar { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; font-size:13px; white-space:nowrap; }
+.pvebar .btn.primary { padding:8px 10px; font-size:13px; }
+.pvebar .btn.small { padding:6px 8px; }
+.pveBenchTitle .btn { white-space:nowrap; flex:none; }
 .pvebar .spacer, .pveSelHead .spacer, .pveShopHead .spacer { flex:1; }
-.pveStage { display:block; }
-.pveEnemyLine { font-size:13px; margin-bottom:6px; line-height:1.7; }
+.pveStage { display:flex; flex-direction:column; gap:8px; }
+.pveBoardCol, .pveSide { display:contents; }
+.pveEnemyLine { order:1; } .pveBoard { order:2; } .pveToast { order:3; }
+.pveBenchTitle { order:4; } .pveBench { order:5; } .pveSel { order:6; } .pveBag { order:7; }
+.pveEnemyLine { font-size:13px; margin-bottom:6px; line-height:1.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .pveLvIn { color:#f2c14e; font-size:11px; margin-left:1px; }
-.pveBoard { position:relative; width:100%; aspect-ratio:8/5; background:#171a22; border:1px solid #39445c; border-radius:12px; overflow:hidden; touch-action:none; margin:0 auto; }
+.pveBoard { position:relative; width:min(100%, calc((100dvh - 500px) * 1.6)); aspect-ratio:8/5; background:#171a22; border:1px solid #39445c; border-radius:12px; overflow:hidden; touch-action:none; margin:0 auto; }
 .pveHalfMine { position:absolute; left:0; top:0; width:50%; height:100%; background:rgba(255,107,94,.07); }
 .pveHalfEnemy { position:absolute; right:0; top:0; width:50%; height:100%; background:rgba(74,163,255,.07); }
 .pveMid { position:absolute; left:50%; top:0; width:0; height:100%; border-left:2px dashed rgba(255,255,255,.25); }
@@ -833,21 +839,24 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveFaceHandle { position:absolute; width:28px; height:28px; border-radius:50%; background:#ffd23e; color:#221a00; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:grab; touch-action:none; z-index:6; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 .pveGhost { position:fixed !important; z-index:999; transform:translate(-50%,-50%); pointer-events:none; opacity:.85; }
 .pveToast { margin:8px 0 0; padding:6px 10px; border-radius:8px; background:#3a2f14; color:#ffd23e; font-size:13px; }
-.pveSide { margin-top:10px; }
+
 .pveSel { margin-top:8px; padding:8px 10px; border:1px solid #39445c; border-radius:10px; background:#1d2129; display:flex; flex-direction:column; gap:6px; }
 .pveSel[hidden] { display:none; }
 .pveSelHead { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.pveSelBtns { display:flex; gap:6px; flex-wrap:wrap; }
 .pveSelEq { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px; }
 .pveEqSlot { padding:4px 8px; border:1px dashed #39445c; border-radius:6px; color:#8a93a5; font-size:12px; }
-.pveBenchTitle { margin:2px 0 6px; font-size:12px; color:#aab3c5; }
+.pveBenchTitle { margin:2px 0 6px; font-size:12px; color:#aab3c5; display:flex; align-items:center; gap:8px; }
+.pveBenchTitle .spacer { flex:1; }
 .pveBench { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
-.pveCard { min-height:88px; padding:6px 4px; border-radius:10px; background:#20242e; border:1px solid #3a4152; text-align:center; cursor:pointer; touch-action:none; position:relative; }
+.pveCard { min-height:78px; padding:6px 4px; border-radius:10px; background:#20242e; border:1px solid #3a4152; text-align:center; cursor:pointer; touch-action:none; position:relative; }
 .pveCard.sel { border-color:#ffd23e; box-shadow:0 0 0 1px #ffd23e; }
 .pveCard.empty { display:flex; align-items:center; justify-content:center; color:#5a6376; cursor:default; border-style:dashed; }
-.pveCard img { width:40px; height:40px; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
+.pveCard img { width:34px; height:34px; object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
 .pveMiniName { font-size:12px; margin-top:2px; }
 .pveLv { color:#f2c14e; font-size:11px; min-height:14px; }
 .pveEqIcons { font-size:11px; }
+.pveMergeBadge { position:absolute; top:4px; right:4px; padding:1px 6px; border-radius:999px; background:#ffd23e; color:#221a00; font-size:10px; font-weight:700; }
 .pvePrice { margin-top:2px; font-size:13px; color:#ffd23e; }
 .pveBag { margin-top:10px; font-size:13px; line-height:2; }
 .pveBagItem { display:inline-block; margin-right:8px; padding:2px 8px; border:1px solid #3a4152; border-radius:999px; background:#20242e; }
@@ -866,9 +875,11 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pvePickIcon { font-size:26px; }
 /* 横屏：左擂台右卡槽，一屏装下不用滑；商店是底部抽屉二级菜单 */
 @media (orientation: landscape) {
-  .pveStage { display:flex; gap:12px; align-items:flex-start; }
-  .pveBoardCol { flex:1 1 auto; min-width:0; }
-  .pveBoard { width:min(100%, calc((100dvh - 138px) * 1.6)); }
+  .pveStage { flex-direction:row; gap:12px; align-items:flex-start; }
+  .pveBoardCol { display:block; position:relative; flex:1 1 auto; min-width:0; }
+  .pveSide { display:block; }
+  .pveSel { position:absolute; left:8px; right:8px; bottom:8px; z-index:7; margin-top:0; background:rgba(29,33,41,.95); }
+  .pveBoard { width:min(100%, calc((100dvh - 158px) * 1.6)); }
   .pveSide { flex:none; width:312px; margin-top:0; max-height:calc(100dvh - 118px); overflow-y:auto; padding-right:2px; }
   .pveShop { grid-template-columns:repeat(6, 1fr); }
 }
@@ -898,7 +909,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </div>
       <div class="panel" style="margin-top:12px">
         <h3 style="margin-top:0">玩法</h3>
-        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后回合越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；三张同名同级卡自动合成高一级（最高 5 级）。卡槽最多放 8 张待命卡，拖到左半场地布阵，点已上场的角色可以拖箭头调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；打完活着的角色满血归来，战死的卡直接消失；输了远征直接结束。横屏体验更好。</p>
+        <p class="muted" style="margin:0">开局 10 代币。休息段：商店随机 6 张卡（越往后回合越强、等级越高），刷新本回合第一次免费、之后 1、2、3…代币递增；凑齐三张同名同级卡，点卡自己决定合不合成高一星（最高 5 星；星级越高伤害、攻速、技能冷却等机制越强，5 星还带吸血）。卡槽最多放 8 张待命卡，场上最多同时上 5 位，拖到左半场地布阵，点已上场的角色可以拖箭头调面向、穿装备。没有附魔书——附魔改成装备：打赢回合 3 选 1，每人最多穿 3 件，3 件同款自动合成高阶。PK 段：180 秒毒圈，240 秒没打完判平局（奖励比胜利低一档）；打完活着的角色满血归来，战死的卡直接消失；输了远征直接结束。横屏体验更好。</p>
       </div>
     </div>
     <div id="pveMain" hidden>
@@ -907,7 +918,6 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <span id="pveTopInfo" style="color:#ffd23e"></span>
         <span class="spacer"></span>
         <button class="btn small" id="btnPveShopToggle">🛒 商店</button>
-        <button class="btn small" id="btnPveQuit">放弃远征</button>
         <button class="btn primary" id="btnPveFight">⚔️ 开始对战</button>
       </div>
       <div class="pveStage">
@@ -915,11 +925,11 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
           <div class="pveEnemyLine" id="pveEnemyLine"></div>
           <div class="pveBoard" id="pveBoard"></div>
           <div class="pveToast" id="pveToast" hidden></div>
+          <div class="pveSel" id="pveSel" hidden></div>
         </div>
         <div class="pveSide">
-          <div class="pveBenchTitle">卡槽（待命最多 8 张）· 拖卡上场 / 拖回撤回 · 点场上角色拖箭头调方向</div>
+          <div class="pveBenchTitle"><span>卡槽 · 拖卡上场/撤回 · 点角色拖箭头调向</span><span class="spacer"></span><button class="btn small" id="btnPveQuit">放弃远征</button></div>
           <div class="pveBench" id="pveBench"></div>
-          <div class="pveSel" id="pveSel" hidden></div>
           <div class="pveBag" id="pveBag"></div>
         </div>
       </div>
@@ -5341,14 +5351,14 @@ function pvePoolFor(round) { const cap = 210 + round * 55; let pool = PVE_POOL.f
 function pveRollLv(round, strongBias) { const maxLv = pveMaxCardLv(round); let lv = 1; const r = Math.random(); if (maxLv >= 2 && r < (strongBias ? 0.20 : 0.16)) lv = 2; if (maxLv >= 3 && r < (strongBias ? 0.09 : 0.06)) lv = 3; if (maxLv >= 4 && r < 0.045) lv = 4; if (maxLv >= 5 && r < 0.015) lv = 5; return Math.min(lv, maxLv); }
 function pveRollShop() { const pool = pvePoolFor(pve.round); pve.shop = []; for (let i = 0; i < 6; i++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(pve.round, false); pve.shop.push({ cid, lv, price: pvePrice(cid, lv) }); } }
 function pveGenEnemy() {
-  const round = pve.round, budget = 600 * Math.pow(1.19, round - 1) * (round === 1 ? 0.6 : round === 2 ? 0.75 : round === 3 ? 0.9 : round === 4 ? 0.95 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);   // 前 3 回合是热身：预算打折，别让新人死在门口
+  const round = pve.round, budget = 520 * Math.pow(1.11, round - 1) * (round === 1 ? 0.6 : round === 2 ? 0.75 : round === 3 ? 0.9 : round === 4 ? 0.95 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);   // 前 3 回合是热身：预算打折，别让新人死在门口
   const list = []; let spent = 0, guard = 0;
   while (spent < budget && list.length < 10 && guard++ < 80) { let best = null; for (let k = 0; k < 4; k++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(round, true); const cost = pvePower(CHARACTERS[cid], cid) * PVE_LV_MUL[lv - 1]; if (!best || cost < best.cost) best = { cid, lv, cost }; } if (list.length && spent + best.cost > budget * 1.15) break; list.push({ cid: best.cid, lv: best.lv, eq: [] }); spent += best.cost; }
   if (!list.length) list.push({ cid: "stick", lv: 1, eq: [] });
   list.forEach((e, i) => { const col = Math.floor(i / 3), row = i % 3, inCol = Math.min(3, list.length - col * 3); e.x = 545 + col * 95; e.y = 250 + (row - (inCol - 1) / 2) * 115; e.face = Math.PI; });
   pve.enemy = list;
 }
-function pveWinReward() { return 4 + Math.ceil(pve.round * 0.9); }
+function pveWinReward() { return 5 + Math.ceil(pve.round * 1.0); }
 function pveDrawReward() { return Math.max(2, Math.floor(pveWinReward() * 0.5)); }
 function pveBenchCards() { return pve.cards.filter(c => !c.onField); }
 function pveFieldCards() { return pve.cards.filter(c => c.onField); }
@@ -5357,7 +5367,9 @@ function pveDef(card) {
   const d = Object.assign({}, base);
   d.hp = Math.round(base.hp * m); d.atk = Math.round(base.atk * m);
   if (base.weapon) d.weapon = Object.assign({}, base.weapon, { dmg: Math.round(base.weapon.dmg * m) });
-  if (base.skills) d.skills = base.skills.map(s => { const s2 = Object.assign({}, s); for (const k of ["dmg", "amount"]) if (typeof s2[k] === "number") s2[k] = Math.round(s2[k] * m); return s2; });
+  const L = card.lv - 1;
+  if (base.skills) d.skills = base.skills.map(s => { const s2 = Object.assign({}, s); for (const k of ["dmg", "amount"]) if (typeof s2[k] === "number") s2[k] = Math.round(s2[k] * m); if (typeof s2.cd === "number") s2.cd = +(s2.cd * (1 - 0.08 * L)).toFixed(2); return s2; });
+  if (L > 0) { d.spd = Math.round(base.spd * (1 + 0.04 * L)); d.cd = +(base.cd * (1 - 0.05 * L)).toFixed(3); d.size = Math.round(base.size * (1 + 0.03 * L)); d.critUp = (base.critUp || 0) + 0.03 * L; if (card.lv >= 5) d.lifesteal = (base.lifesteal || 0) + 0.10; }
   if (base.deathBoom) d.deathBoom = Object.assign({}, base.deathBoom, { dmg: Math.round(base.deathBoom.dmg * m) });
   let shield0 = 0;
   for (const eqId of card.eq || []) { const E = PVE_EQUIP[eqId]; if (!E) continue;
@@ -5383,24 +5395,23 @@ function pveRenderLobby() {
   $("pveBestEndless").textContent = pveBest.endlessBest ? "最佳纪录：第 " + pveBest.endlessBest + " 回合" : "还没打过，来试试";
 }
 function pveStart(mode) { Object.assign(pve, { active: true, mode, round: 1, tokens: 10, wins: 0, draws: 0, battles: 0, cards: [], shop: [], enemy: [], bag: [], refreshN: 0, sel: null, seq: 0, shopOpen: true }); pveGenEnemy(); pveRollShop(); pveShow(); }
-function pveTryMerge() {
-  let merged = true;
-  while (merged) { merged = false; const groups = {};
-    for (const c of pve.cards) { const k = c.cid + ":" + c.lv; (groups[k] = groups[k] || []).push(c); }
-    for (const k in groups) { const g = groups[k]; if (g.length >= 3 && g[0].lv < 5) { const take = g.slice(0, 3); const eqAll = [].concat(...take.map(c => c.eq)); const fieldOne = take.find(c => c.onField);
-      const nc = { id: ++pve.seq, cid: g[0].cid, lv: g[0].lv + 1, eq: eqAll.slice(0, 3), onField: false, x: 0, y: 0, face: 0 };
-      eqAll.slice(3).forEach(e => pve.bag.push(e));
-      if (fieldOne) { nc.onField = true; nc.x = fieldOne.x; nc.y = fieldOne.y; nc.face = fieldOne.face; }
-      pve.cards = pve.cards.filter(c => !take.includes(c)); pve.cards.push(nc);
-      if (pve.sel && take.some(c => c.id === pve.sel)) pve.sel = nc.id;
-      pveFlash("✨ 三张合成：" + CHARACTERS[nc.cid].name + " 升到 " + nc.lv + " 级！");
-      merged = true; break; } }
-  }
+function pveMergeGroup(card) { return pve.cards.filter(c => c.cid === card.cid && c.lv === card.lv); }
+function pveCanMerge(card) { return card.lv < 5 && pveMergeGroup(card).length >= 3; }
+function pveDoMerge(card) {
+  if (!pveCanMerge(card)) return;
+  const others = pveMergeGroup(card).filter(c => c.id !== card.id).sort((a, b) => (a.onField ? 1 : 0) - (b.onField ? 1 : 0));
+  const take = [card, others[0], others[1]];
+  const eqAll = [].concat(...take.map(c => c.eq)); const fieldOne = take.find(c => c.onField);
+  const nc = { id: ++pve.seq, cid: card.cid, lv: card.lv + 1, eq: eqAll.slice(0, 3), onField: false, x: 0, y: 0, face: 0 };
+  eqAll.slice(3).forEach(e => pve.bag.push(e));
+  if (fieldOne) { nc.onField = true; nc.x = fieldOne.x; nc.y = fieldOne.y; nc.face = fieldOne.face; }
+  pve.cards = pve.cards.filter(c => !take.includes(c)); pve.cards.push(nc); pve.sel = nc.id;
+  pveFlash("✨ 合成：" + CHARACTERS[nc.cid].name + " 升到 " + nc.lv + " 星！");
 }
 function pveBuy(i) { const s = pve.shop[i]; if (!s) return; if (pve.tokens < s.price) { pveFlash("代币不够！"); return; } if (pveBenchCards().length >= 8) { pveFlash("卡槽满了（8 张），先丢一张或合成"); return; }
-  pve.tokens -= s.price; pve.cards.push({ id: ++pve.seq, cid: s.cid, lv: s.lv, eq: [], onField: false, x: 0, y: 0, face: 0 }); pve.shop[i] = null; pveTryMerge(); pveRenderRest(); }
+  pve.tokens -= s.price; pve.cards.push({ id: ++pve.seq, cid: s.cid, lv: s.lv, eq: [], onField: false, x: 0, y: 0, face: 0 }); pve.shop[i] = null; const nc2 = pve.cards[pve.cards.length - 1]; if (pveCanMerge(nc2)) pveFlash("三张「" + CHARACTERS[nc2.cid].name + "」齐了，点卡可以合成 " + (nc2.lv + 1) + " 星"); pveRenderRest(); }
 function pveRefresh() { const cost = pve.refreshN; if (pve.tokens < cost) { pveFlash("代币不够刷新"); return; } pve.tokens -= cost; pve.refreshN++; pveRollShop(); pveRenderRest(); }
-function pveDeploy(card, ax, ay) { if (!card.onField && pveFieldCards().length >= 8) { pveFlash("场上最多 8 人"); return; } card.onField = true; card.x = clamp(ax, 40, 368); card.y = clamp(ay, 36, 464); }
+function pveDeploy(card, ax, ay) { if (!card.onField && pveFieldCards().length >= 5) { pveFlash("场上最多 5 位"); return; } card.onField = true; card.x = clamp(ax, 40, 368); card.y = clamp(ay, 36, 464); }
 function pveRecall(card) { if (!card.onField) return; if (pveBenchCards().length >= 8) { pveFlash("卡槽满了，撤不回来"); return; } card.onField = false; }
 function pveSelect(id) { pve.sel = id; pveRenderRest(); }
 function pveGainEquip(id) { pve.bag.push(id);
@@ -5412,14 +5423,14 @@ function pveRollEquipChoices() { const tierW = pve.round <= 5 ? [1, 1, 1, 2] : p
   while (picks.length < 3) { const st = types[Math.floor(Math.random() * types.length)]; if (used.has(st)) continue; used.add(st); picks.push(st + tierW[Math.floor(Math.random() * tierW.length)]); } return picks; }
 function pveMiniHTML(c) { const ch = CHARACTERS[c.cid]; return `<img src="${ch.sprite}" alt="${ch.name}"><div class="pveMiniName">${ch.name}</div><div class="pveLv">${"★".repeat(c.lv)}</div>${c.eq && c.eq.length ? `<div class="pveEqIcons">${c.eq.map(e => PVE_EQUIP[e].icon).join("")}</div>` : ""}`; }
 function pveRenderRest() {
-  $("pveTopInfo").textContent = "🪙 " + pve.tokens + " 代币";
-  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `阶段${pveStage()}/3 · 第${pve.round}回合/18 · 胜${pve.wins} 平${pve.draws}` : `无尽 · 第${pve.round}回合 · 胜${pve.wins} 平${pve.draws}`;
+  $("pveTopInfo").textContent = "🪙" + pve.tokens;
+  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3阶段 · R${pve.round}/18 · 胜${pve.wins}平${pve.draws}` : `无尽 R${pve.round} · 胜${pve.wins}平${pve.draws}`;
   $("pveEnemyLine").innerHTML = `<b>下一战敌方（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
   const board = $("pveBoard");
-  const chipW = cid => (CHARACTERS[cid].size * 2 / 8).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
+  const chipW = (cid, lv) => (CHARACTERS[cid].size * (1 + 0.03 * ((lv || 1) - 1)) * 2 / 8).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
   let bh = `<div class="pveHalfMine"></div><div class="pveHalfEnemy"></div><div class="pveMid"></div><div class="pveBoardHint">左半是我方半场 · 把卡拖进来布阵</div>`;
-  for (const e of pve.enemy) { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" style="left:${e.x / 8}%;top:${e.y / 5}%;width:${chipW(e.cid)}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipLv">${"★".repeat(e.lv)}</span></div>`; }
-  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / 8}%;top:${c.y / 5}%;width:${chipW(c.cid)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
+  for (const e of pve.enemy) { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" style="left:${e.x / 8}%;top:${e.y / 5}%;width:${chipW(e.cid, e.lv)}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipLv">${"★".repeat(e.lv)}</span></div>`; }
+  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / 8}%;top:${c.y / 5}%;width:${chipW(c.cid, c.lv)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
   const selCard = pve.cards.find(c => c.id === pve.sel && c.onField);
   if (selCard) { const ch = CHARACTERS[selCard.cid], hx = selCard.x + Math.cos(selCard.face) * (ch.size + 30), hy = selCard.y + Math.sin(selCard.face) * (ch.size + 30);
     bh += `<div class="pveFaceHandle" id="pveFaceHandle" style="left:${hx / 8}%;top:${hy / 5}%;transform:translate(-50%,-50%) rotate(${Math.round(selCard.face * 180 / Math.PI)}deg)">➤</div>`; }
@@ -5432,7 +5443,7 @@ function pveRenderRest() {
     document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp); });
   const bench = $("pveBench");
   let nh = "";
-  for (let i = 0; i < 8; i++) { const c = pveBenchCards()[i]; nh += c ? `<div class="pveCard ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}">${pveMiniHTML(c)}</div>` : `<div class="pveCard empty">空</div>`; }
+  for (let i = 0; i < 8; i++) { const c = pveBenchCards()[i]; nh += c ? `<div class="pveCard ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}">${pveMiniHTML(c)}${pveCanMerge(c) ? `<div class="pveMergeBadge">可合成</div>` : ""}</div>` : `<div class="pveCard empty">空</div>`; }
   bench.innerHTML = nh;
   bench.querySelectorAll("[data-card]").forEach(el => pveBindDrag(el, pve.cards.find(c => c.id === +el.dataset.card)));
   const shop = $("pveShop");
@@ -5441,7 +5452,7 @@ function pveRenderRest() {
   $("pveShopHint").textContent = "回合越深，刷出的角色越强、等级越高";
   $("btnPveRefresh").textContent = pve.refreshN === 0 ? "🔄 刷新（免费）" : `🔄 刷新（${pve.refreshN} 代币）`;
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
-  $("pveBag").innerHTML = "🎒 装备背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢回合 3 选 1 得装备，3 件同款自动合成高阶</span>`);
+  $("pveBag").innerHTML = "🎒 背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢回合得装备</span>`);
   pveRenderSel();
 }
 function pveRenderSel() {
@@ -5449,10 +5460,10 @@ function pveRenderSel() {
   if (!card) { box.hidden = true; box.innerHTML = ""; return; }
   const ch = CHARACTERS[card.cid], def = pveDef(card);
   box.hidden = false;
-  let html = `<div class="pveSelHead"><b>${ch.name}</b><span class="pveLv">${"★".repeat(card.lv)}</span><span class="muted">生命 ${def.hp} · 攻击 ${def.atk}${card.onField ? " · 已上场" : " · 待命"}</span><span class="spacer"></span>`;
+  let html = `<div class="pveSelHead"><b>${ch.name}</b><span class="pveLv">${"★".repeat(card.lv)}</span><span class="muted">生命 ${def.hp} · 攻击 ${def.atk}${card.onField ? " · 已上场" : " · 待命"}</span></div><div class="pveSelBtns">`;
   if (card.onField) html += `<button class="btn small" data-act="rotL">⟲ 左转</button><button class="btn small" data-act="rotR">⟳ 右转</button><button class="btn small" data-act="recall">↩ 撤回</button>`;
   else html += `<button class="btn small" data-act="deploy">▶ 上场</button>`;
-  html += `<button class="btn small" data-act="drop">🗑 丢弃</button></div>`;
+  html += `<button class="btn small" data-act="drop">🗑 丢弃</button>${pveCanMerge(card) ? `<button class="btn small" data-act="merge" style="border-color:#ffd23e;color:#ffd23e">⬆ 合成 ${card.lv + 1} 星（消耗 3 张）</button>` : ""}</div>`;
   html += `<div class="pveSelEq">装备（${card.eq.length}/3）：` + [0, 1, 2].map(i => card.eq[i] ? `<button class="btn small" data-uneq="${i}" title="点我卸下">${PVE_EQUIP[card.eq[i]].icon} ${PVE_EQUIP[card.eq[i]].name}·${PVE_EQUIP[card.eq[i]].desc}</button>` : `<span class="pveEqSlot">空槽</span>`).join("") + `</div>`;
   if (pve.bag.length && card.eq.length < 3) html += `<div class="pveSelEq">点背包装备穿上：` + pve.bag.map((e, i) => `<button class="btn small" data-eqbag="${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}·${PVE_EQUIP[e].desc}</button>`).join("") + `</div>`;
   box.innerHTML = html;
@@ -5462,6 +5473,7 @@ function pveRenderSel() {
     else if (act === "rotR") card.face += Math.PI / 4;
     else if (act === "recall") pveRecall(card);
     else if (act === "deploy") { const n = pveFieldCards().length; pveDeploy(card, 150 + (n % 3) * 60, 140 + Math.floor(n / 3) * 110); }
+    else if (act === "merge") pveDoMerge(card);
     else if (act === "drop") { card.eq.forEach(e => pve.bag.push(e)); pve.cards = pve.cards.filter(c => c.id !== card.id); pve.sel = null; }
     pveRenderRest();
   }));
