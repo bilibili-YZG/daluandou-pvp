@@ -5493,10 +5493,15 @@ function pveArena(round) {
   const sizes = [[720, 450], [800, 500], [800, 500], [880, 550], [760, 480], [1000, 620]];
   const w = Math.round((sizes[idx][0] + (stage - 1) * 40 + (rnd() - 0.5) * 120) / 20) * 20;
   const h = Math.round((sizes[idx][1] + (stage - 1) * 25 + (rnd() - 0.5) * 80) / 20) * 20;
-  const pool = type === "boss" ? ["cross", "walls", "pillars"] : type === "elite" ? ["cross", "walls", "pillars"] : ["pillars", "walls", "cross", "open"];   // 封闭地形（回廊/堡垒）已删，远征不用
+  const pool = type === "boss" ? ["fortress", "corridor", "cross"] : type === "elite" ? ["corridor", "cross", "walls", "fortress"] : ["pillars", "walls", "cross", "corridor", "fortress", "open"];
   const layout = pool[Math.floor(rnd() * pool.length)];
   const mirrorX = rnd() < 0.5, mirrorY = rnd() < 0.5;
-  const obs = (MAPS[layout] ? MAPS[layout].obs : []).map(o => {
+  const PVE_LAYOUTS = {   // 远征专属改版：封闭地形开缺口，不删图
+    corridor: { name: "回廊·残垣", obs: [{ x: 266, y: 110, w: 100, h: 32 }, { x: 434, y: 110, w: 100, h: 32 }, { x: 266, y: 358, w: 100, h: 32 }, { x: 434, y: 358, w: 100, h: 32 }, { x: 250, y: 142, w: 32, h: 80 }, { x: 250, y: 278, w: 32, h: 80 }, { x: 518, y: 142, w: 32, h: 80 }, { x: 518, y: 278, w: 32, h: 80 }] },
+    fortress: { name: "堡垒·破口", obs: [{ x: 350, y: 185, w: 42, h: 52 }, { x: 408, y: 185, w: 42, h: 52 }, { x: 350, y: 263, w: 42, h: 52 }, { x: 408, y: 263, w: 42, h: 52 }, { x: 150, y: 110, w: 36, h: 36 }, { x: 614, y: 354, w: 36, h: 36 }] }
+  };
+  const layoutDef = PVE_LAYOUTS[layout] || MAPS[layout];
+  const obs = (layoutDef ? layoutDef.obs : []).map(o => {
     let x = o.x + (rnd() - 0.5) * 36, y = o.y + (rnd() - 0.5) * 36;
     if (mirrorX) x = 800 - x - o.w;
     if (mirrorY) y = 500 - y - o.h;
@@ -5509,7 +5514,7 @@ function pveArena(round) {
     { biome: "雪原", key: "snow", deco: ["🧊", "⛄", "🏔️", "❄️"], fill: "#5e7d99", stroke: "#d6ecff", board: "linear-gradient(135deg,#27303f,#222b3a)" }
   ];
   const B = biomes[stage - 1];
-  return { w, h, obs, layout, layoutName: MAPS[layout] ? MAPS[layout].name : "空旷", biome: B.biome, key: B.key, deco: B.deco, fill: B.fill, stroke: B.stroke, board: B.board };
+  return { w, h, obs, layout, layoutName: layoutDef ? layoutDef.name : "空旷", biome: B.biome, key: B.key, deco: B.deco, fill: B.fill, stroke: B.stroke, board: B.board };
 }
 function pveGenEnemy() {
   const round = pve.round, type = pveNodeType(round);
