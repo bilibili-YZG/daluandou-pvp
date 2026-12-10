@@ -991,6 +991,16 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveRouteSlide, .pveRouteZoom { height: 100%; }
 .pveRouteSvg { width: 100%; height: 100%; display: block; }
 .pveRouteSlide { transition: none !important; }
+@media (orientation: landscape) {
+  .pveCard { min-height: 52px !important; padding: 3px 2px !important; }
+  .pveCard img { width: 22px !important; height: 22px !important; }
+  .pveMiniName { font-size: 11px; white-space: nowrap; margin-top: 0; }
+  .pveLv { font-size: 10px; min-height: 12px; line-height: 1.1; }
+}
+@media (orientation: landscape) {
+  .pveSide { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+  .pveBench .pveCard { touch-action: pan-y !important; }
+}
 
 </style>
 
@@ -5715,9 +5725,9 @@ function pveArena(round) {
 function pveGenEnemy() {
   const round = pve.round, type = pveNodeType(round);
   if (type === "rest") { pve.enemy = []; return; }
-  const budget = 395 * Math.pow(1.08, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
+  const budget = 520 * Math.pow(1.08, round - 1) * (round === 1 ? 0.5 : round === 2 ? 0.65 : round === 3 ? 0.8 : round === 4 ? 0.85 : round === 5 ? 0.9 : 1), pool = pvePoolFor(round <= 2 ? round : round + 1);
   const list = []; let spent = 0, guard = 0;
-  const cap = type === "boss" ? (round <= 6 || round >= 18 ? 0 : 1) : 10, bud = type === "boss" ? budget * (round >= 12 ? 0.3 : 0.45) : type === "elite" ? budget * 1.15 : budget;
+  const cap = type === "boss" ? (round <= 6 ? 0 : round >= 18 ? 1 : 2) : 10, bud = type === "boss" ? budget * (round >= 12 ? 0.3 : 0.45) : type === "elite" ? budget * 1.15 : budget;
   while (spent < bud && list.length < cap && guard++ < 80) { let best = null; for (let k = 0; k < 4; k++) { const cid = pool[Math.floor(Math.random() * pool.length)]; const lv = pveRollLv(round, true); const cost = pvePower(CHARACTERS[cid], cid) * PVE_LV_MUL[lv - 1]; if (!best || cost < best.cost) best = { cid, lv, cost }; } if (list.length && spent + best.cost > bud * 1.15) break; list.push({ cid: best.cid, lv: best.lv, eq: [] }); spent += best.cost; }
   if (type === "boss") {
     const stage = pve.mode === "rounds" ? pveStage() : Math.min(3, Math.ceil(round / 6));
@@ -5739,7 +5749,7 @@ function pveScaleEnemy() {
     e.y = clamp(e.y + (Math.random() - 0.5) * 68, 42, 458);
     e.face = Math.random() < 0.15 ? Math.random() * Math.PI * 2 : Math.PI + (Math.random() - 0.5) * 1.3;
     if (!e.eq || !e.eq.length) {
-      let pieces = e.boss ? 2 + (Math.random() < 0.5 ? 1 : 0) : (Math.random() < 0.22 + round * 0.035 ? 1 : 0) + (round >= 7 && Math.random() < 0.32 ? 1 : 0);
+      let pieces = e.boss ? 3 : (Math.random() < 0.45 + round * 0.04 ? 1 : 0) + (round >= 5 && Math.random() < 0.55 ? 1 : 0) + (round >= 10 && Math.random() < 0.4 ? 1 : 0);
       const usable = Object.keys(PVE_EQUIP).filter(id => pveCanEquip(e.cid, id) && PVE_EQUIP[id].stat !== "fortune" && PVE_EQUIP[id].stat !== "looting");
       e.eq = [];
       while (pieces-- > 0 && usable.length) {
@@ -5840,7 +5850,7 @@ function pveGrowthName(cid) { const g = PVE_GROWTH[cid] || 1; return g < 1 ? "å‰
 function pveDef(card, mods) {
   const base = CHARACTERS[card.cid], m = 1 + (PVE_LV_MUL[card.lv - 1] - 1) * (PVE_GROWTH[card.cid] || 1);
   const d = Object.assign({}, base);
-  d.hp = Math.round(base.hp * m * (card.boss ? ((pve.round || 1) >= 18 ? 0.9 : 1.1) : 1)); d.atk = Math.round(base.atk * m * (card.boss ? 1.15 : 1)); if (card.boss) d.size = Math.round(base.size * 1.35);
+  d.hp = Math.round(base.hp * m * (card.boss ? ((pve.round || 1) >= 18 ? 1.15 : 1.35) : 1)); d.atk = Math.round(base.atk * m * (card.boss ? 1.15 : 1)); if (card.boss) d.size = Math.round(base.size * 1.35);
   if (base.weapon) d.weapon = Object.assign({}, base.weapon, { dmg: Math.round(base.weapon.dmg * m) });
   const L = card.lv - 1;
   if (base.skills) d.skills = base.skills.map(s => { const s2 = Object.assign({}, s); for (const k of ["dmg", "amount"]) if (typeof s2[k] === "number") s2[k] = Math.round(s2[k] * m); if (typeof s2.cd === "number") s2.cd = +(s2.cd * (1 - 0.08 * L)).toFixed(2); return s2; });
