@@ -707,7 +707,6 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
           <button data-m="assets/bgm3.mp3">阿里山 Phonk</button>
           <button data-m="assets/bgm/pve-rest.mp3">远征·整备</button>
           <button data-m="assets/bgm/pve-battle.mp3">远征·战争</button>
-          <button data-m="assets/bgm/piano5.mp3">夜的钢琴曲五</button>
           <button data-m="off">关闭</button>
         </div>
       </div>
@@ -3836,7 +3835,7 @@ const SUNPIANO = { el: null, ctx: null, lp: null, g: null, _pt: null,
     if (this.ctx.state === "suspended") this.ctx.resume();
     const t = this.ctx.currentTime;
     this.lp.frequency.cancelScheduledValues(t); this.lp.frequency.setValueAtTime(420, t); this.lp.frequency.linearRampToValueAtTime(17000, t + 4.2);   // 钢琴由闷转清
-    this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); this.g.gain.linearRampToValueAtTime(0.35 + 0.45 * (save.set.bgmVol ?? 0.8), t + 1.2);
+    this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(0, t); this.g.gain.linearRampToValueAtTime(save.set.sfx ? 0.35 + 0.45 * (save.set.vol ?? 0.8) : 0, t + 1.2);   // 夜的钢琴曲五是领域音效，归音效开关/音量管
     const pr = this.el.play(); if (pr && pr.catch) pr.catch(() => {});   // 不回零：第二次开领域接着上次停下的地方放
   } catch { } },
   stop() { try { if (!this.el) return; if (this._pt) clearTimeout(this._pt); if (this.ctx && this.g) { const t = this.ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 1.1); const el = this.el; this._pt = setTimeout(() => { this._pt = null; try { el.pause(); } catch { } }, 1200); } else this.el.pause(); } catch { } },
