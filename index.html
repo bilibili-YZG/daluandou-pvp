@@ -5563,6 +5563,15 @@ function pveScaleEnemy() {
       e.x = clamp(e.x, A.w * 0.52, A.w - 30); e.y = clamp(e.y, 30, A.h - 30);
       if (!moved) break;
     }
+    const inside = () => A.obs.some(o => e.x > o.x - r && e.x < o.x + o.w + r && e.y > o.y - r && e.y < o.y + o.h + r);
+    if (inside()) {   // 兜底：在右半场找最近的空位
+      let best = null, bd = 1e18;
+      for (let gx = A.w * 0.54; gx < A.w - 24; gx += 22) for (let gy = 30; gy < A.h - 24; gy += 22) {
+        if (A.obs.some(o => gx > o.x - r && gx < o.x + o.w + r && gy > o.y - r && gy < o.y + o.h + r)) continue;
+        const d = (gx - e.x) ** 2 + (gy - e.y) ** 2; if (d < bd) { bd = d; best = [gx, gy]; }
+      }
+      if (best) { e.x = best[0]; e.y = best[1]; }
+    }
   }
 }
 function pveEnemyDetail(i) {
