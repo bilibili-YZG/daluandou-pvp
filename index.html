@@ -4440,7 +4440,8 @@ function nextMatch() {
 function syncGuessBtns() {
   [...$("ckGuess").children].forEach((x, xi) => {
     const isSkip = x === ck.skipBtn;
-    x.setAttribute("aria-pressed", String(isSkip ? ck.guess === -1 : ck.guess === xi));
+    const ti = xi === 0 ? 0 : 1;   // 子元素顺序：红队/不猜/蓝队，蓝队下标 2 对应队伍 1
+    x.setAttribute("aria-pressed", String(isSkip ? ck.guess === -1 : ck.guess === ti));
   });
 }
 function syncStakeUI() {
