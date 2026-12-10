@@ -851,7 +851,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveChip.mine.sel { box-shadow:0 0 0 2px #ffd23e; z-index:3; }
 .pveChipLv { position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); font-size:10px; color:#f2c14e; text-shadow:0 1px 2px #000; white-space:nowrap; pointer-events:none; }
 .pveChipEq { position:absolute; left:50%; top:-9px; transform:translateX(-50%); font-size:10px; white-space:nowrap; pointer-events:none; text-shadow:0 1px 2px #000; }
-.pveChipFace { position:absolute; right:-10px; top:50%; font-size:11px; color:#ffd23e; text-shadow:0 1px 2px #000; pointer-events:none; }
+.pveChipFace { position:absolute; font-size:11px; color:#ffd23e; text-shadow:0 1px 2px #000; pointer-events:none; }
 .pveFaceHandle { position:absolute; width:28px; height:28px; border-radius:50%; background:#ffd23e; color:#221a00; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:grab; touch-action:none; z-index:6; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 .pveGhost { position:fixed !important; z-index:999; transform:translate(-50%,-50%); pointer-events:none; opacity:.85; }
 .pveToast { margin:8px 0 0; padding:6px 10px; border-radius:8px; background:#3a2f14; color:#ffd23e; font-size:13px; }
@@ -926,8 +926,8 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveReviveEq.on { opacity:1; border-color:#ffd23e; box-shadow:0 0 0 1px #ffd23e; }
 
 .pveNodes { padding:2px 0; }
-.pveRouteSvg { width:100%; height:96px; display:block; border-radius:10px; border:1px solid #333c4e; }
-@media (orientation: landscape) { .pveRouteSvg { height:58px; } }
+.pveRouteSvg { width:100%; height:auto; display:block; border-radius:10px; border:1px solid #333c4e; }
+@media (orientation: landscape) { .pveRouteSvg { width:62%; margin:0 auto; } }
 .pveNode { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; background:#20242e; border:1px solid #3a4152; opacity:.45; }
 .pveNode.done { opacity:.75; border-color:#3f7d4e; }
 .pveNode.cur { opacity:1; border-color:#ffd23e; box-shadow:0 0 0 1px #ffd23e; transform:scale(1.15); }
@@ -938,6 +938,10 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .pveSyn.on { opacity:1; border-color:#ffd23e; color:#ffd23e; }
 
 .pveObs { position:absolute; background:rgba(90,100,120,.4); border:1px solid rgba(150,165,190,.55); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:13px; overflow:hidden; pointer-events:none; }
+
+.pveObs-grass { background:rgba(61,90,52,.75); border-color:rgba(143,206,110,.7); border-radius:10px; }
+.pveObs-forest { background:rgba(74,79,94,.8); border-color:rgba(184,196,216,.65); border-radius:3px; }
+.pveObs-snow { background:rgba(94,125,153,.65); border-color:rgba(214,236,255,.8); border-radius:8px; }
 
 </style>
 
@@ -989,7 +993,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       </div>
       <div class="pveShopDrawer" id="pveShopDrawer">
         <div class="pveShopInner">
-          <div class="pveShopHead"><span>🛒 商店</span><span class="muted" id="pveShopHint"></span><span class="spacer"></span><button class="btn small" id="btnPveCmd"></button><button class="btn small" id="btnPveLock"></button><button class="btn small" id="btnPveRefresh"></button><button class="btn small" id="btnPveShopClose">收起</button></div>
+          <div class="pveShopHead"><span>🛒 商店</span><span class="muted" id="pveShopHint"></span><span class="spacer"></span><button class="btn small" id="btnPveCmd"></button><button class="btn small" id="btnPveLock"></button><button class="btn small" id="btnPveRefresh"></button><button class="btn small" id="btnPveShopClose" title="收起商店">⬇</button></div>
           <div class="pveShop" id="pveShop"></div>
         </div>
       </div>
@@ -1611,7 +1615,7 @@ function spawn() {
   const mid = setup.map === "random" ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : setup.map;
   game.mapId = mid;
   const sx = CONFIG.W / 800, sy = CONFIG.H / 500;   // 障碍以 800×500 为基准等比缩放落位
-  game.obs = (mid === "custom" ? (game.showcase ? [] : setup.customObs) : (MAPS[mid] || MAPS.open).obs).map(o => mid === "custom" ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: o.x * sx, y: o.y * sy, w: o.w * sx, h: o.h * sy });   // 自定义地形是绝对坐标（跟场地走），内置地图才按 800×500 基准缩放
+  game.obsStyle = null; game.obs = (mid === "custom" ? (game.showcase ? [] : setup.customObs) : (MAPS[mid] || MAPS.open).obs).map(o => mid === "custom" ? { x: o.x, y: o.y, w: o.w, h: o.h } : { x: o.x * sx, y: o.y * sy, w: o.w * sx, h: o.h * sy });   // 自定义地形是绝对坐标（跟场地走），内置地图才按 800×500 基准缩放
   game.poisonR = Math.hypot(CONFIG.W, CONFIG.H) / 2; game.poisonPhase = "idle"; game.envKills = 0;
   hideReport();
   game.speed = 1; document.querySelectorAll("#speed button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.s === 1)));   // 每局开局速度重置为 1x
@@ -3327,7 +3331,7 @@ function draw() {
     ctx.save();
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(o.x, o.y, o.w, o.h, 6); else ctx.rect(o.x, o.y, o.w, o.h);
-    ctx.fillStyle = "#54687f"; ctx.fill();
+    ctx.fillStyle = (game.obsStyle && game.obsStyle.fill) || "#54687f"; ctx.fill();
     ctx.clip();
     ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 5;
     ctx.beginPath();
@@ -3336,7 +3340,8 @@ function draw() {
     ctx.restore();
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(o.x, o.y, o.w, o.h, 6); else ctx.rect(o.x, o.y, o.w, o.h);
-    ctx.strokeStyle = "#a9c6e8"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = (game.obsStyle && game.obsStyle.stroke) || "#a9c6e8"; ctx.lineWidth = 3; ctx.stroke();
+    if (game.obsStyle && game.obsStyle.deco) { ctx.font = Math.max(14, Math.min(o.w, o.h) * 0.62) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(game.obsStyle.deco[game.obs.indexOf(o) % game.obsStyle.deco.length], o.x + o.w / 2, o.y + o.h / 2 + 1); }
   }
 
   // 毒圈：圈外半透明毒雾 + 安全圈亮色边界环（预警期虚线闪烁）
@@ -5476,8 +5481,13 @@ function pveArena(round) {
   const layouts = ["pillars", "walls", "open", "corridor", "cross", "fortress"];
   const layout = layouts[(idx + (stage - 1) * 2) % 6];
   const obs = (MAPS[layout] ? MAPS[layout].obs : []).map(o => ({ x: o.x * w / 800, y: o.y * h / 500, w: o.w * w / 800, h: o.h * h / 500 }));
-  const biome = ["草原", "山林", "雪原"][stage - 1], deco = ["🌳", "⛰️", "🧊"][stage - 1];
-  return { w, h, obs, layout, layoutName: MAPS[layout] ? MAPS[layout].name : "空旷", biome, deco };
+  const biomes = [
+    { biome: "草原", key: "grass", deco: ["🌳", "🌾", "🌻", "🪵"], fill: "#3d5a34", stroke: "#8fce6e", board: "linear-gradient(135deg,#22331f,#1b2a24)" },
+    { biome: "山林", key: "forest", deco: ["⛰️", "🌲", "🪨", "🍄"], fill: "#4a4f5e", stroke: "#b8c4d8", board: "linear-gradient(135deg,#1e2a33,#1a2430)" },
+    { biome: "雪原", key: "snow", deco: ["🧊", "⛄", "🏔️", "❄️"], fill: "#5e7d99", stroke: "#d6ecff", board: "linear-gradient(135deg,#27303f,#222b3a)" }
+  ];
+  const B = biomes[stage - 1];
+  return { w, h, obs, layout, layoutName: MAPS[layout] ? MAPS[layout].name : "空旷", biome: B.biome, key: B.key, deco: B.deco, fill: B.fill, stroke: B.stroke, board: B.board };
 }
 function pveGenEnemy() {
   const round = pve.round, type = pveNodeType(round);
@@ -5743,7 +5753,7 @@ function pveRouteMapSVG() {
     { name: "第3轮 · 雪原", bg: "#232733", deco: ["❄️", "🏔️", "🌨️", "⛄", "🧊"] }
   ];
   const pos = i => ({ x: 34 + i * 38.4, y: 78 + Math.sin(i * 1.15) * 34 });
-  let svg = `<svg viewBox="0 0 720 148" class="pveRouteSvg" preserveAspectRatio="none" aria-label="远征路线图">`;
+  let svg = `<svg viewBox="0 0 720 148" class="pveRouteSvg" aria-label="远征路线图">`;
   biomes.forEach((b, bi) => {
     svg += `<rect x="${bi * 240}" y="0" width="240" height="148" fill="${b.bg}"/>`;
     svg += `<text x="${bi * 240 + 120}" y="17" text-anchor="middle" font-size="12.5" fill="#aeb8c8">${pve.mode === "rounds" ? b.name : b.name.replace(/第\d轮/, "第" + (Math.floor((start - 1) / 6) + bi + 1) + "轮")}</text>`;
@@ -5777,9 +5787,10 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   for (const c of pveFieldCards()) { c.x = clamp(c.x, 40, A.w / 2 - 32); c.y = clamp(c.y, 36, A.h - 36); }
   const chipW = (cid, lv) => (CHARACTERS[cid].size * (1 + 0.03 * ((lv || 1) - 1)) * 2 / A.w * 100).toFixed(2) + "%";   // 真实大小：直径 = 角色 size×2（擂台坐标），和开战一模一样
   let bh = `<div class="pveHalfMine"></div><div class="pveHalfEnemy"></div><div class="pveMid"></div><div class="pveBoardHint">${A.biome} · ${A.layoutName} · 场地 ${A.w}×${A.h} · 左半布阵</div>`;
-  for (const o of A.obs) bh += `<div class="pveObs" style="left:${o.x / A.w * 100}%;top:${o.y / A.h * 100}%;width:${o.w / A.w * 100}%;height:${o.h / A.h * 100}%">${A.deco}</div>`;
-  pve.enemy.forEach((e, i) => { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" data-enemy="${i}" title="点看详情" style="left:${e.x / A.w * 100}%;top:${e.y / A.h * 100}%;width:${chipW(e.cid, e.lv)};cursor:pointer"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(e.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${e.boss ? "👑" : ""}${"★".repeat(e.lv)}</span>${e.eq && e.eq.length ? `<span class="pveChipEq">${e.eq.map(id => PVE_EQUIP[id].icon).join("")}</span>` : ""}</div>`; });
-  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / A.w * 100}%;top:${c.y / A.h * 100}%;width:${chipW(c.cid, c.lv)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="transform:translateY(-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
+  board.style.background = A.board;
+  A.obs.forEach((o, i) => { bh += `<div class="pveObs pveObs-${A.key}" style="left:${o.x / A.w * 100}%;top:${o.y / A.h * 100}%;width:${o.w / A.w * 100}%;height:${o.h / A.h * 100}%">${A.deco[i % A.deco.length]}</div>`; });
+  pve.enemy.forEach((e, i) => { const ch = CHARACTERS[e.cid]; bh += `<div class="pveChip enemy" data-enemy="${i}" title="点看详情" style="left:${e.x / A.w * 100}%;top:${e.y / A.h * 100}%;width:${chipW(e.cid, e.lv)};cursor:pointer"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="left:${50 + Math.cos(e.face) * 58}%;top:${50 + Math.sin(e.face) * 58}%;transform:translate(-50%,-50%) rotate(${Math.round(e.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${e.boss ? "👑" : ""}${"★".repeat(e.lv)}</span>${e.eq && e.eq.length ? `<span class="pveChipEq">${e.eq.map(id => PVE_EQUIP[id].icon).join("")}</span>` : ""}</div>`; });
+  for (const c of pveFieldCards()) { const ch = CHARACTERS[c.cid]; bh += `<div class="pveChip mine ${pve.sel === c.id ? "sel" : ""}" data-card="${c.id}" style="left:${c.x / A.w * 100}%;top:${c.y / A.h * 100}%;width:${chipW(c.cid, c.lv)};border-color:${ch.color}"><img src="${ch.sprite}" alt="${ch.name}"><span class="pveChipFace" style="left:${50 + Math.cos(c.face) * 58}%;top:${50 + Math.sin(c.face) * 58}%;transform:translate(-50%,-50%) rotate(${Math.round(c.face * 180 / Math.PI)}deg)">➤</span><span class="pveChipLv">${"★".repeat(c.lv)}</span>${c.eq.length ? `<span class="pveChipEq">${c.eq.map(e2 => PVE_EQUIP[e2].icon).join("")}</span>` : ""}</div>`; }
   const selCard = pve.cards.find(c => c.id === pve.sel && c.onField);
   if (selCard) { const ch = CHARACTERS[selCard.cid], hx = selCard.x + Math.cos(selCard.face) * (ch.size + 30), hy = selCard.y + Math.sin(selCard.face) * (ch.size + 30);
     bh += `<div class="pveFaceHandle" id="pveFaceHandle" style="left:${hx / A.w * 100}%;top:${hy / A.h * 100}%;transform:translate(-50%,-50%) rotate(${Math.round(selCard.face * 180 / Math.PI)}deg)">➤</div>`; }
@@ -5799,10 +5810,10 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   const shop = $("pveShop");
   shop.innerHTML = pve.shop.map((s, i) => s ? `<div class="pveCard shop" data-buy="${i}">${pveMiniHTML(s)}<div class="pvePrice">🪙 ${s.price}</div></div>` : `<div class="pveCard empty">已售出</div>`).join("");
   shop.querySelectorAll("[data-buy]").forEach(el => el.addEventListener("click", () => pveBuy(+el.dataset.buy)));
-  $("pveShopHint").textContent = "关卡越深，刷出的角色越强、等级越高";
-  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = rc === 0 ? "🔄刷新·免费" : `🔄刷新·${rc}🪙`; }
-  $("btnPveLock").textContent = pve.shopLock ? "🔒已锁" : "🔓锁定";
-  { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "⬆指挥官Lv5满" : `⬆指挥官Lv${pve.cmdLv}·${costs[pve.cmdLv]}🪙`; }
+  $("pveShopHint").textContent = "";
+  { const rc = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); $("btnPveRefresh").textContent = rc === 0 ? "🔄🆓" : `🔄${rc}🪙`; $("btnPveRefresh").title = "刷新商店"; }
+  $("btnPveLock").textContent = pve.shopLock ? "🔒" : "🔓"; $("btnPveLock").title = pve.shopLock ? "商店已锁定" : "锁定商店";
+  { const costs = [0, 5, 8, 12, 18]; $("btnPveCmd").textContent = pve.cmdLv >= 5 ? "🎖️Lv5" : `🎖️Lv${pve.cmdLv}⬆${costs[pve.cmdLv]}🪙`; $("btnPveCmd").title = "升级指挥官，商店更容易出强卡和高星"; }
   $("pveShopDrawer").classList.toggle("open", !!pve.shopOpen);
   $("pveBag").innerHTML = "🎒 背包：" + (pve.bag.length ? pve.bag.map(e => `<span class="pveBagItem">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}</span>`).join("") : `<span class="muted">空 · 打赢战斗得装备</span>`);
   pveRenderSel();
@@ -5868,7 +5879,7 @@ function pveSpawn() {
   if (game.domain) domainTeardown();
   Object.assign(game, { units: [], shots: [], fx: [], floaters: [], parts: [], ghosts: [], booms: [], flashes: [], slashes: [], drops: [], honey: [], structs: [], buddhas: [], domain: null, sunPool: {}, domainGapT: 0, dropT: 10, shakeT: 0, running: false, started: false, winner: null, coWin: null, endT: null, acc: 0, time: 0, zones: [] });
   camReset(); bgmPlay();
-  { const A = pveArena(); game.mapId = A.layout; game.obs = A.obs; }
+  { const A = pveArena(); game.mapId = A.layout; game.obs = A.obs; game.obsStyle = { fill: A.fill, stroke: A.stroke, deco: A.deco }; }
   game.poisonR = Math.hypot(CONFIG.W, CONFIG.H) / 2; game.poisonPhase = "idle"; game.envKills = 0;
   hideReport();
   game.speed = 1; document.querySelectorAll("#speed button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.s === 1)));
