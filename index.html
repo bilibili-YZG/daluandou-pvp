@@ -5399,7 +5399,7 @@ requestAnimationFrame(frame);
 </script>
 <button id="btnFs" title="网页全屏">⛶</button>
 <style>
-#btnFs { position:fixed; right:4px; top:50%; transform:translateY(-50%); z-index:950; width:30px; height:30px; border-radius:50%; border:1px solid rgba(57,68,92,.7); background:rgba(29,33,41,.45); color:rgba(232,236,244,.75); font-size:14px; cursor:pointer; padding:0; }
+#btnFs { position:fixed; left:10px; bottom:calc(66px + env(safe-area-inset-bottom)); z-index:950; width:42px; height:42px; border-radius:50%; border:1px solid #39445c; background:rgba(29,33,41,.85); color:#e8ecf4; font-size:18px; cursor:pointer; }
 </style>
 <script>
 (function () { const b = document.getElementById("btnFs"); if (!b) return;
@@ -5745,7 +5745,7 @@ function pveBuy(i) { const s = pve.shop[i]; if (!s) return; if (pve.tokens < s.p
 function pveRefresh() { const cost = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); if (pve.tokens < cost) { pveFlash("代币不够刷新"); return; } pve.tokens -= cost; pve.refreshN++; pveRollShop(); pveRenderRest(); }
 function pveDeploy(card, ax, ay) { if (!card.onField && pveFieldCards().length >= pveFieldCap()) { pveFlash("场上最多 " + pveFieldCap() + " 位（关卡越深上限越高）"); return; } card.onField = true; { const A = pveArena(); card.x = clamp(ax, 40, A.w / 2 - 32); card.y = clamp(ay, 36, A.h - 36); } }
 function pveRecall(card) { if (!card.onField) return; if (pveBenchCards().length >= 8) { pveFlash("卡槽满了，撤不回来"); return; } card.onField = false; }
-function pveSelect(id) { pve.sel = id; pve.selModal = true; pveRenderRest(); }
+function pveSelect(id) { pve.sel = id; pve.selModal = true; pve.selOpenedAt = Date.now(); pve.sellArm = null; pveRenderRest(); }
 function pveGainEquip(id) { pve.bag.push(id);
   let again = true;
   while (again) { again = false; const cnt = {}; for (const e of pve.bag) cnt[e] = (cnt[e] || 0) + 1;
@@ -5836,22 +5836,23 @@ function pveRenderSel() {
   let html = `<div class="pveSelHead"><img src="${ch.sprite}" alt=""><b>${ch.name}</b><span class="pveLv">${"★".repeat(card.lv)}</span><span class="muted">生命 ${def.hp} · 攻击 ${def.atk} · ${pveGrowthName(card.cid)} · ${pveFactionOf(card.cid)}${card.onField ? " · 已上场" : " · 待命"}</span></div><div class="pveSelBtns">`;
   if (card.onField) html += `<button class="btn small" data-act="rotL">⟲ 左转</button><button class="btn small" data-act="rotR">⟳ 右转</button><button class="btn small" data-act="recall">↩ 撤回</button>`;
   else html += `<button class="btn small" data-act="deploy">▶ 上场</button>`;
-  html += `<button class="btn small" data-act="drop">💰 卖出 +${Math.floor(pvePrice(card.cid, card.lv) / 2)}</button>${pveCanMerge(card) ? `<button class="btn small" data-act="merge" style="border-color:#ffd23e;color:#ffd23e">⬆ 合成 ${card.lv + 1} 星（消耗 3 张）</button>` : ""}</div>`;
+  html += `<button class="btn small" data-act="drop" ${pve.sellArm === card.id ? 'style="border-color:#ff5a5a;color:#ff8a8a"' : ""}>${pve.sellArm === card.id ? "⚠️ 确认卖出？" : "💰 卖出 +" + Math.floor(pvePrice(card.cid, card.lv) / 2)}</button>${pveCanMerge(card) ? `<button class="btn small" data-act="merge" style="border-color:#ffd23e;color:#ffd23e">⬆ 合成 ${card.lv + 1} 星（消耗 3 张）</button>` : ""}</div>`;
   html += `<div class="pveSelEq">装备（${card.eq.length}/3）：` + [0, 1, 2].map(i => card.eq[i] ? `<button class="btn small" data-uneq="${i}" title="点我卸下">${PVE_EQUIP[card.eq[i]].icon} ${PVE_EQUIP[card.eq[i]].name}·${PVE_EQUIP[card.eq[i]].desc}</button>` : `<span class="pveEqSlot">空槽</span>`).join("") + `</div>`;
   if (pve.bag.length && card.eq.length < 3) html += `<div class="pveSelEq">点背包装备穿上：` + pve.bag.map((e, i) => pveCanEquip(card.cid, e) ? `<button class="btn small" data-eqbag="${i}">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}·${PVE_EQUIP[e].desc}</button>` : `<button class="btn small" disabled title="专属附魔，${ch.name}用不了" style="opacity:.4">${PVE_EQUIP[e].icon} ${PVE_EQUIP[e].name}（专属）</button>`).join("") + `</div>`;
   const bind = root => {
     root.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+      if (Date.now() - (pve.selOpenedAt || 0) < 450) return;   // 防穿透点击：松手开弹窗后合成的 click 会落到弹窗按钮上
       const act = b.dataset.act;
       if (act === "rotL") card.face -= Math.PI / 4;
       else if (act === "rotR") card.face += Math.PI / 4;
       else if (act === "recall") pveRecall(card);
       else if (act === "deploy") { const n = pveFieldCards().length; pveDeploy(card, 150 + (n % 3) * 60, 140 + Math.floor(n / 3) * 110); }
       else if (act === "merge") pveDoMerge(card);
-      else if (act === "drop") { pve.tokens += Math.floor(pvePrice(card.cid, card.lv) / 2); card.eq.forEach(e => pve.bag.push(e)); pve.cards = pve.cards.filter(c => c.id !== card.id); pve.sel = null; pve.selModal = false; }
+      else if (act === "drop") { if (pve.sellArm !== card.id) { pve.sellArm = card.id; pveRenderRest(); return; } pve.sellArm = null; pve.tokens += Math.floor(pvePrice(card.cid, card.lv) / 2); card.eq.forEach(e => pve.bag.push(e)); pve.cards = pve.cards.filter(c => c.id !== card.id); pve.sel = null; pve.selModal = false; }
       pveRenderRest();
     }));
-    root.querySelectorAll("[data-uneq]").forEach(b => b.addEventListener("click", () => { const e = card.eq.splice(+b.dataset.uneq, 1)[0]; if (e) pve.bag.push(e); pveRenderRest(); }));
-    root.querySelectorAll("[data-eqbag]").forEach(b => b.addEventListener("click", () => { const e = pve.bag.splice(+b.dataset.eqbag, 1)[0]; if (e) card.eq.push(e); pveRenderRest(); }));
+    root.querySelectorAll("[data-uneq]").forEach(b => b.addEventListener("click", () => { if (Date.now() - (pve.selOpenedAt || 0) < 450) return; const e = card.eq.splice(+b.dataset.uneq, 1)[0]; if (e) pve.bag.push(e); pveRenderRest(); }));
+    root.querySelectorAll("[data-eqbag]").forEach(b => b.addEventListener("click", () => { if (Date.now() - (pve.selOpenedAt || 0) < 450) return; const e = pve.bag.splice(+b.dataset.eqbag, 1)[0]; if (e) card.eq.push(e); pveRenderRest(); }));
   };
   if (portrait) {
     box.hidden = true; box.innerHTML = "";
