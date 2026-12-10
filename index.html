@@ -4410,7 +4410,7 @@ function nextMatch() {
     b.onclick = () => { ck.guess = ti; SFX.tick(); syncGuessBtns(); syncStakeUI(); };
     return b;
   });
-  const skipBtn = h("button", { class: "pickbtn skipbtn", "aria-pressed": "false" }, h("span", { class: "ph" }, "不猜"), " · ", h("span", { class: "ph" }, "只看比赛"));
+  const skipBtn = h("button", { class: "pickbtn skipbtn", "aria-pressed": "false" }, "不猜");
   skipBtn.onclick = () => { ck.guess = -1; SFX.tick(); syncGuessBtns(); syncStakeUI(); };
   ck.skipBtn = skipBtn;
   $("ckGuess").replaceChildren(guessBtns[0], skipBtn, guessBtns[1]);   // 不猜放中间
