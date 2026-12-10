@@ -847,7 +847,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 
 /* PvE 远征 */
 .pvebar { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; font-size:13px; white-space:nowrap; }
-.pvebar #pveRoundInfo { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.pvebar #pveRoundInfo { white-space:nowrap; font-size:13px; flex:none; }
 .pvebar .btn, .pvebar #pveTopInfo { flex:none; }
 .pvebar .btn.primary { padding:8px 10px; font-size:13px; }
 .pvebar .btn.small { padding:6px 8px; }
@@ -6071,7 +6071,7 @@ function pveBindRouteView(wrap) {
 }
 function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   $("pveTopInfo").textContent = "🪙" + pve.tokens;
-  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `第${pveStage()}/3轮 · 第${(pve.round - 1) % 6 + 1}/6关 · 胜${pve.wins}平${pve.draws}` : `无尽 · 第${pve.round}关 · 胜${pve.wins}平${pve.draws}`;
+  $("pveRoundInfo").textContent = pve.mode === "rounds" ? `${pveStage()}/3轮·${(pve.round - 1) % 6 + 1}/6关 胜${pve.wins}平${pve.draws}` : `无尽${pve.round}关 胜${pve.wins}平${pve.draws}`;
   { const R = pveRouteMapSVG(), box = $("pveNodes");
     let slide = box.querySelector(".pveRouteSlide");
     if (!slide) { box.innerHTML = `<div class="pveRouteWrap"><div class="pveRouteSlide"><div class="pveRouteZoom"></div></div></div>`; slide = box.querySelector(".pveRouteSlide"); slide.style.transform = `translateX(${-R.stageIdx * 33.333}%)`; pveBindRouteView(box.querySelector(".pveRouteWrap")); }
