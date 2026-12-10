@@ -6076,7 +6076,7 @@ function pveRenderRest() { if (!pve.inBattle) pveRestMusic(true);
   $("pveEnemyLine").innerHTML = pveNodeType(pve.round) === "rest" ? "<b>🛌 休息关</b>：没有敌人，进去选一份补给" : `<b>${pveNodeType(pve.round) === "boss" ? "👑 BOSS 关" : pveNodeType(pve.round) === "elite" ? "⭐ 精英关（奖励更好）" : "下一战敌方"}（${pve.enemy.length} 人）</b>：` + pve.enemy.map(e => `${e.boss ? "👑" : ""}${CHARACTERS[e.cid].name}<span class="pveLvIn">${"★".repeat(e.lv)}</span>`).join("、");
   { const syn = pveSynergy(); $("pveSynergy").innerHTML = syn.info.filter(i => i.n > 0).map(i => `<span class="pveSyn ${i.tier ? "on" : ""}">${i.name} ${i.n}${i.tier ? " · " + i.tier[1] : i.next ? "（差" + (i.next[0] - i.n) + "人：" + i.next[1] + "）" : ""}</span>`).join("") || `<span class="muted">羁绊：同组角色一起上场触发全队加成</span>`; }
   { const selCard = pve.cards.find(c => c.id === pve.sel); $("pveBenchInfo").textContent = selCard ? `已选中 ${CHARACTERS[selCard.cid].name}${"★".repeat(selCard.lv)}` : `卡槽 · 场上 ${pveFieldCards().length}/${pveFieldCap()} · 拖卡上场/撤回`;
-    const db = $("btnPveDetail"); if (db) { db.hidden = !selCard; db.onclick = () => pveOpenDetail(); } }
+    const db = $("btnPveDetail"); if (db) { db.hidden = !selCard; db.textContent = pve.selModal ? "收起详情" : "📋 角色详情"; db.onclick = () => { if (pve.selModal) { pve.selModal = false; pveRenderRest(); } else pveOpenDetail(); }; } }
   const board = $("pveBoard"), A = pveArena();
   board.style.aspectRatio = A.w + " / " + A.h;
   for (const c of pveFieldCards()) { c.x = clamp(c.x, 40, A.w / 2 - 32); c.y = clamp(c.y, 36, A.h - 36); }
