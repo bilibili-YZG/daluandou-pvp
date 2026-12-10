@@ -5781,7 +5781,31 @@ function pveDoMerge(card) {
 function pveBuy(i) { const s = pve.shop[i]; if (!s) return; if (pve.tokens < s.price) { pveFlash("代币不够！"); return; } if (pveBenchCards().length >= 8) { pveFlash("卡槽满了（8 张），先丢一张或合成"); return; }
   pve.tokens -= s.price; pve.cards.push({ id: ++pve.seq, cid: s.cid, lv: s.lv, eq: [], onField: false, x: 0, y: 0, face: 0 }); pve.shop[i] = null; const nc2 = pve.cards[pve.cards.length - 1]; if (pveCanMerge(nc2)) pveFlash("三张「" + CHARACTERS[nc2.cid].name + "」齐了，点卡可以合成 " + (nc2.lv + 1) + " 星"); pveRenderRest(); }
 function pveRefresh() { const cost = Math.max(0, pve.refreshN - (pve.strategy === "gambler" ? 1 : 0)); if (pve.tokens < cost) { pveFlash("代币不够刷新"); return; } pve.tokens -= cost; pve.refreshN++; pveRollShop(); pveRenderRest(); }
-function pveDeploy(card, ax, ay) { if (!card.onField && pveFieldCards().length >= pveFieldCap()) { pveFlash("场上最多 " + pveFieldCap() + " 位（关卡越深上限越高）"); return; } card.onField = true; { const A = pveArena(); card.x = clamp(ax, 40, A.w / 2 - 32); card.y = clamp(ay, 36, A.h - 36); } }
+function pvePushOutOfObs(u, A, xMin, xMax) {
+  const r = (CHARACTERS[u.cid].size || 20) * (1 + 0.03 * ((u.lv || 1) - 1)) + 4;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (const o of A.obs) {
+      if (u.x > o.x - r && u.x < o.x + o.w + r && u.y > o.y - r && u.y < o.y + o.h + r) {
+        const dl = u.x - (o.x - r), dr = (o.x + o.w + r) - u.x, du = u.y - (o.y - r), dd = (o.y + o.h + r) - u.y;
+        const m = Math.min(dl, dr, du, dd);
+        if (m === dl) u.x = o.x - r; else if (m === dr) u.x = o.x + o.w + r; else if (m === du) u.y = o.y - r; else u.y = o.y + o.h + r;
+        moved = true;
+      }
+    }
+    u.x = clamp(u.x, xMin, xMax); u.y = clamp(u.y, 30, A.h - 30);
+    if (!moved) break;
+  }
+  if (A.obs.some(o => u.x > o.x - r && u.x < o.x + o.w + r && u.y > o.y - r && u.y < o.y + o.h + r)) {
+    let best = null, bd = 1e18;
+    for (let gx = xMin; gx <= xMax; gx += 22) for (let gy = 30; gy < A.h - 24; gy += 22) {
+      if (A.obs.some(o => gx > o.x - r && gx < o.x + o.w + r && gy > o.y - r && gy < o.y + o.h + r)) continue;
+      const d = (gx - u.x) ** 2 + (gy - u.y) ** 2; if (d < bd) { bd = d; best = [gx, gy]; }
+    }
+    if (best) { u.x = best[0]; u.y = best[1]; }
+  }
+}
+function pveDeploy(card, ax, ay) { if (!card.onField && pveFieldCards().length >= pveFieldCap()) { pveFlash("场上最多 " + pveFieldCap() + " 位（关卡越深上限越高）"); return; } card.onField = true; { const A = pveArena(); card.x = clamp(ax, 40, A.w / 2 - 32); card.y = clamp(ay, 36, A.h - 36); pvePushOutOfObs(card, A, 40, A.w / 2 - 32); } }
 function pveRecall(card) { if (!card.onField) return; if (pveBenchCards().length >= 8) { pveFlash("卡槽满了，撤不回来"); return; } card.onField = false; }
 function pveSelect(id) { pve.sel = id; pve.selModal = false; pve.sellArm = null; pveRenderRest(); }
 function pveOpenDetail() { if (!pve.cards.find(c => c.id === pve.sel)) return; pve.selModal = true; pve.selOpenedAt = Date.now(); pveRenderRest(); }
