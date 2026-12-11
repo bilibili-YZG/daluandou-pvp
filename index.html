@@ -559,6 +559,11 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
         <div class="smain"><div class="st">画面质量</div><div class="sd">流畅更跟手，高清更细腻</div></div>
         <span id="setQuality"><button data-q="smooth">流畅</button><button data-q="high">高清</button></span>
       </div>
+      <div class="srow">
+        <span class="sicon">🔒</span>
+        <div class="smain"><div class="st">锁定横屏</div><div class="sd">全屏后锁定横向，躺着玩不转屏</div></div>
+        <button class="switch" id="setLockLand" role="switch" aria-checked="false" aria-label="锁定横屏"></button>
+      </div>
     </div>
     <div class="setgroup">🎮 手感</div>
     <div class="setcard">
@@ -7120,5 +7125,23 @@ ToyUser.init(); toyCloudLoad();
   .view { width: 100%; }
 }
 </style>
+
+<script>
+(function(){
+  const btn = document.getElementById("setLockLand"); if (!btn) return;
+  const sync = () => btn.setAttribute("aria-checked", String(!!(typeof save !== "undefined" && save.set && save.set.lockLand)));
+  async function applyLock() {
+    try {
+      if (save.set.lockLand) {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+      } else if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch (e) { }
+  }
+  btn.onclick = () => { save.set.lockLand = !save.set.lockLand; if (typeof storeSave === "function") storeSave(); sync(); applyLock(); };
+  sync();
+  document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement && save.set && save.set.lockLand) applyLock(); });
+})();
+</script>
 </body>
 </html>
