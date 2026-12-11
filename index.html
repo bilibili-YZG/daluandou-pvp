@@ -7121,7 +7121,8 @@ ToyUser.init(); toyCloudLoad();
 
 <style>
 @media (orientation: landscape) {
-  .app { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
+  body:not(.toyenv) { --top: calc(8px + env(safe-area-inset-top, 0px)); --bot: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .app { min-height: calc(100dvh - var(--top) - var(--bot)); display: flex; flex-direction: column; justify-content: center; }
   .view { width: 100%; }
 }
 </style>
