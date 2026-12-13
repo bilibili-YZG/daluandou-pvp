@@ -480,6 +480,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
       <button class="btn big homeNav" id="btnWish"><span class="hnT">⭐ 祈愿</span><span class="hnS">抽角色</span></button>
       <button class="btn big homeNav" id="btnSettings"><span class="hnT">⚙️ 设置</span><span class="hnS">兑换码在这</span></button>
     </div>
+    <button class="btn big homeNav" id="btnPromo" style="width:100%"><span class="hnT">📺 宣传片</span><span class="hnS">96 秒卡点大片</span></button>
     </div>
 
     <div class="dock" id="homeDock">
@@ -7142,6 +7143,24 @@ ToyUser.init(); toyCloudLoad();
   btn.onclick = () => { save.set.lockLand = !save.set.lockLand; if (typeof storeSave === "function") storeSave(); sync(); applyLock(); };
   sync();
   document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement && save.set && save.set.lockLand) applyLock(); });
+})();
+</script>
+
+<script>
+(function(){
+  const b = document.getElementById("btnPromo"); if (!b) return;
+  b.onclick = () => {
+    let m = document.getElementById("promoModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "promoModal";
+      m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box";
+      m.innerHTML = '<video controls autoplay playsinline style="width:min(96vw,1100px);max-height:82dvh;border-radius:12px;background:#000" src="https://github.com/bilibili-YZG/daluandou-pvp/releases/download/promo-v2/-.v2.mp4"></video><button class="btn" id="promoClose" style="padding:10px 28px">关闭</button>';
+      document.body.appendChild(m);
+      m.querySelector("#promoClose").onclick = () => { const v = m.querySelector("video"); v.pause(); v.removeAttribute("src"); v.load(); m.remove(); };
+      m.onclick = (e) => { if (e.target === m) m.querySelector("#promoClose").click(); };
+    }
+  };
 })();
 </script>
 </body>
