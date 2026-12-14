@@ -1210,6 +1210,7 @@ const ToyRank = {
     return [{ name: "你", score: save.scores[period], me: true }];
   }
 };
+const PROMO_BVID = "BV1D6UFzREM2";   // 宣传视频 BV 号（投稿后填这里）：三连检测接口必须显式传 videos:[{bvid}]，不传会报错、也不会默认读绑定视频
 const ToyUser = {
   _following: null, _actions: null,
   isFollowing() { return this._following; },     // null = 未知（非 Toy 环境/接口没回），走模拟
@@ -1217,13 +1218,20 @@ const ToyUser = {
   async init() {
     if (!toySDK()) return;
     const rel = await toyCall(["getAuthorRelation"]);
-    if (rel != null) this._following = !!(rel === true || rel.isFollowing || rel.following || rel.followed || rel.relation === 1 || rel.relation === 2);
-    const va = await toyCall(["getVideoUserActions", "getVideoUserAction"]);
-    if (va && typeof va === "object") {
-      const liked = !!(va.liked || va.like), favored = !!(va.favored || va.favorite || va.fav || va.collected);
-      const coins = va.coins ?? va.coin ?? 0;
-      this._actions = { liked, favored, coins, triple: !!(va.triple || va.sanlian || (liked && favored && coins >= 1)) };
-      if (this._actions.triple) save.follow = true;
+    const relData = (rel && typeof rel === "object" && rel.data) ? rel.data : rel;
+    if (relData != null) this._following = !!(relData === true || relData.isFollowing || relData.following || relData.followed || relData.relation === 1 || relData.relation === 2);
+    if (PROMO_BVID) {
+      const va = await toyCall(["getVideoUserActions"], { videos: [{ bvid: PROMO_BVID }] });
+      if (va && typeof va === "object") {
+        const root = (va.data && typeof va.data === "object") ? va.data : va;
+        const items = Array.isArray(root.items) ? root.items : (Array.isArray(va.items) ? va.items : null);
+        const item = items ? (items.find(x => x && x.status === "ok") || items[0] || null) : null;
+        const src = item || root;
+        const liked = !!(src.liked || src.like), favored = !!(src.favorited || src.favored || src.favorite || src.fav || src.collected);
+        const coins = src.coinCount ?? src.coins ?? src.coin ?? 0;
+        this._actions = { liked, favored, coins, triple: !!(src.triple || src.sanlian || (liked && favored && coins >= 1)) };
+        if (this._actions.triple) save.follow = true;
+      }
     }
     if (typeof renderHome === "function") renderHome();
   }
