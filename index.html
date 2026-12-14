@@ -2097,13 +2097,15 @@ function fire(u, t, w) {
 /* 性能：空间网格——单位一多，原来的全场两两扫描是平方级开销（1500 人实测 94ms/帧）。改成只查附近格子，行为不变、速度大涨 */
 const GRID_CELL = 72;
 let _grid = null, PERF_LOW = false;   // PERF_LOW：人多时自动关掉贴图流光/染色等纯装饰开销
+const _gridPool = [];
 function buildGrid(us) {
-  _grid = new Map();
+  if (_grid) { for (const arr of _grid.values()) { arr.length = 0; _gridPool.push(arr); } _grid.clear(); }
+  else _grid = new Map();
   for (let i = 0; i < us.length; i++) {
     const u = us[i]; u._gi = i;
     if (!u.alive) continue;
     const k = (Math.floor(u.x / GRID_CELL) + 512) * 2048 + (Math.floor(u.y / GRID_CELL) + 512);
-    let arr = _grid.get(k); if (!arr) { arr = []; _grid.set(k, arr); }
+    let arr = _grid.get(k); if (!arr) { arr = _gridPool.pop() || []; _grid.set(k, arr); }
     arr.push(u);
   }
 }
@@ -2119,13 +2121,14 @@ function gridNear(x, y, rad, cb) {   // 遍历 (x,y) 周围 rad 范围内的候�
 const MELEE_REACH = 24;   // 近战默认攻击区间（表面间距）：短武器 24；剑类 reach:32、长柄 reach:40 写在各自 def 里
 function meleeStep(u) {
   if (!u.alive || (u.c.weapon && !(u.overT > 0)) || !(u.c.atk > 0) || u.cd > 0 || u.chargeT > 0) return;
+  if (game.units.length >= 200 && game.time < (u.meleeNextT || 0)) return;
   let best = null, bd = Infinity;
   gridNear(u.x, u.y, (u.c.reach || MELEE_REACH) + u.r + 48, (t) => {
     if (!t.alive || t.team === u.team) return;
     const d = Math.hypot(t.x - u.x, t.y - u.y) - u.r - t.r;
     if (d < bd) { bd = d; best = t; }
   });
-  if (!best || bd > (u.c.reach || MELEE_REACH)) return;
+  if (!best || bd > (u.c.reach || MELEE_REACH)) { if (game.units.length >= 200) u.meleeNextT = game.time + 0.05; return; }
   const d = Math.hypot(best.x - u.x, best.y - u.y) || 1, nx = (best.x - u.x) / d, ny = (best.y - u.y) / d;
   u.cd = u.c.cd * 1.25; u.swingT = 0.3; u.swingDir = nx >= 0 ? 1 : -1; u.swingNX = nx; u.swingNY = ny;
   slashFx(u, nx, ny);
@@ -2356,19 +2359,20 @@ function skillStep(u, dt) {
 
 /* 敌方旋转刀刃能打掉子弹（采样点和 weaponStep 打人时一致）；同队刀刃不挡自家子弹，不记伤害账 */
 function blockedByBlade(p) {
-  for (const u of game.units) {
+  let blocked = false;
+  gridNear(p.x, p.y, 140, (u) => { if (blocked) return false;
     const w = u.c.weapon;
-    if (!u.alive || u.team === p.team || !w || w.type !== "orbit") continue;
-    if (Math.hypot(u.x - p.x, u.y - p.y) > u.r + w.len + p.r + (w.thick || 5) * 1.5) continue;
+    if (!u.alive || u.team === p.team || !w || w.type !== "orbit") return;
+    if (Math.hypot(u.x - p.x, u.y - p.y) > u.r + w.len + p.r + (w.thick || 5) * 1.5) return;
     for (let k = 0; k < w.blades; k++) {
       const a = u.ang + k * Math.PI * 2 / w.blades, cx = Math.cos(a), cy = Math.sin(a);
       for (const f of [0.4, 0.7, 1]) {
         const px = u.x + cx * (u.r + w.len * f), py = u.y + cy * (u.r + w.len * f);
-        if (Math.hypot(p.x - px, p.y - py) < (w.thick || 5) * 1.5 + p.r) return true;
+        if (Math.hypot(p.x - px, p.y - py) < (w.thick || 5) * 1.5 + p.r) { blocked = true; return; }
       }
     }
-  }
-  return false;
+  });
+  return blocked;
 }
 
 function shotsStep(dt) {
@@ -2971,7 +2975,7 @@ function step(dt) {
     if (at.size >= 2) { game.coWin = [...at]; game.winner = -2; game.endT = 2.2; }
   }
   if (game.winner === null && game.mode === "pve" && game.time >= 240) { game.coWin = [0, 1]; game.winner = -2; game.endT = 2.2; }   // PvE：240 秒到点直接判平局
-  const aliveTeams = new Set(game.units.filter(u => u.alive).map(u => u.team));
+  const aliveTeams = new Set(); for (const u of game.units) if (u.alive) aliveTeams.add(u.team);
   game.dropT -= dt;   // 补给空投：场上有靠掉落物吃饭的角色（工作台 / 弹弓 / 附魔书）时，每 14 秒在他们附近空投 2 个基础掉落物——没击杀也不断粮
   if (game.dropT <= 0) {
     game.dropT = 14;
@@ -3228,8 +3232,7 @@ function drawUnit(u) {
   const { x, y, r, c } = u, tc = game.teams[u.team].color;
   ctx.save();
   ctx.globalAlpha = u.alive ? 1 : Math.max(0, 1 - u.dead / CONFIG.deathFade);
-  ctx.fillStyle = "rgba(0,0,0,.28)";
-  ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 0.9, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  if (!PERF_LOW) { ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 0.9, r * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }
   if (u.fishPhase > 0) {   // 钓鱼中：白色竿线 + 红白浮漂，等咬钩时浮漂带涟漪
     ctx.save(); ctx.strokeStyle = "rgba(240,240,240,.75)"; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(u.fishX, u.fishY); ctx.stroke();
@@ -3351,7 +3354,7 @@ function drawUnit(u) {
   ctx.restore();
   // 旋刃判定圈：不画棍状刀刃（贴图之外不加东西），只给一圈很淡的虚线表示判定范围
   const w = c.weapon;
-  if (w && w.type === "orbit" && u.alive) {
+  if (w && w.type === "orbit" && u.alive && !PERF_LOW) {
     ctx.save();
     ctx.globalAlpha = 0.3; ctx.strokeStyle = tc; ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 7]); ctx.lineDashOffset = -game.time * 12;
@@ -3459,8 +3462,43 @@ function drawUnit(u) {
   ctx.restore();
 }
 
+let _bgCache = null, _bgKey = "";
+function drawArenaBg(W, H) {
+  let hash = 0; for (const o of game.obs) hash += o.x * 3 + o.y * 5 + o.w * 7 + o.h * 11;
+  const key = W + "x" + H + "|" + game.obs.length + "|" + hash + "|" + ((game.obsStyle && game.obsStyle.fill) || "");
+  if (_bgCache && _bgKey === key) { ctx.drawImage(_bgCache, 0, 0, W, H); return; }
+  const sc = Math.min(2, 2400 / Math.max(W, 1));
+  const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.round(W * sc)); cv.height = Math.max(2, Math.round(H * sc));
+  const g = cv.getContext("2d"); g.scale(sc, sc);
+  g.fillStyle = css("--arena"); g.fillRect(0, 0, W, H);
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  g.beginPath();
+  for (let x = 0; x <= W; x += 40) { g.moveTo(x + .5, 0); g.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 40) { g.moveTo(0, y + .5); g.lineTo(W, y + .5); }
+  g.stroke();
+  // 障碍物 = 墙体（高对比：亮蓝灰填充 + 加粗亮描边 + 斜纹质感，一眼认出是墙）
+  for (const o of game.obs) {
+    g.save();
+    g.beginPath();
+    if (g.roundRect) g.roundRect(o.x, o.y, o.w, o.h, 6); else g.rect(o.x, o.y, o.w, o.h);
+    g.fillStyle = (game.obsStyle && game.obsStyle.fill) || "#54687f"; g.fill();
+    g.clip();
+    g.strokeStyle = "rgba(255,255,255,.10)"; g.lineWidth = 5;
+    g.beginPath();
+    for (let d = -o.h; d < o.w + o.h; d += 16) { g.moveTo(o.x + d, o.y + o.h + 4); g.lineTo(o.x + d + o.h + 8, o.y - 4); }
+    g.stroke();
+    g.restore();
+    g.beginPath();
+    if (g.roundRect) g.roundRect(o.x, o.y, o.w, o.h, 6); else g.rect(o.x, o.y, o.w, o.h);
+    g.strokeStyle = (game.obsStyle && game.obsStyle.stroke) || "#a9c6e8"; g.lineWidth = 3; g.stroke();
+    if (game.obsStyle && game.obsStyle.deco) { g.font = Math.max(14, Math.min(o.w, o.h) * 0.62) + "px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(game.obsStyle.deco[game.obs.indexOf(o) % game.obsStyle.deco.length], o.x + o.w / 2, o.y + o.h / 2 + 1); }
+  }
+
+  _bgCache = cv; _bgKey = key;
+  ctx.drawImage(cv, 0, 0, W, H);
+}
 function draw() {
-  PERF_LOW = game.units.length > 220;   // 人多自动降装饰开销（流光/染色每帧重绘最吃性能）
+  PERF_LOW = game.units.length > 120;   // 人多自动降装饰开销（流光/染色每帧重绘最吃性能）
   const { W, H } = CONFIG;
   ctx.setTransform(viewSX, 0, 0, viewSY, 0, 0);
   if (cam.z !== 1 || cam.x !== CONFIG.W / 2 || cam.y !== CONFIG.H / 2) { ctx.translate(CONFIG.W / 2, CONFIG.H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y); }   // 观察镜头（滚轮/双指缩放、拖动）
@@ -3469,36 +3507,13 @@ function draw() {
     ctx.translate((Math.random() - 0.5) * 2 * game.shakeMag * k, (Math.random() - 0.5) * 2 * game.shakeMag * k);
   }
   ctx.globalAlpha = 1;
-  ctx.fillStyle = css("--arena"); ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x <= W; x += 40) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
-  for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
-  ctx.stroke();
+  drawArenaBg(W, H);
 
   // 出生区：只在准备阶段（未开打）画，战斗第一帧起隐藏
   if (!game.running) for (const z of game.zones) {
     ctx.globalAlpha = 0.10; ctx.fillStyle = z.color;
     ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.35; strokeRing(z.x, z.y, z.r, z.color, 2, [10, 8]); ctx.globalAlpha = 1;
-  }
-
-  // 障碍物 = 墙体（高对比：亮蓝灰填充 + 加粗亮描边 + 斜纹质感，一眼认出是墙）
-  for (const o of game.obs) {
-    ctx.save();
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(o.x, o.y, o.w, o.h, 6); else ctx.rect(o.x, o.y, o.w, o.h);
-    ctx.fillStyle = (game.obsStyle && game.obsStyle.fill) || "#54687f"; ctx.fill();
-    ctx.clip();
-    ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 5;
-    ctx.beginPath();
-    for (let d = -o.h; d < o.w + o.h; d += 16) { ctx.moveTo(o.x + d, o.y + o.h + 4); ctx.lineTo(o.x + d + o.h + 8, o.y - 4); }
-    ctx.stroke();
-    ctx.restore();
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(o.x, o.y, o.w, o.h, 6); else ctx.rect(o.x, o.y, o.w, o.h);
-    ctx.strokeStyle = (game.obsStyle && game.obsStyle.stroke) || "#a9c6e8"; ctx.lineWidth = 3; ctx.stroke();
-    if (game.obsStyle && game.obsStyle.deco) { ctx.font = Math.max(14, Math.min(o.w, o.h) * 0.62) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(game.obsStyle.deco[game.obs.indexOf(o) % game.obsStyle.deco.length], o.x + o.w / 2, o.y + o.h / 2 + 1); }
   }
 
   // 毒圈：圈外半透明毒雾 + 安全圈亮色边界环（预警期虚线闪烁）
