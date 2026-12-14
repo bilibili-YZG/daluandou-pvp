@@ -1852,7 +1852,8 @@ function nearestEnemy(u, maxD = Infinity) {
   }
   return best;
 }
-function floatText(x, y, text, kind, o = {}) { if (!save.set.floaters && (kind === "dmg" || kind === "crit" || kind === "block")) return;   // 设置：伤害飘字关则不生成 dmg/crit/block
+function anyEnemy(u, maxD) { let found = false; gridNear(u.x, u.y, maxD + 48, (o) => { if (o.alive && o.team !== u.team && Math.hypot(o.x - u.x, o.y - u.y) < maxD) { found = true; return false; } }); return found; }
+function floatText(x, y, text, kind, o = {}) { if (kind !== "skill" && game.floaters.length > 260) return; if (!save.set.floaters && (kind === "dmg" || kind === "crit" || kind === "block")) return;   // 设置：伤害飘字关则不生成 dmg/crit/block
   game.floaters.push({ x, y, t: 0, text, kind, life: kind === "skill" ? 1 : 0.8, size: o.size || 0, color: o.color || null, big: !!o.big }); }
 function ring(x, y, r0, r1, color, dur = 0.4, w = 3) { game.fx.push({ x, y, r0, r1, color, dur, w, t: 0 }); }
 function drop(kind, x, y, team) { game.drops.push({ kind, x: x + (Math.random() - 0.5) * 18, y: y + (Math.random() - 0.5) * 18, team: team == null ? -1 : team, t: 0 }); if (game.drops.length > 60) game.drops.shift(); }
@@ -1922,7 +1923,8 @@ function kill(u) {   // 击杀瞬间：爆点粒子加密 + 「击杀」飘字�
 /* ============ 特效层（粒子上限 300，防手机掉帧；只画在 canvas 内） ============ */
 const MAX_PARTS = 300;
 function addParts(list) { if (!save.set.fx) return;   // 设置：特效关则不生成粒子
-  for (const p of list) { if (game.parts.length >= MAX_PARTS) game.parts.shift(); game.parts.push(p); } }
+  const over = game.parts.length + list.length - MAX_PARTS; if (over > 0) game.parts.splice(0, over);
+  for (const p of list) game.parts.push(p); }
 function sparks(x, y, n, colors, spd, life, size, type = "spark", grav = 320) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -2100,7 +2102,7 @@ function buildGrid(us) {
   for (let i = 0; i < us.length; i++) {
     const u = us[i]; u._gi = i;
     if (!u.alive) continue;
-    const k = Math.floor(u.x / GRID_CELL) + ":" + Math.floor(u.y / GRID_CELL);
+    const k = (Math.floor(u.x / GRID_CELL) + 512) * 2048 + (Math.floor(u.y / GRID_CELL) + 512);
     let arr = _grid.get(k); if (!arr) { arr = []; _grid.set(k, arr); }
     arr.push(u);
   }
@@ -2110,7 +2112,7 @@ function gridNear(x, y, rad, cb) {   // 遍历 (x,y) 周围 rad 范围内的候�
   rad = Math.min(rad, Math.hypot(CONFIG.W, CONFIG.H) + 96);   // 半径封顶为场地对角线：99999 这种全场请求曾把网格扫出几百万格、单步卡数秒（施工队/红石一造物就卡的真凶）
   const x0 = Math.floor((x - rad) / GRID_CELL), x1 = Math.floor((x + rad) / GRID_CELL), y0 = Math.floor((y - rad) / GRID_CELL), y1 = Math.floor((y + rad) / GRID_CELL);
   for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
-    const arr = _grid.get(gx + ":" + gy); if (!arr) continue;
+    const arr = _grid.get((gx + 512) * 2048 + (gy + 512)); if (!arr) continue;
     for (let i = 0; i < arr.length; i++) if (cb(arr[i]) === false) return;
   }
 }
@@ -2192,16 +2194,16 @@ function weaponStep(u, dt) {
 
 function canCast(u, s) {
   switch (s.type) {
-    case "dash":   return !!nearestEnemy(u, 420);
-    case "heal":   return game.units.some(a => a.alive && a.team === u.team && (!s.onlySelf || a === u) && (a !== u || s.self !== false) && a.hp < a.maxHp * 0.85 && Math.hypot(a.x - u.x, a.y - u.y) < s.radius + a.r);
-    case "shield": return s.ally ? (game.units.some(a => a.alive && a.team === u.team && a.shield <= 0 && Math.hypot(a.x - u.x, a.y - u.y) < (s.radius || 1e9) + a.r) && !!nearestEnemy(u, 300)) : (u.shield <= 0 && !!nearestEnemy(u, 220));
-    case "burst":  return !!nearestEnemy(u, s.radius * 0.9);
-    case "rage":   return u.rageT <= 0 && !!nearestEnemy(u, 240);
-    case "launch": return !!nearestEnemy(u, 430);
+    case "dash":   return anyEnemy(u, 420);
+    case "heal":   { let ok = false; gridNear(u.x, u.y, s.radius + 48, (a) => { if (a.alive && a.team === u.team && (!s.onlySelf || a === u) && (a !== u || s.self !== false) && a.hp < a.maxHp * 0.85 && Math.hypot(a.x - u.x, a.y - u.y) < s.radius + a.r) { ok = true; return false; } }); return ok; }
+    case "shield": return s.ally ? (game.units.some(a => a.alive && a.team === u.team && a.shield <= 0 && Math.hypot(a.x - u.x, a.y - u.y) < (s.radius || 1e9) + a.r) && anyEnemy(u, 300)) : (u.shield <= 0 && anyEnemy(u, 220));
+    case "burst":  return anyEnemy(u, s.radius * 0.9);
+    case "rage":   return u.rageT <= 0 && anyEnemy(u, 240);
+    case "launch": return anyEnemy(u, 430);
     case "enchant": return game.units.some(a => a.alive && a.team === u.team && a !== u && (a.enchStacks || 0) < 10);   // 叠加版：只要还有没叠满的队友就能出手（cast 里专挑层数最少的）
-    case "volley": return !!nearestEnemy(u, (u.c.weapon && u.c.weapon.range) || 380);
-    case "summon": return u.hp < u.maxHp * (s.needHpBelow || 1) && game.units.filter(a => a.alive && a.summon && a.cid === u.cid && a.team === u.team).length < (s.max || 1) && !!nearestEnemy(u, 320);   // 又通又通：残血且分身没满才召唤
-    case "slam":   return !!nearestEnemy(u, 300);
+    case "volley": return anyEnemy(u, (u.c.weapon && u.c.weapon.range) || 380);
+    case "summon": return u.hp < u.maxHp * (s.needHpBelow || 1) && game.units.filter(a => a.alive && a.summon && a.cid === u.cid && a.team === u.team).length < (s.max || 1) && anyEnemy(u, 320);   // 又通又通：残血且分身没满才召唤
+    case "slam":   return anyEnemy(u, 300);
     case "snap":   return game.units.some(e => e.alive && e.team !== u.team);   // 响指·湮灭：全场技能，场上有敌人就能放
   }
   return false;
@@ -2338,7 +2340,8 @@ function skillStep(u, dt) {
   for (let i = 0; i < sk.length; i++) {
     u.sk[i] -= dt * (u.cdRecT > 0 ? 1.1 : 1);   // 冷却恢复加成（孙笑川领域事件）
     if (u.sk[i] > 0) continue;
-    if (canCast(u, sk[i])) {
+    if (!canCast(u, sk[i])) { if (game.units.length >= 200) u.sk[i] = 0.1; continue; }
+    {
       if (sk[i].type === "burst" && u.cid === "creeper") { u.fuseT = 0.45; u.fuseSkill = i; SFX.fuse(); }   // 先点火，不直接炸
       else if (sk[i].type === "launch") {   // 三叉戟开始蓄力
         u.chargeT = sk[i].charge || 0.55; u.chargeDmg = sk[i].dmg || 34; u.chargeStun = sk[i].stun || 0; u.sk[i] = sk[i].cd;
@@ -2945,7 +2948,7 @@ function step(dt) {
     else u.stillAcc = 0;
     u.px = u.x; u.py = u.y;
     collideObs(u);
-    if (!(u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.noAtkT > 0 || u.crashT > 0)) { if (u.c.weapon && u.c.weapon.type === "shoot") { const ne = nearestEnemy(u); if (ne) u.faceA = Math.atan2(ne.y - u.y, ne.x - u.x); } weaponStep(u, dt); meleeStep(u); skillStep(u, dt); }   // 眩晕 / 大笑中不出手
+    if (!(u.stunT > 0 || u.laughStopT > 0 || u.fishPhase > 0 || u.ultT > 0 || u.latchT > 0 || u.airT > 0 || u.noAtkT > 0 || u.crashT > 0)) { if (u.c.weapon && u.c.weapon.type === "shoot") { const ne = nearestEnemy(u, Math.max(u.c.weapon.range || 0, 420)); if (ne) u.faceA = Math.atan2(ne.y - u.y, ne.x - u.x); } weaponStep(u, dt); meleeStep(u); skillStep(u, dt); }   // 眩晕 / 大笑中不出手
   }
   updatePoison();
   // 毒圈伤害：圈外每秒固定真实伤害（无视防御），击杀不记人头、算环境击杀
@@ -3187,7 +3190,7 @@ window.addEventListener("resize", fitCanvas);
 document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 60));
 new MutationObserver(() => document.body.classList.toggle("inbattle", !document.getElementById("vBattle").hidden)).observe(document.getElementById("vBattle"), { attributes: true, attributeFilter: ["hidden"] });
 setArenaSize(800, 500);
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const _cssCache = {}; const css = n => _cssCache[n] ?? (_cssCache[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 const FONT = '"Noto Sans SC", system-ui, sans-serif';
 
 function strokeRing(x, y, r, color, w, dash) {
@@ -3807,7 +3810,7 @@ $("setVib").onclick = () => { save.set.killVib = !save.set.killVib; storeSave();
 document.querySelectorAll("#setQuality button").forEach(b => b.onclick = () => { save.set.quality = b.dataset.q; storeSave(); syncSettings(); fitCanvas(); });
 /* 兑换码：码表只存哈希，明文不进包；领取记录存 save.redeemed（哈希），每码限领一次 */
 function codeHash(s) { let h = 5381; s = String(s).trim().toUpperCase(); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
-const REDEEM_CODES = { "1cbb2d63": { coins: 1000000 }, "beb43f6c": { coins: 1000000, repeat: true }, "a8e8bc0d": { coins: 1000000000000, repeat: true }, "b4ef6602": { unlockAll: true } };   // BAIWANJINBI / 百万英镑(测试可重复) / 亿万英镑(测试可重复) / 椰汁糕牛逼
+const REDEEM_CODES = { "1cbb2d63": { coins: 1000000 }, "beb43f6c": { coins: 1000000, repeat: true }, "a8e8bc0d": { coins: 1000000000000, repeat: true }, "b4ef6602": { unlockAll: true }, "a5edba86": { coins: 8888, stars: 3 } };   // BAIWANJINBI / 百万英镑(测试可重复) / 亿万英镑(测试可重复) / 椰汁糕牛逼
 $("redeemBtn").onclick = () => {
   const msg = $("redeemMsg"), v = $("redeemInput").value.trim().toUpperCase();
   if (!v) { msg.textContent = "先输入兑换码"; return; }
@@ -3817,9 +3820,10 @@ $("redeemBtn").onclick = () => {
   if (!r.repeat && save.redeemed.includes(h)) { msg.textContent = "这个码已经领过了"; return; }
   if (!r.repeat) save.redeemed.push(h);   // repeat 的码（测试码「百万英镑」）不限次数
   if (r.coins) save.coins += r.coins;
+  if (r.stars) save.stars = (save.stars || 0) + r.stars;
   if (r.unlockAll) { save.unlockAll = true; for (const cid of CHAR_IDS) if (cid !== "dummy") save.unlocked[cid] = true; }
   storeSave(); syncSettings();
-  msg.textContent = r.unlockAll ? "兑换成功！全部角色已解锁！" : `兑换成功！金币 +${r.coins.toLocaleString()}`;
+  msg.textContent = r.unlockAll ? "兑换成功！全部角色已解锁！" : `兑换成功！金币 +${(r.coins || 0).toLocaleString()}${r.stars ? "，下界之星 +" + r.stars : ""}`;
   $("redeemInput").value = "";
 };
 $("setReset").onclick = () => {
